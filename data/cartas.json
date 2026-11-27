@@ -721,7 +721,7 @@
       ],
       "precios": {
         "delivery": 13500,
-        "mesa": 15500
+        "mesa": 16500
       },
       "agotado": false,
       "agotado_fecha": null,
@@ -739,7 +739,7 @@
       ],
       "precios": {
         "delivery": 16000,
-        "mesa": 18000
+        "mesa": 19000
       },
       "agotado": false,
       "agotado_fecha": null,
@@ -756,7 +756,7 @@
       ],
       "precios": {
         "delivery": 20000,
-        "mesa": 22000
+        "mesa": 23000
       },
       "agotado": false,
       "agotado_fecha": null,
@@ -774,7 +774,7 @@
       ],
       "precios": {
         "delivery": 16000,
-        "mesa": 18000
+        "mesa": 19000
       },
       "agotado": false,
       "agotado_fecha": null,
@@ -791,7 +791,7 @@
       ],
       "precios": {
         "delivery": 17500,
-        "mesa": 19500
+        "mesa": 20500
       },
       "agotado": false,
       "agotado_fecha": null,
@@ -808,7 +808,7 @@
       ],
       "precios": {
         "delivery": 19000,
-        "mesa": 21000
+        "mesa": 22000
       },
       "agotado": false,
       "agotado_fecha": null,
@@ -826,7 +826,7 @@
       ],
       "precios": {
         "delivery": 16000,
-        "mesa": 18000
+        "mesa": 19000
       },
       "agotado": false,
       "agotado_fecha": null,
@@ -843,7 +843,7 @@
       ],
       "precios": {
         "delivery": 18500,
-        "mesa": 20500
+        "mesa": 21500
       },
       "agotado": false,
       "agotado_fecha": null,
@@ -861,7 +861,7 @@
       ],
       "precios": {
         "delivery": 18500,
-        "mesa": 20500
+        "mesa": 21500
       },
       "agotado": false,
       "agotado_fecha": null,
@@ -879,7 +879,7 @@
       ],
       "precios": {
         "delivery": 19000,
-        "mesa": 21000
+        "mesa": 22000
       },
       "agotado": false,
       "agotado_fecha": null,
@@ -897,7 +897,7 @@
       ],
       "precios": {
         "delivery": 20000,
-        "mesa": 22000
+        "mesa": 23000
       },
       "agotado": false,
       "agotado_fecha": null,
@@ -915,7 +915,7 @@
       ],
       "precios": {
         "delivery": 22000,
-        "mesa": 24000
+        "mesa": 25000
       },
       "agotado": false,
       "agotado_fecha": null,
@@ -932,7 +932,7 @@
       ],
       "precios": {
         "delivery": 22000,
-        "mesa": 24000
+        "mesa": 25000
       },
       "agotado": false,
       "agotado_fecha": null,
@@ -950,7 +950,7 @@
       ],
       "precios": {
         "delivery": 18000,
-        "mesa": 20000
+        "mesa": 21000
       },
       "agotado": false,
       "agotado_fecha": null,
@@ -968,7 +968,7 @@
       ],
       "precios": {
         "delivery": 22000,
-        "mesa": 24000
+        "mesa": 25000
       },
       "agotado": false,
       "agotado_fecha": null,
@@ -986,7 +986,7 @@
       ],
       "precios": {
         "delivery": 20000,
-        "mesa": 22000
+        "mesa": 23000
       },
       "agotado": false,
       "agotado_fecha": null,
@@ -1003,7 +1003,7 @@
       ],
       "precios": {
         "delivery": 18000,
-        "mesa": 20000
+        "mesa": 21000
       },
       "agotado": false,
       "agotado_fecha": null,
@@ -1020,7 +1020,7 @@
       ],
       "precios": {
         "delivery": 22000,
-        "mesa": 24000
+        "mesa": 25000
       },
       "agotado": false,
       "agotado_fecha": null,
@@ -1038,7 +1038,7 @@
       ],
       "precios": {
         "delivery": 22000,
-        "mesa": 24000
+        "mesa": 25000
       },
       "agotado": false,
       "agotado_fecha": null,
@@ -1056,7 +1056,7 @@
       ],
       "precios": {
         "delivery": 22000,
-        "mesa": 24000
+        "mesa": 25000
       },
       "agotado": false,
       "agotado_fecha": null,
@@ -1073,7 +1073,7 @@
       ],
       "precios": {
         "delivery": 22000,
-        "mesa": 24000
+        "mesa": 25000
       },
       "agotado": false,
       "agotado_fecha": null,
@@ -1091,7 +1091,7 @@
       ],
       "precios": {
         "delivery": 7000,
-        "mesa": 7000
+        "mesa": 8500
       },
       "agotado": false,
       "agotado_fecha": null,
@@ -1110,7 +1110,7 @@
       ],
       "precios": {
         "delivery": 8500,
-        "mesa": 8500
+        "mesa": 10000
       },
       "agotado": false,
       "agotado_fecha": null,
@@ -1129,7 +1129,7 @@
       ],
       "precios": {
         "delivery": 8500,
-        "mesa": 8500
+        "mesa": 10000
       },
       "agotado": false,
       "agotado_fecha": null,
@@ -1148,7 +1148,7 @@
       ],
       "precios": {
         "delivery": 8500,
-        "mesa": 8500
+        "mesa": 10000
       },
       "agotado": false,
       "agotado_fecha": null,
@@ -1167,7 +1167,7 @@
       ],
       "precios": {
         "delivery": 9500,
-        "mesa": 9500
+        "mesa": 11000
       },
       "agotado": false,
       "agotado_fecha": null,
@@ -1186,7 +1186,7 @@
       ],
       "precios": {
         "delivery": 10000,
-        "mesa": 10000
+        "mesa": 11500
       },
       "agotado": false,
       "agotado_fecha": null,
@@ -1205,7 +1205,7 @@
       ],
       "precios": {
         "delivery": 11500,
-        "mesa": 11500
+        "mesa": 13000
       },
       "agotado": false,
       "agotado_fecha": null,
@@ -1224,7 +1224,7 @@
       ],
       "precios": {
         "delivery": 11500,
-        "mesa": 11500
+        "mesa": 13000
       },
       "agotado": false,
       "agotado_fecha": null,
@@ -1243,7 +1243,7 @@
       ],
       "precios": {
         "delivery": 9500,
-        "mesa": 9500
+        "mesa": 12000
       },
       "agotado": false,
       "agotado_fecha": null,
@@ -1262,7 +1262,7 @@
       ],
       "precios": {
         "delivery": 11500,
-        "mesa": 11500
+        "mesa": 13000
       },
       "agotado": false,
       "agotado_fecha": null,
@@ -1281,7 +1281,7 @@
       ],
       "precios": {
         "delivery": 10500,
-        "mesa": 10500
+        "mesa": 12000
       },
       "agotado": false,
       "agotado_fecha": null,
@@ -1300,7 +1300,7 @@
       ],
       "precios": {
         "delivery": 11500,
-        "mesa": 11500
+        "mesa": 13000
       },
       "agotado": false,
       "agotado_fecha": null,
@@ -1318,13 +1318,157 @@
         "intendente-lascano"
       ],
       "precios": {
-        "delivery": 9000,
-        "mesa": 9000
+        "delivery": 10500,
+        "mesa": 12000
       },
       "agotado": false,
       "agotado_fecha": null,
       "agotado_hasta_nuevo_aviso": false,
       "media_de": "pizza_pollo"
+    },
+    {
+      "id": "pizza_media_especial_anchoas",
+      "categoria": "pizza",
+      "nombre": "1/2 ESPECIAL CON ANCHOAS",
+      "descripcion": "Media pizza. Salsa de tomate, jamón, muzzarella, anchoas, orégano y aceitunas.",
+      "foto": "assets/menu-pizzas.webp",
+      "sucursales": [
+        "intendente-lascano"
+      ],
+      "precios": {
+        "delivery": 10500,
+        "mesa": 12000
+      },
+      "agotado": false,
+      "agotado_fecha": null,
+      "agotado_hasta_nuevo_aviso": false,
+      "media_de": "pizza_especial_anchoas"
+    },
+    {
+      "id": "pizza_media_napolitana_albahaca",
+      "categoria": "pizza",
+      "nombre": "1/2 NAPOLITANA CON ALBAHACA",
+      "descripcion": "Media pizza. Salsa de tomate, muzzarella, rodajas de tomate, albahaca, aceite de oliva y aceitunas.",
+      "foto": "assets/menu-pizzas.webp",
+      "sucursales": [
+        "intendente-lascano"
+      ],
+      "precios": {
+        "delivery": 9000,
+        "mesa": 10500
+      },
+      "agotado": false,
+      "agotado_fecha": null,
+      "agotado_hasta_nuevo_aviso": false,
+      "media_de": "pizza_napolitana_albahaca"
+    },
+    {
+      "id": "pizza_media_caprese",
+      "categoria": "pizza",
+      "nombre": "1/2 CAPRESE",
+      "descripcion": "Media pizza. Salsa de tomate, muzzarella, rodajas de tomate, albahaca seca, aceite de oliva y aceitunas.",
+      "foto": "assets/menu-pizzas.webp",
+      "sucursales": [
+        "intendente-lascano"
+      ],
+      "precios": {
+        "delivery": 10000,
+        "mesa": 11500
+      },
+      "agotado": false,
+      "agotado_fecha": null,
+      "agotado_hasta_nuevo_aviso": false,
+      "media_de": "pizza_caprese"
+    },
+    {
+      "id": "pizza_media_fugazzeta_roquefort",
+      "categoria": "pizza",
+      "nombre": "1/2 FUGAZZETA CON ROQUEFORT",
+      "descripcion": "Media pizza. Muzzarella, cebolla salteada, queso azul, ají, orégano y aceitunas.",
+      "foto": "assets/menu-pizzas.webp",
+      "sucursales": [
+        "intendente-lascano"
+      ],
+      "precios": {
+        "delivery": 9500,
+        "mesa": 11000
+      },
+      "agotado": false,
+      "agotado_fecha": null,
+      "agotado_hasta_nuevo_aviso": false,
+      "media_de": "pizza_fugazzeta_roquefort"
+    },
+    {
+      "id": "pizza_media_palmito_roquefort",
+      "categoria": "pizza",
+      "nombre": "1/2 PALMITO CON ROQUEFORT",
+      "descripcion": "Media pizza. Salsa de tomate, muzzarella, palmitos, cebolla de verdeo, queso azul y aceitunas.",
+      "foto": "assets/menu-pizzas.webp",
+      "sucursales": [
+        "intendente-lascano"
+      ],
+      "precios": {
+        "delivery": 11500,
+        "mesa": 13000
+      },
+      "agotado": false,
+      "agotado_fecha": null,
+      "agotado_hasta_nuevo_aviso": false,
+      "media_de": "pizza_palmito_roquefort"
+    },
+    {
+      "id": "pizza_media_choclo",
+      "categoria": "pizza",
+      "nombre": "1/2 CHOCLO",
+      "descripcion": "Media pizza. Salsa de tomate, muzzarella, choclo amarillo cremoso, morrones glaseados y aceitunas.",
+      "foto": "assets/menu-pizzas.webp",
+      "sucursales": [
+        "intendente-lascano"
+      ],
+      "precios": {
+        "delivery": 9500,
+        "mesa": 11000
+      },
+      "agotado": false,
+      "agotado_fecha": null,
+      "agotado_hasta_nuevo_aviso": false,
+      "media_de": "pizza_choclo"
+    },
+    {
+      "id": "pizza_media_cuatro_quesos",
+      "categoria": "pizza",
+      "nombre": "1/2 CUATRO QUESOS",
+      "descripcion": "Media pizza. Salsa de tomate, muzzarella, queso provolone, roquefort, reggianito y aceitunas.",
+      "foto": "assets/menu-pizzas.webp",
+      "sucursales": [
+        "intendente-lascano"
+      ],
+      "precios": {
+        "delivery": 11500,
+        "mesa": 13000
+      },
+      "agotado": false,
+      "agotado_fecha": null,
+      "agotado_hasta_nuevo_aviso": false,
+      "media_de": "pizza_cuatro_quesos"
+    },
+    {
+      "id": "pizza_media_americana",
+      "categoria": "pizza",
+      "nombre": "1/2 AMERICANA",
+      "descripcion": "Media pizza. Salsa de tomate, muzzarella, jamón crudo, huevos a la plancha y aceitunas.",
+      "foto": "assets/menu-pizzas.webp",
+      "sucursales": [
+        "intendente-lascano"
+      ],
+      "precios": {
+        "delivery": 11500,
+        "mesa": 13000
+      },
+      "agotado": false,
+      "agotado_fecha": null,
+      "agotado_hasta_nuevo_aviso": false,
+      "media_de": "pizza_americana"
     },
     {
       "id": "bebida_agua",

@@ -27,6 +27,7 @@ Aplicadas en la base real: 000 a 032 (todas las que hay en la carpeta; no existe
 - 033 (aplicada) calificación de visita en mesa por QR: tabla `calificaciones_mesa`, `calificar_mesa`, `stats_calificaciones_mesa`, anti-spam con `calificacion_intentos.clave` y trigger que reemplaza el nombre "Cliente de mesa" por el real al primer pedido
 - 035 (aplicada) `calificar_mesa` con origen `qr`/`web` (nuevo `p_clave`; se elimina la versión de 5 parámetros), tabla `qr_claves_mesa` (RLS sin grants), `calificaciones_mesa.origen` y `stats_calificaciones_mesa` con `origen` en la lista (misma firma)
 - 034 (aplicada) `calificar_mesa`: un punto cada 2 días por fecha (hora Argentina) en vez de cada 7 días; devuelve `proximo_punto_desde`
+- 036 (PENDIENTE de aplicar, rama `feature/precios-pizzas-oeste`) precios de las 21 pizzas enteras y sus medias según la lista de Oeste (mismos precios en Maestro Quiroga, confirmado por el dueño) y alta de 8 medias exclusivas de Oeste; solo cambia `precios`
 - 099 rollback opcional de la carta (no se ejecuta salvo emergencia)
 
 Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `valida_cupon` = 027 (con `p_items`); `pm_calcular_pedido` = 021; `sucursal_estado` = 025; `crm_clientes` = 026; `calificar_pedido` = 032; `pm_fidelidad_acreditar` y `mi_progreso_fidelidad` = 031.
@@ -34,13 +35,15 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
 ## Pendientes
 
 - Dueño: revisar en pantalla horarios/excepciones (B), Cancelados (C), orden de la carta (E), cartel de modalidades en tarjetas y mensaje de WhatsApp (A).
-- Dueño: pasar los precios de mesa reales de las 13 medias pizzas (hoy provisorios = delivery); se cambian desde el admin o con una migración nueva (la 029 no se edita).
+- Dueño: aplicar la 036 (backup antes, nadie editando la carta, F5 en el admin después), correr su SELECT de verificación y mergear `feature/precios-pizzas-oeste`. Con eso quedan los precios de mesa reales de las medias.
 - Opcional: cargar `alias`, `cbu` y `titular` en `data/config.json` (`pagos.transferencia`) para que salgan en el WhatsApp.
 - H: estilos compactos (Cupones, Fidelidad y Envíos, Horarios en dos columnas), solo layout.
 - Despliegue del frontend (el merge a `main` ya está hecho).
 - Backups fuera del repo: `C:\Users\PC\Documents\backups-piedramora\` (antes-de-carta, carta-v1, carta-fase0); `backup-*/` está en `.gitignore`.
 
 ## Últimos cambios
+
+- 2026-11-26: precios de pizzas de Oeste (rama `feature/precios-pizzas-oeste`, migración 036 sin aplicar + `data/cartas.json`, sin JS). El precio es uno por producto (no hay precio por sucursal); el dueño confirmó que Maestro Quiroga tiene los mismos, así que las 13 compartidas cambian en las dos. Cambios: mesa de las 21 enteras +1000 (llevar sin cambios); 13 medias con su mesa real; 1/2 POLLO llevar 9000 → 10500; 1/2 ROQUEFORT mesa 12000 (carta impresa, no cumple la regla −1500); 8 medias nuevas solo en `intendente-lascano` (especial con anchoas, napolitana con albahaca, caprese, fugazzeta con roquefort, palmito con roquefort, choclo, cuatro quesos, americana) con la descripción de su entera y el prefijo "Media pizza. ". `node tools/verificar-carta.mjs` OK (58 productos).
 
 - 2026-11-18: links cortos con UTM (mergeado a `main` desde `feature/links-cortos`, sin SQL): `_redirects` en la raíz con `/ig`, `/wsp` y `/tiktok` (302 a `/?utm_source=...`). `tools/preparar-dist.mjs` lo copia a `dist/` junto con `_headers`. Las rutas no chocan con archivos ni con `main.js` (lee `sucursal`/`modo`/`mesa`, no el path). Pendiente: probar tras el deploy (curl -I a /ig, /wsp, /tiktok).
 
