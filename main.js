@@ -1366,6 +1366,7 @@ function actualizarVistaEstadoCarta() {
     avisoMod.hidden = !solo || esCartaSoloLectura();
   }
 
+  try { cartelCuponRender(); } catch (e) {}
   actualizarProgramarUI();
 }
 
@@ -1981,6 +1982,7 @@ function aplicarModoVisualizacionCarta() {
     }
   }
 
+  try { cartelCuponRender(); } catch (e) {}
   actualizarBotonFlotanteWhatsapp();
 }
 
@@ -3171,6 +3173,7 @@ function abrirModalCheckout() {
   pmModalidadElegida = pmModalidadActiva();
   pmTrack('view_cart', { currency: 'ARS', value: pmSubtotalCarritoGA(), items: pmItemsCarritoGA() });
   pmTrackAvisoCerrado('checkout');
+  try { cartelCuponAlAbrirCheckout(); } catch (e) {}
 
   overlay.hidden = false;
   panel.hidden = false;
@@ -3663,11 +3666,13 @@ async function validarCuponActual(codigoForzado) {
       mostrarEstadoCupon(data.mensaje || 'Cupón aplicado.', 'ok');
       mostrarLineaCupon(true, cuponAplicado.descuento, codigo, cuponAplicado.etiqueta);
       pmTrack('apply_coupon_ok', { coupon: pmCodigoCupon(codigo), descuento: cuponAplicado.descuento });
+      cartelCuponTrasValidar(codigo, true, data);
     } else {
       cuponAplicado = null;
       mostrarLineaCupon(false);
       mostrarEstadoCupon((data && data.mensaje) || 'El cupón no es válido.', 'error');
       pmTrack('apply_coupon_error', { coupon: pmCodigoCupon(codigo), motivo: pmMotivoCupon(data && data.mensaje) });
+      cartelCuponTrasValidar(codigo, false, data);
     }
   } catch (err) {
     console.warn('No se pudo validar el cupón.', err);
@@ -5027,6 +5032,7 @@ document.getElementById('checkout-form')?.addEventListener('submit', async (e) =
       } catch (e) {}
       try { fidelidadTrasPedido(); } catch (e) {}
       try { calificarRecordarPedido(pedidoGuardado.id); } catch (e) {}
+      try { if (!premioUsado && codigoCuponConfirmado) cartelCuponTrasPedido(codigoCuponConfirmado); } catch (e) {}
       vaciarCarrito({ resetDireccion: true });
       cerrarModalCheckout();
       actualizarVistaCarrito();
@@ -7072,6 +7078,295 @@ function calificarIniciar() {
     console.warn('Calificación: no se pudo iniciar.', error);
   }
 }
+
+/* ===== Cartel de cupón (037) =====
+ * El cartel no calcula ni decide nada: guarda el código como "pendiente" y en el
+ * checkout lo valida con el mismo camino que el campo de cupón (validarCuponActual).
+ * Solo dice "aplicado" cuando el servidor respondió ok. */
+const CARTEL_CUPON_CLAVE_OCULTOS = 'pm_cartel_cupon_ocultos'; // localStorage: {CODIGO: 'cerrado'|'rechazado'|'usado'}
+const CARTEL_CUPON_CLAVE_PENDIENTE = 'pm_cupon_pendiente';    // sessionStorage: {codigo, origen}
+const CARTEL_CUPON_FORMATO = /^[A-Z0-9_-]{1,40}$/;
+
+const cartelCupon = {
+  cfg: null,          // respuesta de cartel_cupon_publico() o null
+  pendiente: null,    // { codigo, origen: 'cartel' | 'url' }
+  aplicado: false,    // true solo tras ok del servidor para el código pendiente
+  ultimoIntento: '',  // "telefono|codigo": evita gastar intentos de valida_cupon
+  timer: null,
+  esMesa: false
+};
+
+function cartelCuponNormalizar(codigo) {
+  const c = String(codigo || '').trim().toUpperCase();
+  return CARTEL_CUPON_FORMATO.test(c) ? c : '';
+}
+
+function cartelCuponLeerOcultos() {
+  try {
+    const obj = JSON.parse(window.localStorage.getItem(CARTEL_CUPON_CLAVE_OCULTOS) || '{}');
+    return obj && typeof obj === 'object' && !Array.isArray(obj) ? obj : {};
+  } catch (e) { return {}; }
+}
+
+function cartelCuponOcultarCodigo(codigo, motivo) {
+  try {
+    const obj = cartelCuponLeerOcultos();
+    obj[codigo] = motivo;
+    const claves = Object.keys(obj);
+    while (claves.length > 20) delete obj[claves.shift()];
+    window.localStorage.setItem(CARTEL_CUPON_CLAVE_OCULTOS, JSON.stringify(obj));
+  } catch (e) {}
+}
+
+function cartelCuponGuardarPendiente(p) {
+  cartelCupon.pendiente = p;
+  cartelCupon.aplicado = false;
+  cartelCupon.ultimoIntento = '';
+  try {
+    if (p) window.sessionStorage.setItem(CARTEL_CUPON_CLAVE_PENDIENTE, JSON.stringify(p));
+    else window.sessionStorage.removeItem(CARTEL_CUPON_CLAVE_PENDIENTE);
+  } catch (e) {}
+}
+
+// ¿Es una visita de mesa? (?modo=mesa, ?mesa=, ?solo-carta). Se lee antes de que
+// mesaAbrirDesdeUrl saque ?mesa de la URL. También saca ?cupon= de la URL.
+function cartelCuponLeerURL() {
+  let codigoUrl = '';
+  try {
+    const url = new URL(window.location.href);
+    const p = url.searchParams;
+    const modo = p.get('modo') || p.get('mode') || p.get('tipo') || '';
+    const desactivado = (v) => ['0', 'false', 'no'].includes(String(v || '').trim().toLowerCase());
+    cartelCupon.esMesa = normalizarModoURL(modo) === 'mesa'
+      || (p.has('mesa') && !desactivado(p.get('mesa')))
+      || (p.has('solo-carta') && !desactivado(p.get('solo-carta')));
+    if (p.has('cupon')) {
+      codigoUrl = cartelCuponNormalizar(p.get('cupon'));
+      p.delete('cupon');
+      window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    }
+  } catch (e) {}
+  return codigoUrl;
+}
+
+function cartelCuponFormatoMonto(n) {
+  return '$' + Math.round(Number(n) || 0).toLocaleString('es-AR');
+}
+
+// "20% OFF" / "$2.000 OFF"
+function cartelCuponResumen(cfg) {
+  if (!cfg) return '';
+  const valor = Number(cfg.valor) || 0;
+  return cfg.tipo === 'porcentaje' ? `${valor}% OFF` : `${cartelCuponFormatoMonto(valor)} OFF`;
+}
+
+// Mismo texto por defecto que arma el admin (admin.js: cartelCuponTextoDefecto)
+function cartelCuponTextoDefecto(cfg) {
+  let t = cartelCuponResumen(cfg);
+  if (cfg.primera_compra) t += ' en tu primer pedido';
+  if (Number(cfg.compra_minima) > 0) t += ` (mínimo ${cartelCuponFormatoMonto(cfg.compra_minima)})`;
+  return `${t} con el código ${cfg.codigo} · Tocá para aplicar`;
+}
+
+// Estado visible: null (oculto) | 'ofrecer' | 'listo' | 'aplicado'
+function cartelCuponEstado() {
+  if (cartelCupon.esMesa || !cartelCupon.cfg) return null;
+  const codigo = cartelCupon.cfg.codigo;
+  // Cerrado, rechazado o usado en este navegador: no vuelve a aparecer.
+  if (Object.prototype.hasOwnProperty.call(cartelCuponLeerOcultos(), codigo)) return null;
+  const pend = cartelCupon.pendiente && cartelCupon.pendiente.codigo === codigo;
+  if (pend && cartelCupon.aplicado) return 'aplicado';
+  return pend ? 'listo' : 'ofrecer';
+}
+
+function cartelCuponActualizarAlto() {
+  const barra = document.getElementById('cartel-cupon');
+  const visible = !!barra && !barra.hidden;
+  document.body.classList.toggle('con-cartel-cupon', visible);
+  document.documentElement.style.setProperty('--cartel-cupon-alto', visible ? `${barra.offsetHeight}px` : '0px');
+}
+
+function cartelCuponRender() {
+  try {
+    const estado = cartelCuponEstado();
+    const cfg = cartelCupon.cfg;
+    let texto = '';
+    if (estado === 'ofrecer') texto = cfg.texto || cartelCuponTextoDefecto(cfg);
+    else if (estado === 'listo') texto = `✓ Código ${cfg.codigo} listo · se aplica al pagar`;
+    else if (estado === 'aplicado') texto = `✓ ${cartelCuponResumen(cfg)} aplicado`;
+
+    document.querySelectorAll('[data-cartel-cupon]').forEach((caja) => {
+      const enCarta = caja.dataset.cartelCupon === 'carta';
+      // En la carta no se muestra en modo mesa (solo lectura, sin pedidos).
+      const mostrar = !!estado && !(enCarta && esCartaSoloLectura());
+      caja.hidden = !mostrar;
+      caja.classList.toggle('cartel-cupon-ok', estado === 'listo' || estado === 'aplicado');
+      const accion = caja.querySelector('[data-cc-accion]');
+      if (accion) {
+        accion.textContent = texto;
+        accion.disabled = estado !== 'ofrecer';
+      }
+    });
+    cartelCuponActualizarAlto();
+    if (estado) pmTrackUnaVez(`cartel_cupon_visto|${cfg.codigo}`, 'cartel_cupon_visto', { coupon: pmCodigoCupon(cfg.codigo) });
+  } catch (e) {
+    console.warn('Cartel de cupón: no se pudo mostrar.', e);
+  }
+}
+
+function cartelCuponTocarAplicar() {
+  const cfg = cartelCupon.cfg;
+  if (!cfg || cartelCuponEstado() !== 'ofrecer') return;
+  pmTrack('cartel_cupon_click_aplicar', { coupon: pmCodigoCupon(cfg.codigo), origen: 'cartel' });
+  cartelCuponGuardarPendiente({ codigo: cfg.codigo, origen: 'cartel' });
+  cartelCuponRender();
+  // Si el checkout ya está abierto, se carga y valida ahí mismo.
+  const panel = document.getElementById('checkout-panel');
+  if (panel && !panel.hidden) cartelCuponAlAbrirCheckout();
+}
+
+function cartelCuponCerrar() {
+  const cfg = cartelCupon.cfg;
+  if (!cfg) return;
+  pmTrack('cartel_cupon_cerrado', { coupon: pmCodigoCupon(cfg.codigo), estado: cartelCuponEstado() || 'oculto' });
+  // Cerrar el cartel no saca el código pendiente: se sigue aplicando al pagar.
+  cartelCuponOcultarCodigo(cfg.codigo, 'cerrado');
+  cartelCuponRender();
+}
+
+// Valida el código pendiente con el camino normal del campo de cupón, solo si ya
+// están teléfono, sucursal y carrito, y una sola vez por teléfono+código.
+function cartelCuponIntentarValidar() {
+  const p = cartelCupon.pendiente;
+  const panel = document.getElementById('checkout-panel');
+  if (!p || !panel || panel.hidden) return;
+  if (cuponAplicado || cuponValidandoEnCurso || premioElegido) return;
+  if (!cartaActualSucursalId || !CARRITO.length) return;
+  const tel = normalizarTelefonoAR(document.getElementById('cliente-telefono')?.value);
+  if (!tel) return;
+  const clave = `${tel}|${p.codigo}`;
+  if (clave === cartelCupon.ultimoIntento) return;
+  cartelCupon.ultimoIntento = clave;
+  const input = document.getElementById('cliente-cupon');
+  if (input && !input.value.trim()) input.value = p.codigo;
+  validarCuponActual(p.codigo);
+}
+
+function cartelCuponProgramarValidar() {
+  if (!cartelCupon.pendiente) return;
+  clearTimeout(cartelCupon.timer);
+  cartelCupon.timer = setTimeout(cartelCuponIntentarValidar, 600);
+}
+
+function cartelCuponAlAbrirCheckout() {
+  const p = cartelCupon.pendiente;
+  if (!p) return;
+  cartelCupon.ultimoIntento = '';
+  const input = document.getElementById('cliente-cupon');
+  if (input && !input.value.trim()) input.value = p.codigo;
+  cartelCuponProgramarValidar();
+}
+
+// Rechazos que no cambian aunque el cliente toque el carrito, el pago o la entrega.
+function cartelCuponRechazoDefinitivo(mensaje) {
+  const m = String(mensaje || '').normalize('NFD').replace(new RegExp('[\\u0300-\\u036f]', 'g'), '').toLowerCase().trim();
+  if (m === 'el cupon no es valido.' || m === 'el cupon no es valido') return true;
+  return ['vencido', 'ya_usado', 'primera_compra', 'sin_usos', 'fuera_de_vigencia'].includes(pmMotivoCupon(mensaje));
+}
+
+// Lo llama validarCuponActual con la respuesta del servidor (data).
+function cartelCuponTrasValidar(codigo, ok, data) {
+  try {
+    const p = cartelCupon.pendiente;
+    const cfg = cartelCupon.cfg;
+    if (ok) {
+      if (p && p.codigo === codigo) {
+        if (!cartelCupon.aplicado) {
+          pmTrack('cartel_cupon_aplicado', { coupon: pmCodigoCupon(codigo), origen: p.origen });
+        }
+        cartelCupon.aplicado = true;
+      }
+    } else if (p && p.codigo === codigo) {
+      cartelCupon.aplicado = false;
+      if (cartelCuponRechazoDefinitivo(data && data.mensaje)) {
+        // El mensaje de error ya lo mostró validarCuponActual en el checkout.
+        cartelCuponOcultarCodigo(codigo, 'rechazado');
+        cartelCuponGuardarPendiente(null);
+      }
+    } else if (cfg && cfg.codigo === codigo && cartelCuponRechazoDefinitivo(data && data.mensaje)) {
+      cartelCuponOcultarCodigo(codigo, 'rechazado');
+    }
+    cartelCuponRender();
+  } catch (e) {}
+}
+
+// El cliente tocó "Quitar" en el cupón del checkout: deja de estar pendiente.
+function cartelCuponQuitadoPorCliente() {
+  if (!cartelCupon.pendiente) return;
+  cartelCuponGuardarPendiente(null);
+  cartelCuponRender();
+}
+
+// Pedido confirmado con el cupón: no se ofrece más en este navegador.
+function cartelCuponTrasPedido(codigo) {
+  const c = cartelCuponNormalizar(codigo);
+  if (!c) return;
+  cartelCuponOcultarCodigo(c, 'usado');
+  if (cartelCupon.pendiente && cartelCupon.pendiente.codigo === c) cartelCuponGuardarPendiente(null);
+  cartelCuponRender();
+}
+
+async function cartelCuponIniciar() {
+  try {
+    const codigoUrl = cartelCuponLeerURL();
+    if (cartelCupon.esMesa) return;
+
+    // Pendiente de esta pestaña (sobrevive a recargas)
+    try {
+      const guardado = JSON.parse(window.sessionStorage.getItem(CARTEL_CUPON_CLAVE_PENDIENTE) || 'null');
+      const c = guardado && cartelCuponNormalizar(guardado.codigo);
+      if (c) cartelCupon.pendiente = { codigo: c, origen: guardado.origen === 'url' ? 'url' : 'cartel' };
+    } catch (e) {}
+
+    // ?cupon=CODIGO: queda pendiente salvo que ya lo haya rechazado el servidor o se haya usado
+    if (codigoUrl) {
+      const motivo = cartelCuponLeerOcultos()[codigoUrl];
+      if (motivo !== 'rechazado' && motivo !== 'usado') {
+        // Sin evento de "toque": el que mide el link es cartel_cupon_aplicado con origen 'url'.
+        cartelCuponGuardarPendiente({ codigo: codigoUrl, origen: 'url' });
+      }
+    }
+
+    document.querySelectorAll('[data-cartel-cupon]').forEach((caja) => {
+      caja.querySelector('[data-cc-accion]')?.addEventListener('click', cartelCuponTocarAplicar);
+      caja.querySelector('[data-cc-cerrar]')?.addEventListener('click', cartelCuponCerrar);
+    });
+    const tel = document.getElementById('cliente-telefono');
+    tel?.addEventListener('input', cartelCuponProgramarValidar);
+    tel?.addEventListener('blur', cartelCuponProgramarValidar);
+    document.getElementById('btn-quitar-cupon')?.addEventListener('click', cartelCuponQuitadoPorCliente);
+    window.addEventListener('resize', cartelCuponActualizarAlto);
+
+    // Solo se muestra si el servidor dice que está activo y vigente.
+    const data = await fidelidadRpc('cartel_cupon_publico', {});
+    const codigo = data && cartelCuponNormalizar(data.codigo);
+    if (!codigo || !['porcentaje', 'monto_fijo'].includes(data.tipo)) return;
+    cartelCupon.cfg = {
+      codigo,
+      texto: typeof data.texto === 'string' ? data.texto.trim().slice(0, 160) : '',
+      tipo: data.tipo,
+      valor: Number(data.valor) || 0,
+      primera_compra: data.primera_compra === true,
+      compra_minima: Number(data.compra_minima) || 0
+    };
+    cartelCuponRender();
+  } catch (error) {
+    // Sin la 037 aplicada, sin red o con la RPC fallando: no hay cartel.
+    console.warn('Cartel de cupón: no disponible.', error);
+  }
+}
+
+cartelCuponIniciar();
 calificarIniciar();
 
 /* ===== Inicio ===== */

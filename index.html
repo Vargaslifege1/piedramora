@@ -122,6 +122,12 @@
 
   <div id="toast-ubicacion" class="toast-ubicacion" role="status" aria-live="polite" hidden></div>
 
+  <!-- Cartel de cupón (037; lo maneja main.js, solo si el servidor dice que está activo) -->
+  <aside id="cartel-cupon" class="cartel-cupon" data-cartel-cupon="portada" role="region" aria-label="Cupón de descuento" hidden>
+    <button type="button" class="cartel-cupon-accion" data-cc-accion aria-live="polite"></button>
+    <button type="button" class="cartel-cupon-cerrar" data-cc-cerrar aria-label="Cerrar cartel del cupón">&times;</button>
+  </aside>
+
   <!-- Cartel "Calificá tu pedido" (lo maneja main.js; solo si hay un pedido entregado sin calificar) -->
   <aside id="calificar-cartel" class="calificar-cartel" role="region" aria-label="Calificá tu pedido" hidden>
     <p class="calificar-cartel-texto">¿Cómo estuvo tu pedido?</p>
@@ -296,6 +302,10 @@
       </header>
 
       <div class="carta-body">
+        <aside id="cartel-cupon-carta" class="cartel-cupon cartel-cupon-en-carta" data-cartel-cupon="carta" role="region" aria-label="Cupón de descuento" hidden>
+          <button type="button" class="cartel-cupon-accion" data-cc-accion aria-live="polite"></button>
+          <button type="button" class="cartel-cupon-cerrar" data-cc-cerrar aria-label="Cerrar cartel del cupón">&times;</button>
+        </aside>
         <p id="carta-aviso-cerrado" class="aviso-cerrado" role="status" hidden>Estamos cerrados. Podés dejar tu pedido programado y lo verán cuando abran.</p>
         <p id="carta-aviso-modalidad" class="aviso-cerrado aviso-modalidad" role="status" hidden></p>
         <!-- Tarjeta de fidelidad (se muestra en categorías y productos; la maneja main.js) -->

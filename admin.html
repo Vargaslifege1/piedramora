@@ -420,6 +420,32 @@
         <p id="cupones-estado" class="admin-estado" aria-live="polite"></p>
         <div id="cupones-aviso" class="admin-aviso" hidden></div>
 
+        <!-- 037: cartel superior del sitio (config_negocio.cartel_cupon; solo el dueño) -->
+        <section class="admin-card admin-cartel-cupon" aria-labelledby="cartel-cupon-titulo">
+          <h3 id="cartel-cupon-titulo">Cartel del sitio</h3>
+          <p class="admin-ayuda">Un cartel fino arriba de la página con el cupón que elijas. Se muestra hasta que lo desactives. Si el cupón se pausa, vence o se agota, el cartel se oculta solo.</p>
+          <div class="admin-grid-campos">
+            <label class="admin-campo admin-campo-check">
+              <span>Mostrar el cartel</span>
+              <input id="cartel-cupon-activo" type="checkbox">
+            </label>
+            <label class="admin-campo">
+              <span>Cupón</span>
+              <select id="cartel-cupon-codigo"></select>
+            </label>
+            <label class="admin-campo admin-campo-ancho">
+              <span>Texto del cartel (vacío = texto sugerido)</span>
+              <input id="cartel-cupon-texto" type="text" maxlength="160" autocomplete="off">
+            </label>
+          </div>
+          <p id="cartel-cupon-aviso" class="admin-ayuda" aria-live="polite"></p>
+          <div class="admin-pedidos-acciones">
+            <button type="button" id="btn-cartel-cupon-sugerido" class="btn-secundario">Usar texto sugerido</button>
+            <button type="button" id="btn-cartel-cupon-guardar" class="btn-primario">Guardar cartel</button>
+          </div>
+          <p id="cartel-cupon-estado" class="admin-estado" aria-live="polite"></p>
+        </section>
+
         <section class="admin-card">
           <div id="cupones-lista" class="admin-cupones-grid"></div>
         </section>
