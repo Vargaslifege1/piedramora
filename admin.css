@@ -3507,3 +3507,8 @@ body.adm-confirm-abierto { overflow: hidden; }
 .disp-vista { min-width: 0; }
 .disp-vista .admin-agotados { margin-top: 0; min-width: 0; }
 .disp-vista .admin-agotados-sucursal { min-width: 0; width: 100%; }
+
+/* 037: cartel del sitio (bloque en Cupones) */
+.admin-cartel-cupon { margin-bottom: 16px; }
+.admin-cartel-cupon h3 { margin: 0 0 4px; }
+.admin-cartel-cupon .admin-ayuda[data-tipo="error"] { color: var(--admin-rojo-claro); }

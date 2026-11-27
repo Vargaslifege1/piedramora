@@ -11,7 +11,7 @@ Historial completo de todas las tareas y análisis: [docs/HISTORIAL.md](docs/HIS
 
 ## Migraciones (`supabase/migrations/`)
 
-Aplicadas en la base real: 000 a 032 (todas las que hay en la carpeta; no existen 004 a 009).
+Aplicadas en la base real: 000 a 037 (todas las que hay en la carpeta; no existen 004 a 009).
 
 - 000 respaldo de la carta · 001 RLS y storage · 002 ids estables y `agotado` · 003 verificación de fase 0 (solo lectura)
 - 010 tablas de pedidos, clientes, config y envío · 011 RLS/permisos/realtime de pedidos
@@ -27,7 +27,8 @@ Aplicadas en la base real: 000 a 032 (todas las que hay en la carpeta; no existe
 - 033 (aplicada) calificación de visita en mesa por QR: tabla `calificaciones_mesa`, `calificar_mesa`, `stats_calificaciones_mesa`, anti-spam con `calificacion_intentos.clave` y trigger que reemplaza el nombre "Cliente de mesa" por el real al primer pedido
 - 035 (aplicada) `calificar_mesa` con origen `qr`/`web` (nuevo `p_clave`; se elimina la versión de 5 parámetros), tabla `qr_claves_mesa` (RLS sin grants), `calificaciones_mesa.origen` y `stats_calificaciones_mesa` con `origen` en la lista (misma firma)
 - 034 (aplicada) `calificar_mesa`: un punto cada 2 días por fecha (hora Argentina) en vez de cada 7 días; devuelve `proximo_punto_desde`
-- 036 (PENDIENTE de aplicar, rama `feature/precios-pizzas-oeste`) precios de las 21 pizzas enteras y sus medias según la lista de Oeste (mismos precios en Maestro Quiroga, confirmado por el dueño) y alta de 8 medias exclusivas de Oeste; solo cambia `precios`
+- 036 (aplicada; SELECT de verificación: 42 filas ok) precios de las 21 pizzas enteras y sus medias según la lista de Oeste (mismos precios en Maestro Quiroga, confirmado por el dueño) y alta de 8 medias exclusivas de Oeste; solo cambia `precios`
+- 037 (aplicada; cartel todavía apagado hasta activarlo desde el admin) cartel de cupón: fila `config_negocio.cartel_cupon` (inactiva) y RPC pública `cartel_cupon_publico()` (solo devuelve código, texto, tipo, valor, primera_compra y compra_minima si el cupón está activo, vigente y con usos)
 - 099 rollback opcional de la carta (no se ejecuta salvo emergencia)
 
 Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `valida_cupon` = 027 (con `p_items`); `pm_calcular_pedido` = 021; `sucursal_estado` = 025; `crm_clientes` = 026; `calificar_pedido` = 032; `pm_fidelidad_acreditar` y `mi_progreso_fidelidad` = 031.
@@ -35,7 +36,7 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
 ## Pendientes
 
 - Dueño: revisar en pantalla horarios/excepciones (B), Cancelados (C), orden de la carta (E), cartel de modalidades en tarjetas y mensaje de WhatsApp (A).
-- Dueño: aplicar la 036 (backup antes, nadie editando la carta, F5 en el admin después), correr su SELECT de verificación y mergear `feature/precios-pizzas-oeste`. Con eso quedan los precios de mesa reales de las medias.
+- Dueño: activar el cartel de cupón desde el admin (Cupones → Cartel del sitio) cuando quiera mostrarlo.
 - Opcional: cargar `alias`, `cbu` y `titular` en `data/config.json` (`pagos.transferencia`) para que salgan en el WhatsApp.
 - H: estilos compactos (Cupones, Fidelidad y Envíos, Horarios en dos columnas), solo layout.
 - Despliegue del frontend (el merge a `main` ya está hecho).
@@ -43,7 +44,8 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
 
 ## Últimos cambios
 
-- 2026-11-26: precios de pizzas de Oeste (rama `feature/precios-pizzas-oeste`, migración 036 sin aplicar + `data/cartas.json`, sin JS). El precio es uno por producto (no hay precio por sucursal); el dueño confirmó que Maestro Quiroga tiene los mismos, así que las 13 compartidas cambian en las dos. Cambios: mesa de las 21 enteras +1000 (llevar sin cambios); 13 medias con su mesa real; 1/2 POLLO llevar 9000 → 10500; 1/2 ROQUEFORT mesa 12000 (carta impresa, no cumple la regla −1500); 8 medias nuevas solo en `intendente-lascano` (especial con anchoas, napolitana con albahaca, caprese, fugazzeta con roquefort, palmito con roquefort, choclo, cuatro quesos, americana) con la descripción de su entera y el prefijo "Media pizza. ". `node tools/verificar-carta.mjs` OK (58 productos).
+- 2026-11-27: cartel superior de cupón (mergeado a `main` desde `feature/cartel-cupon`, migración 037). Sitio: barra fija arriba en la portada (el navbar, el cartel de calificar y el toast bajan `--cartel-cupon-alto`) y copia compacta en la carta antes de "Estamos cerrados"; no sale en modo mesa (`?modo=mesa`, `?mesa=`, `?solo-carta`, modalidad mesa). Estados: "Tocá para aplicar" → "✓ Código X listo · se aplica al pagar" (pendiente en sessionStorage) → "✓ 20% OFF aplicado" solo cuando `valida_cupon` dio ok, vía `validarCuponActual` (mismo camino del campo; se dispara una vez por teléfono+código al tener teléfono, sucursal y carrito). `?cupon=CODIGO` deja el código pendiente y se saca de la URL. Rechazo definitivo (no válido, vencido, ya usado, primera compra, sin usos) o pedido confirmado con el cupón: se oculta para ese código (localStorage `pm_cartel_cupon_ocultos`); rechazos temporales (mínimo, promos, medio de pago, teléfono, sucursal/modalidad, anti-spam) no. La × también lo oculta para ese código. GA: `cartel_cupon_visto`, `cartel_cupon_click_aplicar`, `cartel_cupon_aplicado` (origen cartel/url), `cartel_cupon_cerrado`. Admin (pestaña Cupones, solo dueño): bloque "Cartel del sitio" con activo, cupón, texto (vacío = sugerido según tipo/valor/primera compra/mínimo) y avisos si el texto no dice "primer pedido", el mínimo o el código; guarda con upsert de la fila `cartel_cupon` sola. `_redirects`: `/ig` y `/tiktok` llevan `&cupon=PIEDRAMORA` (con sus UTM); `/wsp` sin cupón. Migración 037 aplicada (cartel apagado). Pendiente: activar el cartel en el admin, probar en celular (320/360/390 px) y, tras el deploy, `curl -I` a `/ig` y `/tiktok`.
+- 2026-11-26: precios de pizzas de Oeste (mergeado a `main` desde `feature/precios-pizzas-oeste`, migración 036 + `data/cartas.json`, sin JS). El precio es uno por producto (no hay precio por sucursal); el dueño confirmó que Maestro Quiroga tiene los mismos, así que las 13 compartidas cambian en las dos. Cambios: mesa de las 21 enteras +1000 (llevar sin cambios); 13 medias con su mesa real; 1/2 POLLO llevar 9000 → 10500; 1/2 ROQUEFORT mesa 12000 (carta impresa, no cumple la regla −1500); 8 medias nuevas solo en `intendente-lascano` (especial con anchoas, napolitana con albahaca, caprese, fugazzeta con roquefort, palmito con roquefort, choclo, cuatro quesos, americana) con la descripción de su entera y el prefijo "Media pizza. ". `node tools/verificar-carta.mjs` OK (58 productos). Migración 036 aplicada y verificada (42 filas ok).
 
 - 2026-11-18: links cortos con UTM (mergeado a `main` desde `feature/links-cortos`, sin SQL): `_redirects` en la raíz con `/ig`, `/wsp` y `/tiktok` (302 a `/?utm_source=...`). `tools/preparar-dist.mjs` lo copia a `dist/` junto con `_headers`. Las rutas no chocan con archivos ni con `main.js` (lee `sucursal`/`modo`/`mesa`, no el path). Pendiente: probar tras el deploy (curl -I a /ig, /wsp, /tiktok).
 

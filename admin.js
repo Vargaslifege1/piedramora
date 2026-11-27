@@ -4716,6 +4716,7 @@
       cuponesUsos = usosResp.data || [];
       cuponesCargados = true;
       renderCupones();
+      cargarCartelCupon();
       mostrarEstadoCupones('');
       mostrarAvisoCupones(sinEstado
         ? 'No se pudo leer el estado de los pedidos: los usos y el total descontado incluyen pedidos cancelados.'
@@ -4727,6 +4728,205 @@
     } finally {
       cuponesCargando = false;
     }
+  }
+
+  /* --- Cartel del sitio (037): config_negocio clave 'cartel_cupon' ---
+   * Solo el dueño (RLS de la 017). Se guarda con upsert de esa única fila,
+   * así no se pisan otras claves de config_negocio. */
+  let cartelCuponCfg = null;    // lo último leído/guardado en la base
+  let cartelCuponSucio = false; // hay cambios sin guardar en el bloque
+
+  function cartelCuponEls() {
+    return {
+      activo: document.getElementById('cartel-cupon-activo'),
+      codigo: document.getElementById('cartel-cupon-codigo'),
+      texto: document.getElementById('cartel-cupon-texto'),
+      aviso: document.getElementById('cartel-cupon-aviso'),
+      estado: document.getElementById('cartel-cupon-estado'),
+      sugerido: document.getElementById('btn-cartel-cupon-sugerido'),
+      guardar: document.getElementById('btn-cartel-cupon-guardar')
+    };
+  }
+
+  function cartelCuponMonto(n) {
+    return '$' + Math.round(Number(n) || 0).toLocaleString('es-AR');
+  }
+
+  // Mismo texto que arma main.js (cartelCuponTextoDefecto) cuando el texto está vacío.
+  function cartelCuponTextoDefecto(cupon) {
+    if (!cupon) return '';
+    const valor = Number(cupon.valor) || 0;
+    let t = cupon.tipo === 'porcentaje' ? `${valor}% OFF` : `${cartelCuponMonto(valor)} OFF`;
+    if (cupon.primera_compra) t += ' en tu primer pedido';
+    if (Number(cupon.compra_minima) > 0) t += ` (mínimo ${cartelCuponMonto(cupon.compra_minima)})`;
+    return `${t} con el código ${cupon.codigo} · Tocá para aplicar`;
+  }
+
+  function cartelCuponElegido() {
+    const { codigo } = cartelCuponEls();
+    const valor = codigo ? codigo.value : '';
+    return cuponesLista.find(c => c.codigo === valor) || null;
+  }
+
+  function cartelCuponSinTildes(texto) {
+    return String(texto || '').normalize('NFD').replace(new RegExp('[\\u0300-\\u036f]', 'g'), '').toLowerCase();
+  }
+
+  // Avisos (no bloquean): reglas del cupón que el texto escrito a mano no menciona.
+  function cartelCuponAvisos() {
+    const e = cartelCuponEls();
+    const cupon = cartelCuponElegido();
+    const avisos = [];
+    if (!cupon) {
+      if (e.activo && e.activo.checked) avisos.push('Elegí un cupón para mostrar el cartel.');
+      return avisos;
+    }
+    const estado = estadoCupon(cupon, resumenUsosCupon(cupon.id).cantidad);
+    if (estado !== 'activo') {
+      avisos.push(`Este cupón está ${ETIQUETA_ESTADO_CUPON[estado].toLowerCase()}: el cartel no se va a ver hasta que esté activo.`);
+    }
+    const texto = e.texto ? e.texto.value.trim() : '';
+    if (texto) {
+      const t = cartelCuponSinTildes(texto);
+      if (cupon.primera_compra && !t.includes('primer')) {
+        avisos.push('El cupón es solo para la primera compra y el texto no dice "primer pedido".');
+      }
+      if (Number(cupon.compra_minima) > 0 && !t.includes('minim')) {
+        avisos.push(`El cupón pide una compra mínima de ${cartelCuponMonto(cupon.compra_minima)} y el texto no la menciona.`);
+      }
+      if (!t.includes(cartelCuponSinTildes(cupon.codigo))) {
+        avisos.push(`El texto no menciona el código ${cupon.codigo}.`);
+      }
+    }
+    return avisos;
+  }
+
+  function cartelCuponActualizarAvisos() {
+    const e = cartelCuponEls();
+    const cupon = cartelCuponElegido();
+    if (e.texto) e.texto.placeholder = cupon ? cartelCuponTextoDefecto(cupon) : 'Elegí un cupón';
+    if (e.aviso) {
+      const avisos = cartelCuponAvisos();
+      e.aviso.textContent = avisos.length ? `⚠ ${avisos.join(' ')}` : '';
+      if (avisos.length) e.aviso.dataset.tipo = 'error';
+      else e.aviso.removeAttribute('data-tipo');
+    }
+  }
+
+  function cartelCuponRenderOpciones(seleccion) {
+    const { codigo } = cartelCuponEls();
+    if (!codigo) return;
+    codigo.textContent = '';
+    const vacia = document.createElement('option');
+    vacia.value = '';
+    vacia.textContent = 'Elegí un cupón';
+    codigo.appendChild(vacia);
+    const lista = cuponesLista.slice();
+    // Si el código guardado ya no existe, se muestra igual para no perderlo de vista.
+    if (seleccion && !lista.some(c => c.codigo === seleccion)) {
+      const op = document.createElement('option');
+      op.value = seleccion;
+      op.textContent = `${seleccion} (no existe)`;
+      codigo.appendChild(op);
+    }
+    lista.forEach(cupon => {
+      const estado = estadoCupon(cupon, resumenUsosCupon(cupon.id).cantidad);
+      const op = document.createElement('option');
+      op.value = cupon.codigo;
+      op.textContent = `${cupon.codigo} · ${valorCupon(cupon)}${cupon.primera_compra ? ' · 1.ª compra' : ''}${estado !== 'activo' ? ` (${ETIQUETA_ESTADO_CUPON[estado]})` : ''}`;
+      codigo.appendChild(op);
+    });
+    codigo.value = seleccion || '';
+  }
+
+  async function cargarCartelCupon() {
+    const e = cartelCuponEls();
+    if (!cliente || !e.codigo || !puedeVerCupones()) return;
+    if (cartelCuponSucio) {
+      // Hay cambios sin guardar: solo se refrescan las opciones.
+      cartelCuponRenderOpciones(e.codigo.value);
+      cartelCuponActualizarAvisos();
+      return;
+    }
+    try {
+      const { data, error } = await cliente
+        .from('config_negocio')
+        .select('valor')
+        .eq('clave', 'cartel_cupon')
+        .maybeSingle();
+      if (error) throw error;
+      const v = data && data.valor && typeof data.valor === 'object' ? data.valor : {};
+      cartelCuponCfg = {
+        activo: v.activo === true,
+        codigo: typeof v.codigo === 'string' ? v.codigo : '',
+        texto: typeof v.texto === 'string' ? v.texto : ''
+      };
+      if (e.activo) e.activo.checked = cartelCuponCfg.activo;
+      cartelCuponRenderOpciones(cartelCuponCfg.codigo);
+      if (e.texto) e.texto.value = cartelCuponCfg.texto;
+      mostrarEstado(e.estado, data ? '' : 'Todavía no está la configuración del cartel (falta aplicar la migración 037).', data ? '' : 'error');
+      cartelCuponActualizarAvisos();
+    } catch (error) {
+      console.warn('No se pudo leer el cartel del sitio:', error);
+      cartelCuponRenderOpciones('');
+      mostrarEstado(e.estado, esErrorPermiso(error) ? 'No tenés permiso para ver el cartel.' : 'No se pudo leer el cartel del sitio.', 'error');
+    }
+  }
+
+  async function guardarCartelCupon() {
+    const e = cartelCuponEls();
+    if (!cliente || !puedeVerCupones() || !e.guardar) return;
+    const activo = !!(e.activo && e.activo.checked);
+    const codigo = String(e.codigo ? e.codigo.value : '').trim().toUpperCase();
+    const texto = String(e.texto ? e.texto.value : '').trim().slice(0, 160);
+
+    if (activo && !codigo) {
+      mostrarEstado(e.estado, 'Elegí un cupón para activar el cartel.', 'error');
+      return;
+    }
+    const avisos = activo ? cartelCuponAvisos() : [];
+    if (avisos.length && !await confirmarAccion({
+      titulo: 'Revisar el cartel',
+      mensaje: `${avisos.join(' ')} ¿Guardar igual?`,
+      textoConfirmar: 'Guardar igual',
+      textoCancelar: 'Revisar'
+    })) return;
+
+    e.guardar.disabled = true;
+    mostrarEstado(e.estado, 'Guardando...');
+    try {
+      const valor = { activo, codigo: codigo || null, texto: texto || null };
+      const { error } = await cliente
+        .from('config_negocio')
+        .upsert([{ clave: 'cartel_cupon', valor }], { onConflict: 'clave' });
+      if (error) throw error;
+      cartelCuponCfg = { activo, codigo, texto };
+      cartelCuponSucio = false;
+      mostrarEstado(e.estado, activo ? 'Cartel guardado y activo.' : 'Cartel guardado (desactivado).', 'ok');
+    } catch (error) {
+      console.warn('No se pudo guardar el cartel del sitio:', error);
+      mostrarEstado(e.estado, esErrorPermiso(error) ? 'No tenés permiso para cambiar el cartel.' : 'No se pudo guardar el cartel. Probá de nuevo.', 'error');
+    } finally {
+      e.guardar.disabled = false;
+    }
+  }
+
+  function conectarEventosCartelCupon() {
+    const e = cartelCuponEls();
+    const marcarSucio = () => {
+      cartelCuponSucio = true;
+      mostrarEstado(e.estado, '');
+      cartelCuponActualizarAvisos();
+    };
+    [e.activo, e.codigo].forEach(c => c && c.addEventListener('change', marcarSucio));
+    if (e.texto) e.texto.addEventListener('input', marcarSucio);
+    if (e.sugerido) e.sugerido.addEventListener('click', () => {
+      const cupon = cartelCuponElegido();
+      if (!cupon || !e.texto) return;
+      e.texto.value = cartelCuponTextoDefecto(cupon);
+      marcarSucio();
+    });
+    if (e.guardar) e.guardar.addEventListener('click', guardarCartelCupon);
   }
 
   function actualizarEtiquetaValorCupon() {
@@ -7406,6 +7606,7 @@
     conectarEventosCrm();
     if (el.btnNuevoCupon) el.btnNuevoCupon.addEventListener('click', () => abrirFormCupon(null));
     if (el.btnCuponesRecargar) el.btnCuponesRecargar.addEventListener('click', () => cargarCupones());
+    conectarEventosCartelCupon();
     [el.btnCancelarCupon, el.btnCerrarCupon].forEach(boton => {
       if (boton) boton.addEventListener('click', () => cerrarFormCupon());
     });
