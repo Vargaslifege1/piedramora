@@ -930,7 +930,11 @@
     </header>
 
     <div id="encargos-compra" class="encargos-cuerpo">
-      <p class="encargos-nota">Entrega solo el 24/12, hasta el mediodía. Reservás con una seña; el saldo se paga al recibir.</p>
+      <div class="encargos-info">
+        <p id="encargos-info-cierre"></p>
+        <p id="encargos-info-entrega"></p>
+        <p id="encargos-pago" class="encargos-pago" aria-live="polite"></p>
+      </div>
       <div id="encargos-productos"></div>
 
       <form id="encargos-form" class="encargos-form" novalidate>
@@ -939,15 +943,26 @@
           <label class="encargos-radio"><input type="radio" name="encargo-modalidad" value="delivery"> Delivery</label>
           <label class="encargos-radio"><input type="radio" name="encargo-modalidad" value="retiro"> Retiro</label>
         </fieldset>
-        <p id="encargos-retiro" class="encargos-nota" hidden>El retiro se coordina con vos por WhatsApp.</p>
-
         <div id="encargos-delivery" hidden>
           <label class="encargos-campo">Dirección de entrega
             <input type="text" id="encargo-direccion" maxlength="300" autocomplete="street-address">
           </label>
           <p class="encargos-nota">Tocá el mapa para marcar dónde entregamos.</p>
           <button type="button" id="encargos-ubicacion" class="encargos-link">Usar mi ubicación</button>
-          <div id="encargos-mapa" class="encargos-mapa"></div>
+          <p id="encargos-mapa-estado" class="encargos-aviso" role="status"></p>
+          <div id="encargos-mapa-caja" class="encargos-mapa-caja">
+            <div class="encargos-mapa-barra">
+              <strong>Marcá dónde entregamos</strong>
+              <button type="button" id="encargos-mapa-cerrar" class="encargos-link">Cerrar</button>
+            </div>
+            <div id="encargos-mapa" class="encargos-mapa"></div>
+            <button type="button" id="encargos-mapa-abrir" class="encargos-mapa-abrir" aria-label="Abrir el mapa en pantalla completa"><span>Tocá para abrir el mapa</span></button>
+            <div class="encargos-mapa-pie">
+              <p id="encargos-mapa-aviso" class="encargos-aviso" role="status"></p>
+              <button type="button" id="encargos-mapa-ubicacion" class="encargos-link">Usar mi ubicación</button>
+              <button type="button" id="encargos-mapa-confirmar" class="encargos-boton" disabled>Confirmar ubicación</button>
+            </div>
+          </div>
         </div>
 
         <label class="encargos-campo">Nombre
@@ -977,6 +992,14 @@
       <p class="encargos-nota">Para reservarlo falta la seña: escribinos y te pasamos el alias.</p>
       <a id="encargos-ok-wsp" class="encargos-boton" href="#" target="_blank" rel="noopener noreferrer">Enviar por WhatsApp</a>
       <button type="button" id="encargos-ok-listo" class="encargos-boton encargos-boton-secundario">Listo</button>
+    </div>
+
+    <div id="encargos-barra" class="encargos-barra" hidden>
+      <div class="encargos-barra-datos" aria-live="polite">
+        <span id="encargos-barra-cantidad"></span>
+        <strong id="encargos-barra-total"></strong>
+      </div>
+      <button type="button" id="encargos-barra-ver" class="encargos-boton">Ver mi encargo</button>
     </div>
   </div>
 

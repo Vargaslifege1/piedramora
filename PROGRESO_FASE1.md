@@ -47,6 +47,8 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
 
 ## Últimos cambios
 
+- 2026-12-04: formulario de encargos (misma rama; solo front: `index.html`, `js/encargos.js`, `encargos.css`). Barra fija con Subtotal (informativo, sin envío) y "Ver mi encargo"; mapa en pantalla completa con Confirmar/Cerrar, Esc y "atrás" del celular; centro en la capital y ubicaciones a más de 50 km no se marcan; fechas y forma de pago visibles (salen del servidor); "Saldo al retirar" en retiro; reduced-motion. Probado en Edge headless (390×844, 360×740, 1366×768) con servidor simulado; falta celular real.
+
 - 2026-12-04: scroll a sucursales (misma rama; solo `posicionScrollSucursales` en `main.js`). Descuenta el cartel del cupón y, con Navidad visible, frena mostrando ese cartel entero. Probado en Edge headless a 390×844, 360×740 y 1366×676 con Navidad y cupón encendidos/apagados (sin scroll suave ni celular real).
 
 - 2026-12-04: encargos de Navidad (rama `feature/encargos-navidad`, sin mergear). Sitio: apartado propio (`js/encargos.js`, `encargos.css`) con carrito y pedido aparte; precios, seña 40%, envío y cierre en el servidor; retiro sin direcciones; sin cupones. Admin: pestaña Encargos (solo dueño, `js/admin-encargos.js`) con aviso, "Marcar seña pagada" y configuración (visible, WhatsApp, cierre, envío). Envío: cuadras de `cotizar_envio` desde la sucursal más próxima; hasta 15 = $3.000, más = $4.000. Fotos de `assets/NAVIDAD` recortadas a cuadrado. Probado en Edge headless con Supabase simulado (320/360 px). **Sin probar: el SQL de la 039**, tiempo real, celular real. Pendiente: backup, aplicar 038 y 039, publicar y probar un encargo real.

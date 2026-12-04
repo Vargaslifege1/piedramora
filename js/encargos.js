@@ -8,6 +8,7 @@
 
   const CENTRO_CIUDAD = [-28.4686, -65.7795];
   const MAX_CANTIDAD = 20;
+  const MAX_KM = 50;         // más lejos que esto, la ubicación del equipo no sirve
 
   const $ = (id) => document.getElementById(id);
   const panel = $('encargos-panel');
@@ -18,6 +19,8 @@
   let punto = null;          // {lat, lng} marcado en el mapa
   let mapa = null;
   let marcador = null;
+  let borrador = null;       // punto elegido en pantalla completa, sin confirmar
+  let mapaCompleto = false;
   let cotizacion = null;
   let cotizacionToken = 0;
   let relojCotizar = null;
@@ -72,6 +75,7 @@
 
   /* ----- Productos ----- */
   function pintarProductos() {
+    pintarInfo();
     const lista = $('encargos-productos');
     lista.textContent = '';
     (estado.productos || []).forEach((prod) => {
@@ -106,6 +110,47 @@
     });
   }
 
+  function pintarInfo() {
+    $('encargos-info-cierre').textContent =
+      `Encargos hasta el ${diaMes(estado.cierre)} a las ${String(estado.cierre || '').slice(11, 16)}`;
+    $('encargos-info-entrega').textContent = `Entrega el ${diaMes(estado.entrega)} hasta el mediodía`;
+    pintarPago();
+  }
+
+  function pintarPago() {
+    const sena = `Para reservar pagás una seña del ${Number(estado?.sena_porcentaje) || 40}% de los productos`;
+    $('encargos-pago').textContent = modalidad() === 'retiro'
+      ? `${sena}. El saldo se paga al retirar y el lugar lo coordinamos por WhatsApp.`
+      : `${sena} (no incluye el envío). El saldo más el envío se paga al recibir.`;
+  }
+
+  const rotuloSaldo = (m) => (m === 'retiro' ? 'Saldo al retirar' : 'Saldo al recibir');
+
+  /* ----- Barra fija (subtotal informativo; seña y total los calcula el servidor) ----- */
+  function actualizarBarra() {
+    const precios = new Map((estado?.productos || []).flatMap((p) => (p.opciones || []).map((o) => [o.id, Number(o.precio) || 0])));
+    let cantidad = 0;
+    let subtotal = 0;
+    carrito.forEach((n, id) => { cantidad += n; subtotal += n * (precios.get(id) || 0); });
+    $('encargos-barra-cantidad').textContent = `${cantidad} ${cantidad === 1 ? 'producto' : 'productos'}`;
+    $('encargos-barra-total').textContent = `Subtotal ${precio(subtotal)}`;
+    ubicarBarra();
+  }
+
+  // Se esconde sin productos, en la confirmación, al llegar al resumen y mientras se escribe.
+  function ubicarBarra() {
+    const escribiendo = !!document.activeElement?.matches?.('#encargos-form input:not([type="radio"]), #encargos-form textarea');
+    const enResumen = $('encargos-resumen').getBoundingClientRect().top < panel.clientHeight - 90;
+    $('encargos-barra').hidden = !carrito.size || $('encargos-compra').hidden || escribiendo || enResumen;
+  }
+
+  const sinMovimiento = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function verEncargo() {
+    $('encargos-form').scrollIntoView({ behavior: sinMovimiento() ? 'auto' : 'smooth', block: 'start' });
+    panel.querySelector('input[name="encargo-modalidad"]')?.focus({ preventScroll: true });
+  }
+
   function boton(texto, etiqueta, alTocar) {
     const b = crear('button', 'encargo-btn', texto);
     b.type = 'button';
@@ -138,7 +183,10 @@
     if (nueva) carrito.set(id, nueva);
     else carrito.delete(id);
     pintarControl(control);
-    control.querySelector('button')?.focus();
+    control.classList.remove('encargo-pop');
+    void control.offsetWidth; // reinicia la animación
+    control.classList.add('encargo-pop');
+    control.querySelector('button')?.focus({ preventScroll: true });
     cotizar();
   }
 
@@ -159,10 +207,11 @@
       filaResumen(resumen, 'Total de productos', precio(cotizacion.total_productos), 'encargo-total');
       filaResumen(resumen, 'Seña para reservar', precio(cotizacion.sena), 'encargo-sena');
       if (modalidad() === 'delivery') filaResumen(resumen, 'Envío', precio(cotizacion.costo_envio));
-      filaResumen(resumen, 'Saldo al recibir', precio(cotizacion.saldo), 'encargo-total');
+      filaResumen(resumen, rotuloSaldo(modalidad()), precio(cotizacion.saldo), 'encargo-total');
     }
     $('encargos-resumen-aviso').textContent = aviso || '';
     actualizarEnviar();
+    actualizarBarra();
   }
 
   function actualizarEnviar() {
@@ -198,13 +247,30 @@
   }
 
   /* ----- Mapa de entrega ----- */
-  function marcar(lat, lng) {
-    punto = { lat: Number(lat.toFixed(7)), lng: Number(lng.toFixed(7)) };
-    if (mapa) {
-      if (!marcador) marcador = L.marker([lat, lng]).addTo(mapa);
-      else marcador.setLatLng([lat, lng]);
-    }
+  function pintarMarcador(p) {
+    if (!mapa) return;
+    if (!p) {
+      if (marcador) { marcador.remove(); marcador = null; }
+    } else if (!marcador) marcador = L.marker([p.lat, p.lng]).addTo(mapa);
+    else marcador.setLatLng([p.lat, p.lng]);
+  }
+
+  const redondear = (lat, lng) => ({ lat: Number(lat.toFixed(7)), lng: Number(lng.toFixed(7)) });
+
+  function guardarPunto(p) {
+    punto = p;
+    pintarMarcador(p);
+    $('encargos-mapa-estado').textContent = 'Ubicación marcada.';
     cotizar();
+  }
+
+  // En pantalla completa el punto queda como borrador hasta "Confirmar ubicación".
+  function elegir(p) {
+    if (!mapaCompleto) return guardarPunto(p);
+    borrador = p;
+    pintarMarcador(p);
+    $('encargos-mapa-aviso').textContent = '';
+    $('encargos-mapa-confirmar').disabled = false;
   }
 
   function prepararMapa() {
@@ -214,19 +280,72 @@
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19, attribution: '&copy; OpenStreetMap'
       }).addTo(mapa);
-      mapa.on('click', (e) => marcar(e.latlng.lat, e.latlng.lng));
+      mapa.on('click', (e) => { if (mapaCompleto) elegir(redondear(e.latlng.lat, e.latlng.lng)); });
     }
     requestAnimationFrame(() => mapa.invalidateSize());
   }
 
+  function centrarMapa() {
+    if (!mapa) return;
+    mapa.invalidateSize();
+    if (punto) mapa.setView([punto.lat, punto.lng], 16);
+    else mapa.setView(CENTRO_CIUDAD, 13);
+  }
+
+  function abrirMapa() {
+    prepararMapa();
+    if (!mapa || mapaCompleto) return;
+    mapaCompleto = true;
+    borrador = punto;
+    $('encargos-mapa-caja').classList.add('encargos-mapa-completa');
+    $('encargos-mapa-aviso').textContent = 'Tocá el mapa para marcar el punto.';
+    $('encargos-mapa-confirmar').disabled = !borrador;
+    mapa.scrollWheelZoom.enable();
+    history.pushState({ pmMapaEncargo: true }, '');
+    centrarMapa();
+    $('encargos-mapa-cerrar').focus({ preventScroll: true });
+  }
+
+  // Consume la entrada del historial; el cierre real ocurre en popstate.
+  function cerrarMapa() {
+    if (mapaCompleto) history.back();
+  }
+
+  function confirmarMapa() {
+    if (!mapaCompleto || !borrador) return;
+    guardarPunto(borrador);
+    cerrarMapa();
+  }
+
+  function salirDelMapa() {
+    mapaCompleto = false;
+    borrador = null;
+    $('encargos-mapa-caja').classList.remove('encargos-mapa-completa');
+    mapa.scrollWheelZoom.disable();
+    pintarMarcador(punto);
+    centrarMapa();
+    $('encargos-mapa-abrir').focus({ preventScroll: true });
+  }
+
+  function avisarMapa(texto) {
+    $(mapaCompleto ? 'encargos-mapa-aviso' : 'encargos-mapa-estado').textContent = texto;
+  }
+
   function usarUbicacion() {
-    if (!navigator.geolocation) return mostrarAvisoPM('Tu navegador no permite ubicarte. Marcá el punto en el mapa.');
+    if (!navigator.geolocation) return avisarMapa('Tu navegador no permite ubicarte. Marcá el punto en el mapa.');
+    avisarMapa('Buscando tu ubicación…');
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        marcar(pos.coords.latitude, pos.coords.longitude);
-        if (mapa) mapa.setView([punto.lat, punto.lng], 16);
+        const { latitude, longitude } = pos.coords;
+        if (calcularDistanciaKm(CENTRO_CIUDAD[0], CENTRO_CIUDAD[1], latitude, longitude) > MAX_KM) {
+          if (mapa) mapa.setView(CENTRO_CIUDAD, 13);
+          return avisarMapa('Parece que estás lejos de Catamarca. Marcá en el mapa dónde entregamos.');
+        }
+        const p = redondear(latitude, longitude);
+        elegir(p);
+        if (mapa) mapa.setView([p.lat, p.lng], 16);
       },
-      () => mostrarAvisoPM('No pudimos ubicarte. Marcá el punto en el mapa.'),
+      () => avisarMapa('No pudimos ubicarte. Marcá el punto en el mapa.'),
       { enableHighAccuracy: true, timeout: 8000 }
     );
   }
@@ -234,7 +353,7 @@
   function alCambiarModalidad() {
     const esDelivery = modalidad() === 'delivery';
     $('encargos-delivery').hidden = !esDelivery;
-    $('encargos-retiro').hidden = modalidad() !== 'retiro';
+    pintarPago();
     if (esDelivery) prepararMapa();
     cotizar();
   }
@@ -312,7 +431,7 @@
     ];
     if (enc.modalidad === 'delivery') lineas.push(`Envío: ${precio(enc.costo_envio)}`);
     lineas.push(
-      `Saldo al recibir: ${precio(enc.saldo)}`,
+      `${rotuloSaldo(enc.modalidad)}: ${precio(enc.saldo)}`,
       enc.modalidad === 'delivery'
         ? `Delivery el ${diaMes(enc.fecha_entrega)} hasta el mediodía.`
         : `Retiro el ${diaMes(enc.fecha_entrega)} hasta el mediodía, a coordinar.`,
@@ -329,7 +448,7 @@
     filaResumen(datos, 'Total de productos', precio(enc.total_productos), 'encargo-total');
     filaResumen(datos, 'Seña', precio(enc.sena), 'encargo-sena');
     if (enc.modalidad === 'delivery') filaResumen(datos, 'Envío', precio(enc.costo_envio));
-    filaResumen(datos, 'Saldo al recibir', precio(enc.saldo), 'encargo-total');
+    filaResumen(datos, rotuloSaldo(enc.modalidad), precio(enc.saldo), 'encargo-total');
     $('encargos-ok-entrega').textContent = enc.modalidad === 'delivery'
       ? `Te lo llevamos el ${diaMes(enc.fecha_entrega)} hasta el mediodía.`
       : `Retirás el ${diaMes(enc.fecha_entrega)} hasta el mediodía. Coordinamos el retiro por WhatsApp.`;
@@ -347,6 +466,7 @@
       window.PMNavidad?.lanzarTrineo();
     }
     vaciar();
+    actualizarBarra();
   }
 
   function vaciar() {
@@ -355,10 +475,10 @@
     cotizacionToken++;
     intento = null;
     punto = null;
-    if (marcador) { marcador.remove(); marcador = null; }
+    pintarMarcador(null);
+    $('encargos-mapa-estado').textContent = '';
     $('encargos-form').reset();
     $('encargos-delivery').hidden = true;
-    $('encargos-retiro').hidden = true;
   }
 
   /* ----- Panel ----- */
@@ -372,6 +492,7 @@
     pintarProductos();
     panel.hidden = false;
     panel.scrollTop = 0;
+    actualizarBarra();
     bloquearScrollFondo();
     if (modalidad() === 'delivery') prepararMapa();
     cotizar();
@@ -388,10 +509,23 @@
   $('encargos-cerrar').addEventListener('click', cerrar);
   $('encargos-ok-listo').addEventListener('click', cerrar);
   $('encargos-ubicacion').addEventListener('click', usarUbicacion);
+  $('encargos-mapa-ubicacion').addEventListener('click', usarUbicacion);
+  $('encargos-mapa-abrir').addEventListener('click', abrirMapa);
+  $('encargos-mapa-cerrar').addEventListener('click', cerrarMapa);
+  $('encargos-mapa-confirmar').addEventListener('click', confirmarMapa);
+  // "Atrás" del celular, "Cerrar", "Confirmar" y Esc terminan todos acá.
+  window.addEventListener('popstate', () => { if (mapaCompleto) salirDelMapa(); });
+  $('encargos-barra-ver').addEventListener('click', verEncargo);
+  panel.addEventListener('scroll', ubicarBarra, { passive: true });
+  $('encargos-form').addEventListener('focusin', ubicarBarra);
+  $('encargos-form').addEventListener('focusout', () => setTimeout(ubicarBarra, 100));
+  window.addEventListener('resize', () => { if (!panel.hidden) ubicarBarra(); });
   $('encargos-form').addEventListener('submit', enviar);
   panel.querySelectorAll('input[name="encargo-modalidad"]').forEach((r) => r.addEventListener('change', alCambiarModalidad));
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !panel.hidden) cerrar();
+    if (e.key !== 'Escape' || panel.hidden) return;
+    if (mapaCompleto) cerrarMapa();
+    else cerrar();
   });
 
   consultarEstado();
