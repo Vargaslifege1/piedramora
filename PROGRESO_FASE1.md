@@ -2,16 +2,18 @@
 
 Historial completo de todas las tareas y análisis: [docs/HISTORIAL.md](docs/HISTORIAL.md). Al terminar una tarea, agregar una línea en "Últimos cambios" (y pasar lo viejo al historial).
 
-## Estado actual (2026-11-17)
+## Estado actual (2026-12-04)
 
-- Todo está en `main` (fase 2 de horarios, cupones no acumulables, medias pizzas, Instagram en el header). No hay ramas de trabajo abiertas con cambios pendientes de merge.
+- Todo está en `main`, incluido el tema navideño (falta aplicar la migración 038 y hacer push).
 - Sitio: carta por sucursal, carrito, checkout con `crear_pedido`, cupones (no acumulables con promos, medio de pago con descuento ni premios), fidelidad/premios, pedidos programados, estado Abierto/Cerrado, modalidades por día, mensaje de WhatsApp estilo Pedix, medias pizzas como opción "Entera | Media" en la tarjeta de la pizza, ícono de Instagram en la navbar de la portada.
 - Admin: carta (con orden de categorías/productos), pedidos Kanban con sonido, agotados por sucursal, envíos por tramos, horarios y excepciones, cupones, fidelidad, estadísticas y CRM (dueño). Roles: dueño y encargado por sucursal.
 - Seguridad: precios, descuentos, cupones, premios y estados se resuelven en el servidor (RPC + RLS); el navegador nunca decide dinero ni estados.
 
 ## Migraciones (`supabase/migrations/`)
 
-Aplicadas en la base real: 000 a 037 (todas las que hay en la carpeta; no existen 004 a 009).
+Aplicadas en la base real: 000 a 037 (no existen 004 a 009). **Pendiente de aplicar: 038**.
+
+- 038 (PENDIENTE) tema navideño: fila `config_negocio.tema_navidad` = `{"activo": false}`
 
 - 000 respaldo de la carta · 001 RLS y storage · 002 ids estables y `agotado` · 003 verificación de fase 0 (solo lectura)
 - 010 tablas de pedidos, clientes, config y envío · 011 RLS/permisos/realtime de pedidos
@@ -43,6 +45,8 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
 - Backups fuera del repo: `C:\Users\PC\Documents\backups-piedramora\` (antes-de-carta, carta-v1, carta-fase0); `backup-*/` está en `.gitignore`.
 
 ## Últimos cambios
+
+- 2026-12-04: tema navideño con interruptor en el admin (mergeado a `main` desde `feature/tema-navidad`; migración 038 sin aplicar). Estilos en `tema-navidad.css`, todos bajo `.tema-navidad` en el body (variables `--navidad-*` para que las herede el futuro apartado de encargos): gorrito SVG sobre los logos (`.pm-logo`), guirnalda bajo el navbar, adorno en títulos de sección, "¡Felices fiestas!" en la portada, franja en el encabezado de la carta y nieve suave (`js/core/tema-navidad.js`: 15 copos en celular, 30 en escritorio, 8 en equipos flojos, 0 con movimiento reducido o ahorro de datos; se pausa con la pestaña oculta, no recibe clics y se oculta con carta, checkout o modales abiertos). Con el tema prendido la portada baja un poco y el logo se achica en pantallas bajas para que el navbar no tape el gorrito. El estado se cachea en localStorage `pm_tema_navidad` para que no parpadee. Vista previa: `/?tema=navidad` (se sale con `?tema=normal`). Admin: pestaña nueva "Sitio" (solo dueño). `tools/preparar-dist.mjs` publica `tema-navidad.css`. Revisado en Edge headless (320 a 1440 px) por vista previa; sin probar: pestaña "Sitio" (pide login), encendido desde la base (falta la 038), celular real, movimiento reducido. Pendiente: aplicar 038, publicar, probar en celular y recién ahí prender.
 
 - 2026-11-27: cartel superior de cupón (mergeado a `main` desde `feature/cartel-cupon`, migración 037). Sitio: barra fija arriba en la portada (el navbar, el cartel de calificar y el toast bajan `--cartel-cupon-alto`) y copia compacta en la carta antes de "Estamos cerrados"; no sale en modo mesa (`?modo=mesa`, `?mesa=`, `?solo-carta`, modalidad mesa). Estados: "Tocá para aplicar" → "✓ Código X listo · se aplica al pagar" (pendiente en sessionStorage) → "✓ 20% OFF aplicado" solo cuando `valida_cupon` dio ok, vía `validarCuponActual` (mismo camino del campo; se dispara una vez por teléfono+código al tener teléfono, sucursal y carrito). `?cupon=CODIGO` deja el código pendiente y se saca de la URL. Rechazo definitivo (no válido, vencido, ya usado, primera compra, sin usos) o pedido confirmado con el cupón: se oculta para ese código (localStorage `pm_cartel_cupon_ocultos`); rechazos temporales (mínimo, promos, medio de pago, teléfono, sucursal/modalidad, anti-spam) no. La × también lo oculta para ese código. GA: `cartel_cupon_visto`, `cartel_cupon_click_aplicar`, `cartel_cupon_aplicado` (origen cartel/url), `cartel_cupon_cerrado`. Admin (pestaña Cupones, solo dueño): bloque "Cartel del sitio" con activo, cupón, texto (vacío = sugerido según tipo/valor/primera compra/mínimo) y avisos si el texto no dice "primer pedido", el mínimo o el código; guarda con upsert de la fila `cartel_cupon` sola. `_redirects`: `/ig` y `/tiktok` llevan `&cupon=PIEDRAMORA` (con sus UTM); `/wsp` sin cupón. Migración 037 aplicada (cartel apagado). Pendiente: activar el cartel en el admin, probar en celular (320/360/390 px) y, tras el deploy, `curl -I` a `/ig` y `/tiktok`.
 - 2026-11-26: precios de pizzas de Oeste (mergeado a `main` desde `feature/precios-pizzas-oeste`, migración 036 + `data/cartas.json`, sin JS). El precio es uno por producto (no hay precio por sucursal); el dueño confirmó que Maestro Quiroga tiene los mismos, así que las 13 compartidas cambian en las dos. Cambios: mesa de las 21 enteras +1000 (llevar sin cambios); 13 medias con su mesa real; 1/2 POLLO llevar 9000 → 10500; 1/2 ROQUEFORT mesa 12000 (carta impresa, no cumple la regla −1500); 8 medias nuevas solo en `intendente-lascano` (especial con anchoas, napolitana con albahaca, caprese, fugazzeta con roquefort, palmito con roquefort, choclo, cuatro quesos, americana) con la descripción de su entera y el prefijo "Media pizza. ". `node tools/verificar-carta.mjs` OK (58 productos). Migración 036 aplicada y verificada (42 filas ok).

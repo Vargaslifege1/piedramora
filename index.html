@@ -68,6 +68,7 @@
     rel="stylesheet">
   <link rel="preload" as="image" href="assets/fachada-local.webp">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="tema-navidad.css">
 
   <!-- Google Analytics 4 -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-03X6WP8YYT"></script>
@@ -117,6 +118,16 @@
 </head>
 
 <body>
+  <!-- Tema navideño (038): clase antes de dibujar, con el último valor conocido (sin parpadeo) -->
+  <script>
+    try {
+      var pmTema = new URLSearchParams(window.location.search).get('tema');
+      if (pmTema ? pmTema === 'navidad'
+        : (window.sessionStorage.getItem('pm_tema_vista') === '1' || window.localStorage.getItem('pm_tema_navidad') === '1')) {
+        document.body.classList.add('tema-navidad');
+      }
+    } catch (e) {}
+  </script>
 
   <div class="fondo-textura" aria-hidden="true"></div>
 
@@ -136,7 +147,7 @@
   </aside>
 
   <nav class="navbar">
-    <img src="assets/logo.webp" alt="Logo Piedra Mora" class="logo-chico" data-marca-alt="Logo">
+    <span class="pm-logo"><img src="assets/logo.webp" alt="Logo Piedra Mora" class="logo-chico" data-marca-alt="Logo"></span>
     <div class="navbar-acciones">
       <button type="button" id="btn-calificanos" class="btn-calificanos" aria-haspopup="dialog">Calificanos</button>
       <a href="https://www.instagram.com/piedramora.cta/" class="btn-instagram" target="_blank" rel="noopener noreferrer" aria-label="Instagram de Piedra Mora" data-instagram="navbar">
@@ -153,7 +164,7 @@
     <img src="assets/fachada-local.webp" alt="Fachada del local Piedra Mora" class="hero-bg">
     <div class="hero-degradado"></div>
     <div class="hero-overlay">
-      <img src="assets/logo.webp" alt="Piedra Mora" class="logo-grande" data-marca-alt="">
+      <span class="pm-logo pm-logo-hero"><img src="assets/logo.webp" alt="Piedra Mora" class="logo-grande" data-marca-alt=""></span>
       <h1 class="hero-title" data-marca data-marca-mayusculas>PIEDRA MORA</h1>
       <p class="hero-subtitle">Elegí tu sucursal y hacé tu pedido en segundos.</p>
       <a href="#sucursales" class="btn-hero-cta">
@@ -268,7 +279,7 @@
   </section>
 
   <footer class="footer">
-    <img src="assets/logo.webp" alt="Piedra Mora" class="footer-logo" data-marca-alt="" loading="lazy" decoding="async">
+    <span class="pm-logo pm-logo-footer"><img src="assets/logo.webp" alt="Piedra Mora" class="footer-logo" data-marca-alt="" loading="lazy" decoding="async"></span>
 
     <div class="footer-redes">
       <a href="https://www.instagram.com/piedramora.cta/" target="_blank" rel="noopener noreferrer"
@@ -286,7 +297,7 @@
     <div class="carta-panel-inner">
       <header class="carta-header">
         <div class="carta-header-brand">
-          <img src="assets/logo.webp" alt="Piedra Mora" class="carta-header-logo" data-marca-alt="" loading="lazy" decoding="async">
+          <span class="pm-logo"><img src="assets/logo.webp" alt="Piedra Mora" class="carta-header-logo" data-marca-alt="" loading="lazy" decoding="async"></span>
           <div class="carta-header-text">
             <div id="carta-titulo-marca" class="carta-titulo-marca" data-marca data-marca-mayusculas>PIEDRA MORA</div>
             <div id="carta-titulo-sucursal" class="carta-titulo-sucursal-nombre"></div>
@@ -906,6 +917,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous" defer></script>
   <script src="js/core/utils.js" defer></script>
   <script src="js/core/analitica.js" defer></script>
+  <script src="js/core/tema-navidad.js" defer></script>
   <script src="js/core/carta-ids.js" defer></script>
   <script src="main.js" defer></script>
 </body>

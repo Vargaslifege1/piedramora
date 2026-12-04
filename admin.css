@@ -3512,3 +3512,7 @@ body.adm-confirm-abierto { overflow: hidden; }
 .admin-cartel-cupon { margin-bottom: 16px; }
 .admin-cartel-cupon h3 { margin: 0 0 4px; }
 .admin-cartel-cupon .admin-ayuda[data-tipo="error"] { color: var(--admin-rojo-claro); }
+
+/* 038: link con aspecto de botón (vista previa del tema) */
+a.btn-secundario { text-decoration: none; }
+#admin-vista-sitio .admin-pedidos-acciones { margin-top: 12px; }

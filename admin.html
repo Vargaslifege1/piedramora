@@ -73,7 +73,32 @@
         <button type="button" class="admin-tab" data-admin-vista="calificaciones">Calificaciones</button>
         <button type="button" class="admin-tab" data-admin-vista="horarios" hidden>Horarios</button>
         <button type="button" class="admin-tab" data-admin-vista="disponibilidad" hidden>Disponibilidad</button>
+        <button type="button" class="admin-tab" data-admin-vista="sitio" hidden>Sitio</button>
       </nav>
+
+      <!-- 038: ajustes del sitio público (solo el dueño) -->
+      <section id="admin-vista-sitio" class="admin-vista" hidden>
+        <div class="admin-pedidos-head">
+          <div>
+            <p class="admin-eyebrow">Sitio</p>
+            <h2>Apariencia</h2>
+            <p class="admin-ayuda">Cambios en cómo se ve la página pública.</p>
+          </div>
+        </div>
+        <section class="admin-card" aria-labelledby="tema-navidad-titulo">
+          <h3 id="tema-navidad-titulo">Tema navideño</h3>
+          <p class="admin-ayuda">Nieve, gorrito en el logo, guirnalda y saludo. Se mantiene hasta que lo apagues. Quien tenga la página abierta lo ve al recargar.</p>
+          <label class="admin-campo admin-campo-check">
+            <span>Mostrar el tema navideño</span>
+            <input id="tema-navidad-activo" type="checkbox" disabled>
+          </label>
+          <div class="admin-pedidos-acciones">
+            <button type="button" id="btn-tema-navidad-guardar" class="btn-primario" disabled>Guardar</button>
+            <a class="btn-secundario" href="index.html?tema=navidad" target="_blank" rel="noopener">Ver vista previa</a>
+          </div>
+          <p id="tema-navidad-estado" class="admin-estado" aria-live="polite"></p>
+        </section>
+      </section>
 
       <div id="admin-vista-carta" class="admin-vista">
       <div class="admin-toolbar">
