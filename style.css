@@ -609,11 +609,23 @@ body {
   box-shadow: 0 8px 24px -10px rgba(217, 164, 65, 0.35), 0 0 18px -4px rgba(217, 164, 65, 0.3);
 }
 
-.badge-cercana {
+/* Fila de etiquetas sobre la foto: modalidad a la izquierda, "más cerca" a la
+   derecha. Si no entran, "más cerca" baja a una segunda línea sin pisarse.
+   Los 20px laterales son los mismos del nombre de la sucursal. */
+.sucursal-etiquetas {
   position: absolute;
   top: 12px;
-  right: 12px;
+  left: 20px;
+  right: 20px;
   z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.badge-cercana {
+  margin-left: auto; /* conserva la esquina derecha aunque esté sola */
   display: flex;
   align-items: center;
   gap: 5px;
@@ -630,6 +642,15 @@ body {
 
 .badge-cercana[hidden] {
   display: none;
+}
+
+/* Un poco más chica para que a 360px entre en la misma fila (a 320px baja) */
+@media (max-width: 380px) {
+  .badge-cercana {
+    font-size: 0.64rem;
+    letter-spacing: 0;
+    padding: 5px 8px;
+  }
 }
 
 .icono-mini {
@@ -2233,16 +2254,12 @@ box-shadow:0 8px 30px rgba(0,0,0,.35);
   font-weight: 600;
 }
 
-/* Pastilla sobre la foto (no suma altura a la tarjeta) */
+/* Pastilla sobre la foto (no suma altura a la tarjeta); la ubica .sucursal-etiquetas */
 .sucursal-modalidad {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  z-index: 2;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  max-width: calc(100% - 24px);
+  max-width: 100%;
   margin: 0;
   padding: 4px 10px;
   border-radius: 20px;
@@ -5428,13 +5445,6 @@ body.confirmacion-abierta {
 .confirmacion-panel p { white-space: pre-line; }
 
 .form-ayuda[hidden] { display: none; }
-
-/* En pantallas angostas, si está "Más cerca de vos", la pastilla baja a una segunda línea sobre la foto */
-@media (max-width: 480px) {
-  .badge-cercana:not([hidden]) ~ .sucursal-foto-wrap .sucursal-modalidad {
-    top: 46px;
-  }
-}
 
 /* Tarjeta con selector Entera/Media en celular: el bloque de acciones usa todo el ancho de la tarjeta */
 @media (max-width: 480px) {

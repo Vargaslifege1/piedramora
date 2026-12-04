@@ -955,18 +955,19 @@ function crearTarjetaSucursal(sucursal) {
 
   return `
     <div class="sucursal-card reveal" data-sucursal="${id}" data-lat="${Number.isFinite(lat) ? lat : ''}" data-lng="${Number.isFinite(lng) ? lng : ''}">
-      <span class="badge-cercana" hidden>
-        ${ICONO_ESTRELLA}
-        MÁS CERCA DE VOS
-      </span>
-
       <div class="sucursal-foto-wrap">
         <img src="${PM.escaparHtml(foto)}" alt="Sucursal ${nombre}" class="sucursal-foto" loading="lazy" decoding="async">
         <div class="sucursal-foto-degradado"></div>
-        <p class="sucursal-modalidad" data-modalidad-hoy role="status" hidden>
-          <span class="sucursal-modalidad-icono" data-modalidad-icono aria-hidden="true"></span>
-          <span data-modalidad-texto></span>
-        </p>
+        <div class="sucursal-etiquetas">
+          <p class="sucursal-modalidad" data-modalidad-hoy role="status" hidden>
+            <span class="sucursal-modalidad-icono" data-modalidad-icono aria-hidden="true"></span>
+            <span data-modalidad-texto></span>
+          </p>
+          <span class="badge-cercana" hidden>
+            ${ICONO_ESTRELLA}
+            MÁS CERCA DE VOS
+          </span>
+        </div>
         <div class="sucursal-foto-titulo">
           <h3>${nombre}</h3>
           <span class="estado-badge" data-estado aria-live="polite">
