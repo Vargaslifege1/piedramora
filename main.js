@@ -1815,7 +1815,8 @@ if (navbar) {
   });
 }
 
-// Scroll a sucursales: apunta a #sucursales-lista menos navbar, bloque de título y 8px.
+// Scroll a sucursales: descuenta cartel del cupón y navbar. Con encargos de Navidad frena en
+// ese cartel; si no, en #sucursales-lista menos el bloque de título.
 function medirNavbarSucursales() {
   const nav = document.querySelector('.navbar');
   if (!nav) return;
@@ -1831,12 +1832,18 @@ function posicionScrollSucursales() {
   // Alto real del navbar ya compacto (al llegar abajo pierde 10px de padding).
   const nav = document.querySelector('.navbar');
   const altoNav = nav ? nav.offsetHeight - (nav.classList.contains('scrolled') ? 0 : 10) : 0;
+  const cupon = document.getElementById('cartel-cupon');
+  const altoBarras = altoNav + (cupon && !cupon.hidden ? cupon.offsetHeight : 0);
+  const navidad = document.getElementById('encargos-entrada');
+  if (navidad && !navidad.hidden) {
+    return Math.max(0, Math.round(navidad.getBoundingClientRect().top + window.scrollY - altoBarras - 8));
+  }
   // offsetHeight ignora el translateY de .reveal, así el destino no se mueve durante la animación.
   const altoTitulo = titulo
     ? titulo.offsetHeight + (parseFloat(getComputedStyle(titulo).marginBottom) || 0)
     : 0;
   const topLista = lista.getBoundingClientRect().top + window.scrollY;
-  return Math.max(0, Math.round(topLista - altoNav - altoTitulo - 8));
+  return Math.max(0, Math.round(topLista - altoBarras - altoTitulo - 8));
 }
 
 function desplazarASucursales(e) {
