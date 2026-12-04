@@ -16,7 +16,7 @@
   var CLAVE_VISTA = 'pm_tema_vista';    // sessionStorage: vista previa
   // Ventanas sobre las que no tiene que haber nieve
   var VENTANAS = ['carta-panel', 'checkout-panel', 'pedido-recibido', 'calificar-panel',
-    'confirmacion-panel', 'modal-adicionales', 'modal-mapa-fullscreen'];
+    'confirmacion-panel', 'modal-adicionales', 'modal-mapa-fullscreen', 'encargos-panel'];
 
   var nieve = null;
   var reducir = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;

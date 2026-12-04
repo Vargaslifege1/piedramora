@@ -65,6 +65,10 @@
           Pedidos
           <span id="pedidos-badge" class="admin-tab-badge" hidden>0</span>
         </button>
+        <button type="button" class="admin-tab" data-admin-vista="encargos" hidden>
+          Encargos
+          <span id="encargos-badge" class="admin-tab-badge" hidden>0</span>
+        </button>
         <button type="button" class="admin-tab" data-admin-vista="envios">Envíos</button>
         <button type="button" class="admin-tab" data-admin-vista="cupones" hidden>Cupones</button>
         <button type="button" class="admin-tab" data-admin-vista="fidelidad" hidden>Fidelidad</button>
@@ -75,6 +79,63 @@
         <button type="button" class="admin-tab" data-admin-vista="disponibilidad" hidden>Disponibilidad</button>
         <button type="button" class="admin-tab" data-admin-vista="sitio" hidden>Sitio</button>
       </nav>
+
+      <!-- 039: encargos de Navidad (solo el dueño) -->
+      <section id="admin-vista-encargos" class="admin-vista" hidden>
+        <div class="admin-pedidos-head">
+          <div>
+            <p class="admin-eyebrow">Navidad</p>
+            <h2>Encargos</h2>
+            <p class="admin-ayuda">El alias para la seña lo mandás vos por WhatsApp.</p>
+          </div>
+          <div class="admin-pedidos-acciones">
+            <label class="admin-campo">
+              <span>Estado</span>
+              <select id="encargos-filtro">
+                <option value="">Todos</option>
+                <option value="pendiente">Pendientes</option>
+                <option value="confirmado">Confirmados</option>
+                <option value="entregado">Entregados</option>
+                <option value="cancelado">Cancelados</option>
+              </select>
+            </label>
+            <button type="button" id="btn-encargos-actualizar" class="btn-secundario">Actualizar</button>
+          </div>
+        </div>
+        <details class="admin-card">
+          <summary>Configuración de encargos</summary>
+          <form id="encargos-config-form" novalidate>
+            <label class="admin-campo admin-campo-check">
+              <span>Mostrar el apartado en el sitio</span>
+              <input id="encargos-activo" type="checkbox">
+            </label>
+            <label class="admin-campo">
+              <span>WhatsApp de los encargos</span>
+              <input id="encargos-whatsapp" type="tel" maxlength="20" inputmode="tel" placeholder="Código de área y número">
+            </label>
+            <label class="admin-campo">
+              <span>Cierre (hora de Argentina)</span>
+              <input id="encargos-cierre" type="datetime-local">
+            </label>
+            <label class="admin-campo">
+              <span>Envío cercano ($)</span>
+              <input id="encargos-envio-cerca" type="number" min="0" step="1">
+            </label>
+            <label class="admin-campo">
+              <span>Envío lejano ($)</span>
+              <input id="encargos-envio-lejos" type="number" min="0" step="1">
+            </label>
+            <label class="admin-campo">
+              <span>"Cercano" hasta cuántas cuadras (desde la sucursal más próxima)</span>
+              <input id="encargos-cuadras" type="number" min="0" step="1">
+            </label>
+            <button type="submit" id="btn-encargos-guardar" class="btn-primario" disabled>Guardar</button>
+            <p id="encargos-config-estado" class="admin-estado" aria-live="polite"></p>
+          </form>
+        </details>
+        <p id="encargos-lista-estado" class="admin-estado" aria-live="polite"></p>
+        <div id="encargos-admin-lista" class="encargos-admin-lista"></div>
+      </section>
 
       <!-- 038: ajustes del sitio público (solo el dueño) -->
       <section id="admin-vista-sitio" class="admin-vista" hidden>
@@ -1021,6 +1082,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous" defer></script>
   <script src="js/core/utils.js" defer></script>
   <script src="js/core/carta-ids.js" defer></script>
+  <script src="js/admin-encargos.js" defer></script>
   <script src="admin.js" defer></script>
 </body>
 

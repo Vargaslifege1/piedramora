@@ -1,0 +1,122 @@
+/* Encargos de Navidad (039). Colores y fuentes del sitio (style.css). */
+
+.encargos-entrada {
+  max-width: 720px;
+  margin: 0 auto 32px;
+  padding: 22px 20px;
+  text-align: center;
+  background: var(--color-card);
+  border: 1px solid var(--color-dorado);
+  border-radius: 16px;
+}
+.encargos-entrada h3 { margin: 0 0 8px; font-family: 'Anton', sans-serif; font-weight: 400; font-size: 1.6rem; color: var(--color-dorado); }
+.encargos-entrada p { margin: 0 0 16px; color: var(--color-texto-suave); }
+
+.encargos-panel {
+  position: fixed;
+  inset: 0;
+  z-index: 65; /* debajo del trineo (80) */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--color-fondo);
+  color: var(--color-texto);
+}
+.encargos-header {
+  position: sticky;
+  top: 0;
+  z-index: 1000; /* sobre las capas de Leaflet */
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--color-card);
+  border-bottom: 2px solid var(--color-dorado);
+}
+.encargos-header h2 { margin: 0; font-family: 'Anton', sans-serif; font-weight: 400; font-size: 1.35rem; }
+.encargos-cerrar { width: 44px; height: 44px; flex: none; font-size: 1.8rem; line-height: 1; color: #fff; background: none; border: 0; cursor: pointer; }
+.encargos-cuerpo { max-width: 640px; margin: 0 auto; padding: 16px 16px 48px; }
+.encargos-nota { margin: 0 0 16px; color: var(--color-texto-suave); line-height: 1.5; }
+
+.encargo-card {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: 13px;
+  padding: 14px;
+  margin-bottom: 12px;
+  background: var(--color-card);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 14px;
+}
+.encargo-foto { width: 92px; height: 92px; object-fit: cover; border-radius: 12px; }
+.encargo-info { min-width: 0; }
+.encargo-info h3 { margin: 0 0 4px; font-size: 1rem; }
+.encargo-desc { margin: 0; font-size: 0.85rem; color: var(--color-texto-suave); }
+.encargo-opciones { grid-column: 1 / -1; }
+.encargo-opcion { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
+.encargo-opcion-rotulo { display: flex; gap: 8px; align-items: baseline; white-space: nowrap; }
+.encargo-opcion-rotulo strong { color: var(--color-dorado); }
+.encargo-control { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.encargo-btn {
+  min-width: 44px;
+  height: 44px;
+  font: 700 1.1rem 'Inter', sans-serif;
+  color: #fff;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.encargo-btn-agregar { padding: 0 16px; font-size: 0.9rem; background: var(--color-rojo); border-color: var(--color-rojo); }
+.encargo-cantidad { min-width: 24px; text-align: center; font-weight: 700; }
+
+.encargos-form fieldset { margin: 16px 0 0; padding: 0; border: 0; }
+.encargos-form legend { margin-bottom: 8px; font-weight: 700; }
+.encargos-radio { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.encargos-campo { display: grid; gap: 6px; margin-top: 14px; font-weight: 600; }
+.encargos-campo input,
+.encargos-campo textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  font: 400 1rem 'Inter', sans-serif;
+  color: var(--color-texto);
+  background: var(--color-card);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 10px;
+}
+.encargos-mapa { height: 240px; margin-top: 10px; border-radius: 12px; }
+.encargos-link { min-height: 44px; margin-top: 8px; padding: 0 14px; color: var(--color-dorado); background: none; border: 1px solid var(--color-dorado); border-radius: 10px; cursor: pointer; }
+
+.encargos-resumen { margin: 20px 0 0; }
+.encargos-resumen div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; }
+.encargos-resumen dt { min-width: 0; }
+.encargos-resumen dd { margin: 0; white-space: nowrap; }
+.encargos-resumen .encargo-total { font-weight: 700; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+.encargos-resumen .encargo-sena { color: var(--color-dorado); font-weight: 700; }
+.encargos-aviso { color: var(--color-texto-suave); }
+.encargos-error { color: #ff5a5f; font-weight: 600; }
+.encargos-boton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 52px;
+  box-sizing: border-box;
+  margin-top: 14px;
+  font: 700 1rem 'Inter', sans-serif;
+  color: #fff;
+  text-decoration: none;
+  background: var(--color-rojo);
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.encargos-boton-entrada { width: auto; max-width: 100%; margin: 0 auto; padding: 0 28px; }
+.encargos-boton:disabled { opacity: 0.5; cursor: default; }
+.encargos-boton-secundario { background: transparent; border: 1px solid rgba(255, 255, 255, 0.25); }
+.encargos-ok-numero { margin: 0; font-family: 'Anton', sans-serif; font-size: 2rem; color: var(--color-dorado); }
+
+.encargos-entrada[hidden],
+.encargos-panel[hidden],
+.encargos-panel [hidden] { display: none !important; }

@@ -69,6 +69,7 @@
   <link rel="preload" as="image" href="assets/fachada-local.webp">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="tema-navidad.css">
+  <link rel="stylesheet" href="encargos.css">
 
   <!-- Google Analytics 4 -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-03X6WP8YYT"></script>
@@ -190,6 +191,13 @@
       links de WhatsApp/Pedix/PedidosYa, etc.) editá ese archivo JSON,
       no hace falta tocar este HTML.
     -->
+    <!-- 039: encargos de Navidad (lo muestra js/encargos.js solo si el servidor dice que está abierto) -->
+    <div id="encargos-entrada" class="encargos-entrada" hidden>
+      <h3>Encargos de Navidad</h3>
+      <p id="encargos-entrada-texto"></p>
+      <button type="button" id="encargos-abrir" class="encargos-boton encargos-boton-entrada" aria-haspopup="dialog">Ver y encargar</button>
+    </div>
+
     <div class="sucursales-lista" id="sucursales-lista">
       <p style="color:#a8a8a8;text-align:center;width:100%;">Cargando sucursales...</p>
     </div>
@@ -914,12 +922,71 @@
   <div id="mapa-fullscreen-leaflet" class="mapa-fullscreen-body"></div>
 </div>
 
+  <!-- 039: apartado de encargos de Navidad -->
+  <div id="encargos-panel" class="encargos-panel" role="dialog" aria-modal="true" aria-labelledby="encargos-titulo" hidden>
+    <header class="encargos-header">
+      <h2 id="encargos-titulo">Encargos de Navidad</h2>
+      <button type="button" id="encargos-cerrar" class="encargos-cerrar" aria-label="Cerrar encargos">&times;</button>
+    </header>
+
+    <div id="encargos-compra" class="encargos-cuerpo">
+      <p class="encargos-nota">Entrega solo el 24/12, hasta el mediodía. Reservás con una seña; el saldo se paga al recibir.</p>
+      <div id="encargos-productos"></div>
+
+      <form id="encargos-form" class="encargos-form" novalidate>
+        <fieldset>
+          <legend>¿Cómo lo recibís?</legend>
+          <label class="encargos-radio"><input type="radio" name="encargo-modalidad" value="delivery"> Delivery</label>
+          <label class="encargos-radio"><input type="radio" name="encargo-modalidad" value="retiro"> Retiro</label>
+        </fieldset>
+        <p id="encargos-retiro" class="encargos-nota" hidden>El retiro se coordina con vos por WhatsApp.</p>
+
+        <div id="encargos-delivery" hidden>
+          <label class="encargos-campo">Dirección de entrega
+            <input type="text" id="encargo-direccion" maxlength="300" autocomplete="street-address">
+          </label>
+          <p class="encargos-nota">Tocá el mapa para marcar dónde entregamos.</p>
+          <button type="button" id="encargos-ubicacion" class="encargos-link">Usar mi ubicación</button>
+          <div id="encargos-mapa" class="encargos-mapa"></div>
+        </div>
+
+        <label class="encargos-campo">Nombre
+          <input type="text" id="encargo-nombre" maxlength="80" autocomplete="name">
+        </label>
+        <label class="encargos-campo">Teléfono / WhatsApp
+          <input type="tel" id="encargo-telefono" maxlength="20" inputmode="tel" autocomplete="tel" placeholder="Código de área y número">
+        </label>
+        <label class="encargos-campo">Aclaraciones (opcional)
+          <textarea id="encargo-notas" maxlength="500" rows="2"></textarea>
+        </label>
+
+        <dl id="encargos-resumen" class="encargos-resumen"></dl>
+        <p id="encargos-resumen-aviso" class="encargos-aviso" aria-live="polite"></p>
+        <p class="encargos-nota">El alias para la seña te lo mandamos por WhatsApp.</p>
+        <p id="encargos-sin-whatsapp" class="encargos-error" role="status" hidden>Todavía no estamos recibiendo encargos. Volvé a probar más tarde.</p>
+        <p id="encargos-error" class="encargos-error" role="alert" hidden></p>
+        <button type="submit" id="encargos-enviar" class="encargos-boton" disabled>Confirmar encargo</button>
+      </form>
+    </div>
+
+    <div id="encargos-ok" class="encargos-cuerpo" hidden>
+      <h3>¡Encargo registrado!</h3>
+      <p id="encargos-ok-numero" class="encargos-ok-numero"></p>
+      <dl id="encargos-ok-datos" class="encargos-resumen"></dl>
+      <p id="encargos-ok-entrega" class="encargos-nota"></p>
+      <p class="encargos-nota">Para reservarlo falta la seña: escribinos y te pasamos el alias.</p>
+      <a id="encargos-ok-wsp" class="encargos-boton" href="#" target="_blank" rel="noopener noreferrer">Enviar por WhatsApp</a>
+      <button type="button" id="encargos-ok-listo" class="encargos-boton encargos-boton-secundario">Listo</button>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous" defer></script>
   <script src="js/core/utils.js" defer></script>
   <script src="js/core/analitica.js" defer></script>
   <script src="js/core/tema-navidad.js" defer></script>
   <script src="js/core/carta-ids.js" defer></script>
   <script src="main.js" defer></script>
+  <script src="js/encargos.js" defer></script>
 </body>
 
 </html>

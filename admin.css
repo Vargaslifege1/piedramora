@@ -3516,3 +3516,14 @@ body.adm-confirm-abierto { overflow: hidden; }
 /* 038: link con aspecto de botón (vista previa del tema) */
 a.btn-secundario { text-decoration: none; }
 #admin-vista-sitio .admin-pedidos-acciones { margin-top: 12px; }
+
+/* 039: encargos de Navidad */
+.encargos-admin-lista { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); align-items: start; }
+.encargo-admin[data-estado="cancelado"] { opacity: 0.6; }
+.encargo-admin p, .encargo-admin li { overflow-wrap: anywhere; }
+.encargo-sena-ok { color: #4ade80; font-weight: 700; }
+.encargo-sena-falta { color: #ffc247; font-weight: 700; }
+.encargo-admin .admin-pedidos-acciones { flex-wrap: wrap; }
+#admin-vista-encargos summary { cursor: pointer; font-weight: 700; min-height: 32px; }
+#admin-vista-encargos [hidden] { display: none; }
+#encargos-config-form { display: grid; gap: 12px; margin-top: 12px; justify-items: stretch; }

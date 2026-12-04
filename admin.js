@@ -711,6 +711,7 @@
     detenerRealtimePedidos();
     detenerRealtimeAgotados();
     detenerAlertaPedidos();
+    window.PMEncargosAdmin?.detener();
     enviosCargados = false;
     agotadosCargados = false;
     agotadosPorSucursal = new Map();
@@ -785,7 +786,21 @@
       if (tab.dataset.adminVista === 'horarios') tab.hidden = !puedeVerHorarios();
       if (tab.dataset.adminVista === 'disponibilidad') tab.hidden = !puedeVerHorarios();
       if (tab.dataset.adminVista === 'sitio') tab.hidden = !puedeVerSitio();
+      if (tab.dataset.adminVista === 'encargos') tab.hidden = !puedeVerSitio();
     });
+
+    // 039: encargos de Navidad (solo el dueño)
+    if (window.PMEncargosAdmin) {
+      if (puedeVerSitio() && cliente) {
+        window.PMEncargosAdmin.iniciar({ cliente, toast: mostrarToast, confirmar: confirmarAccion, sonar: reproducirDingDong, estado: mostrarEstado });
+      } else {
+        window.PMEncargosAdmin.detener();
+      }
+    }
+    const vistaEncPerm = document.getElementById('admin-vista-encargos');
+    if (!puedeVerSitio() && vistaEncPerm && !vistaEncPerm.hidden) {
+      mostrarVistaAdmin('pedidos');
+    }
 
     poblarFiltroSucursalesPedidos();
     poblarFiltroSucursalesCalificaciones();
@@ -7469,6 +7484,11 @@
     if (vista === 'fidelidad' && !puedeVerFidelidad()) vista = 'pedidos';
     if (vista === 'estadisticas' && !puedeVerCupones()) vista = 'pedidos';
     if (vista === 'sitio' && !puedeVerSitio()) vista = 'pedidos';
+    if (vista === 'encargos' && !puedeVerSitio()) vista = 'pedidos';
+    const esEncargos = vista === 'encargos';
+    const vistaEncargos = document.getElementById('admin-vista-encargos');
+    if (vistaEncargos) vistaEncargos.hidden = !esEncargos;
+    if (esEncargos) window.PMEncargosAdmin?.mostrar();
     const esSitio = vista === 'sitio';
     const vistaSitio = document.getElementById('admin-vista-sitio');
     if (vistaSitio) vistaSitio.hidden = !esSitio;
@@ -7486,7 +7506,7 @@
       tab.classList.toggle('activa', activa);
       tab.setAttribute('aria-selected', activa ? 'true' : 'false');
     });
-    if (el.vistaCarta) el.vistaCarta.hidden = esPedidos || esEnvios || esCupones || esFidelidad || esStats || esCrm || esHorarios || esDisp || esCalif || esSitio;
+    if (el.vistaCarta) el.vistaCarta.hidden = esPedidos || esEnvios || esCupones || esFidelidad || esStats || esCrm || esHorarios || esDisp || esCalif || esSitio || esEncargos;
     if (el.vistaFidelidad) el.vistaFidelidad.hidden = !esFidelidad;
     if (esFidelidad && cliente) {
       if (!fidelidadCargada) cargarFidelidad();
