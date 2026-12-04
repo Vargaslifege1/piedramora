@@ -68,6 +68,7 @@
   cursor: pointer;
 }
 .encargo-btn-agregar { padding: 0 16px; font-size: 0.9rem; background: var(--color-rojo); border-color: var(--color-rojo); }
+.encargo-agotado { display: flex; align-items: center; min-height: 44px; color: var(--color-texto-suave); }
 .encargo-cantidad { min-width: 24px; text-align: center; font-weight: 700; }
 
 .encargos-form fieldset { margin: 16px 0 0; padding: 0; border: 0; }

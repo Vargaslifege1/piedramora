@@ -3526,4 +3526,5 @@ a.btn-secundario { text-decoration: none; }
 .encargo-admin .admin-pedidos-acciones { flex-wrap: wrap; }
 #admin-vista-encargos summary { cursor: pointer; font-weight: 700; min-height: 32px; }
 #admin-vista-encargos [hidden] { display: none; }
+#encargos-cupos { display: grid; gap: 12px; }
 #encargos-config-form { display: grid; gap: 12px; margin-top: 12px; justify-items: stretch; }

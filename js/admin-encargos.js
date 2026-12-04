@@ -70,7 +70,8 @@
     const { error } = await ctx.cliente.from('encargos').update(cambios).eq('id', encargo.id).select('id').single();
     if (error) {
       console.warn('No se pudo actualizar el encargo:', error);
-      ctx.toast('No se pudo actualizar el encargo.', 'error');
+      // P0001: mensaje propio del servidor (transición o cupo).
+      ctx.toast(error.code === 'P0001' ? error.message : 'No se pudo actualizar el encargo.', 'error');
     }
     await cargar();
   }
@@ -144,6 +145,32 @@
   }
 
   /* ----- Configuración ----- */
+  const opcionesDe = (v) => (v.productos || []).flatMap((p) =>
+    (p.opciones || []).map((o) => [o, `${p.nombre} ${o.etiqueta || ''}`.trim()]));
+
+  function reservados(id) {
+    return lista.filter((e) => e.estado !== 'cancelado')
+      .flatMap((e) => e.items || [])
+      .reduce((s, it) => s + (it.id === id ? Number(it.cantidad) || 0 : 0), 0);
+  }
+
+  function pintarCupos(v) {
+    const cont = $('encargos-cupos');
+    cont.textContent = '';
+    opcionesDe(v).forEach(([opc, nombre]) => {
+      const campo = crear('label', 'admin-campo');
+      const input = crear('input');
+      input.type = 'number';
+      input.min = '0';
+      input.step = '1';
+      input.placeholder = 'Sin límite';
+      input.value = opc.cupo ?? '';
+      input.dataset.cupo = opc.id;
+      campo.append(crear('span', '', `${nombre} (reservados: ${reservados(opc.id)})`), input);
+      cont.append(campo);
+    });
+  }
+
   async function leerConfig() {
     const { data, error } = await ctx.cliente.from('config_negocio').select('valor').eq('clave', CLAVE).maybeSingle();
     if (error) throw error;
@@ -164,6 +191,7 @@
       $('encargos-envio-cerca').value = v.envio_cerca;
       $('encargos-envio-lejos').value = v.envio_lejos;
       $('encargos-cuadras').value = v.cuadras_cerca;
+      pintarCupos(v);
       configLista = true;
       guardar.disabled = false;
       ctx.estado(salida, '');
@@ -185,6 +213,13 @@
     const numeros = ['encargos-envio-cerca', 'encargos-envio-lejos', 'encargos-cuadras'].map((id) => $(id).value.trim());
     if (numeros.some((n) => !/^\d+$/.test(n))) return ctx.estado(salida, 'Envío y cuadras: solo números enteros.', 'error');
 
+    const cupos = new Map();
+    for (const input of $('encargos-cupos').querySelectorAll('input')) {
+      const texto = input.value.trim();
+      if (input.validity.badInput || (texto && !/^\d+$/.test(texto))) return ctx.estado(salida, 'Cupo: número entero o vacío.', 'error');
+      cupos.set(input.dataset.cupo, texto ? Number(texto) : null);
+    }
+
     ctx.estado(salida, 'Guardando...');
     try {
       const actual = await leerConfig(); // conserva productos y precios
@@ -198,6 +233,9 @@
         envio_lejos: Number(numeros[1]),
         cuadras_cerca: Number(numeros[2])
       };
+      opcionesDe(valor).forEach(([opc]) => {
+        if (cupos.has(opc.id)) opc.cupo = cupos.get(opc.id);
+      });
       const { error } = await ctx.cliente.from('config_negocio').upsert([{ clave: CLAVE, valor }], { onConflict: 'clave' });
       if (error) throw error;
       $('encargos-whatsapp').value = whatsapp;

@@ -14,7 +14,7 @@ Historial completo de todas las tareas y análisis: [docs/HISTORIAL.md](docs/HIS
 Aplicadas en la base real: 000 a 037 (no existen 004 a 009). **Pendientes de aplicar: 038 y 039**.
 
 - 038 (PENDIENTE) tema navideño: fila `config_negocio.tema_navidad` = `{"activo": false}`
-- 039 (PENDIENTE, sin ejecutar en ninguna base) encargos de Navidad: tabla `encargos`, `encargos_estado`, `cotizar_encargo`, `crear_encargo`, fidelidad al entregar y `pm_validar_cupon` (cuenta el encargo como compra previa; pasa a ser la vigente).
+- 039 (PENDIENTE, sin ejecutar en ninguna base) encargos de Navidad: tabla `encargos`, `encargos_estado`, `cotizar_encargo`, `crear_encargo`, cupo opcional por opción (cuenta encargos no cancelados; se carga en el admin), un renglón por producto, fidelidad al entregar y `pm_validar_cupon` (cuenta el encargo como compra previa; pasa a ser la vigente).
 
 - 000 respaldo de la carta · 001 RLS y storage · 002 ids estables y `agotado` · 003 verificación de fase 0 (solo lectura)
 - 010 tablas de pedidos, clientes, config y envío · 011 RLS/permisos/realtime de pedidos

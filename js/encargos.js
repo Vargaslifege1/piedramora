@@ -93,7 +93,12 @@
         control.dataset.nombre = `${prod.nombre} ${opc.etiqueta || ''}`.trim();
         fila.append(rotulo, control);
         opciones.append(fila);
-        pintarControl(control);
+        if (opc.agotado) {
+          carrito.delete(opc.id);
+          control.append(crear('strong', 'encargo-agotado', 'Agotado'));
+        } else {
+          pintarControl(control);
+        }
       });
       info.append(opciones);
       card.append(img, info);

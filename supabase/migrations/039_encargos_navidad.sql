@@ -7,15 +7,17 @@
 --
 -- Prerrequisitos (ya aplicadas): 010/011 (config_negocio), 015 (cotizar_envio),
 -- 017 (es_dueno y escritura de config_negocio solo para el dueño), 023
--- (pm_normalizar_telefono, pm_validar_cupon), 031 (fidelidad por medios
--- puntos). No depende de la 038 (el tema navideño es independiente).
+-- (pm_normalizar_telefono, pm_validar_cupon), 019 (pm_fidelidad_config), 031
+-- (fidelidad por medios puntos). No depende de la 038 (el tema navideño es independiente).
 --
 -- Que hace:
 --   1. Fila config_negocio 'encargos_navidad' (apagado, WhatsApp vacio) con
 --      productos, precios, cierre, entrega y envio. No pisa si ya existe.
 --   2. Tabla encargos (RLS: solo el dueño lee y cambia estado / seña).
 --   3. encargos_estado(), cotizar_encargo() y crear_encargo() (publicas):
---      precios, seña, envio y cierre se resuelven SOLO en el servidor.
+--      precios, seña, envio, cierre y cupo se resuelven SOLO en el servidor.
+--      Cupo opcional por producto vendible (cada opcion, ej. vitel 1 kg):
+--      cuenta las unidades de encargos no cancelados. Sin "cupo" = sin limite.
 --   4. Fidelidad: al pasar a 'entregado' suma un punto, una sola vez.
 --   5. pm_validar_cupon: un encargo no cancelado cuenta como compra previa
 --      (cupones de primera compra, ej. PIEDRAMORA).
@@ -32,8 +34,9 @@ begin
   if to_regprocedure('public.cotizar_envio(text, numeric, numeric)') is null
      or to_regprocedure('public.es_dueno()') is null
      or to_regprocedure('public.pm_normalizar_telefono(text)') is null
+     or to_regprocedure('public.pm_fidelidad_config()') is null
      or to_regprocedure('public.pm_fidelidad_premiar(text, integer, integer, uuid, jsonb)') is null then
-    raise exception '039: faltan funciones de 015/017/023/031.';
+    raise exception '039: faltan funciones de 015/017/019/023/031.';
   end if;
 end
 $$;
@@ -41,6 +44,8 @@ $$;
 -- ----------------------------------------------------------------------------
 -- 1. Configuracion (la edita el dueño desde el admin)
 --    cierre: fecha y hora de Argentina; se puede encargar hasta ese minuto.
+--    cupo (en cada opcion, lo carga el dueño): unidades maximas; ausente o
+--    null = sin limite.
 -- ----------------------------------------------------------------------------
 insert into public.config_negocio (clave, valor)
 values ('encargos_navidad', '{
@@ -142,6 +147,23 @@ begin
   end if;
 end $$;
 
+-- Unidades ya reservadas de una opcion (encargos no cancelados). Interna.
+create or replace function public.pm_encargo_reservado(p_opcion_id text)
+returns integer
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(sum((i.value ->> 'cantidad')::integer), 0)::integer
+    from public.encargos e
+   cross join lateral jsonb_array_elements(e.items) as i(value)
+   where e.estado <> 'cancelado'
+     and i.value ->> 'id' = p_opcion_id;
+$$;
+
+revoke all on function public.pm_encargo_reservado(text) from public, anon, authenticated;
+
 -- ----------------------------------------------------------------------------
 -- 3a. Estado publico del apartado
 -- ----------------------------------------------------------------------------
@@ -155,6 +177,7 @@ as $$
 declare
   v_cfg jsonb;
   v_hasta timestamptz;
+  v_productos jsonb;
 begin
   select valor into v_cfg from public.config_negocio where clave = 'encargos_navidad';
   if v_cfg is null then
@@ -168,6 +191,16 @@ begin
     v_hasta := null;
   end;
 
+  -- Cada opcion sale con "agotado" (cupo completo).
+  select jsonb_agg(p.value || jsonb_build_object('opciones', (
+           select jsonb_agg(o.value || jsonb_build_object('agotado', coalesce(
+                    public.pm_encargo_reservado(o.value ->> 'id')
+                      >= (o.value ->> 'cupo')::integer, false)) order by o.n)
+             from jsonb_array_elements(p.value -> 'opciones') with ordinality as o(value, n)
+         )) order by p.n)
+    into v_productos
+    from jsonb_array_elements(v_cfg -> 'productos') with ordinality as p(value, n);
+
   return jsonb_build_object(
     'activo', coalesce(v_cfg ->> 'activo', 'false') = 'true',
     'abierto', coalesce(v_cfg ->> 'activo', 'false') = 'true'
@@ -176,7 +209,7 @@ begin
     'entrega', v_cfg ->> 'entrega',
     'whatsapp', regexp_replace(coalesce(v_cfg ->> 'whatsapp', ''), '\D', '', 'g'),
     'sena_porcentaje', v_cfg -> 'sena_porcentaje',
-    'productos', v_cfg -> 'productos');
+    'productos', v_productos);
 end;
 $$;
 
@@ -227,6 +260,11 @@ begin
      or jsonb_array_length(p_items) not between 1 and 20 then
     raise exception 'El encargo está vacío.';
   end if;
+  -- Un renglon por producto: si no, se saltea el limite de unidades.
+  if (select count(*) <> count(distinct e.value ->> 'id')
+        from jsonb_array_elements(p_items) as e(value)) then
+    raise exception 'Hay un producto repetido en el encargo.';
+  end if;
 
   for v_item in
     select e.value ->> 'id' as id, e.value ->> 'cantidad' as cantidad
@@ -247,6 +285,11 @@ begin
      limit 1;
     if not found then
       raise exception 'Un producto del encargo ya no está disponible.';
+    end if;
+    if (v_opc ->> 'cupo') is not null
+       and public.pm_encargo_reservado(v_item.id) + v_cant > (v_opc ->> 'cupo')::integer then
+      raise exception 'No nos quedan tantas unidades de %.',
+        btrim((v_prod ->> 'nombre') || ' ' || coalesce(v_opc ->> 'etiqueta', ''));
     end if;
 
     v_precio := (v_opc ->> 'precio')::numeric;
@@ -393,6 +436,10 @@ begin
     v_lng := p_lng;
   end if;
 
+  -- De a un encargo por vez hasta el commit: dos clientes no pueden llevarse
+  -- la misma ultima unidad del cupo.
+  perform pg_advisory_xact_lock(hashtext('pm_encargos_cupo'));
+
   -- Anti-spam: por telefono y global
   if (select count(*) from public.encargos
        where cliente_telefono = v_tel and created_at > now() - interval '10 minutes') >= 3 then
@@ -442,6 +489,8 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  v_sin_cupo text;
 begin
   if new.estado is distinct from old.estado and not (
        (old.estado = 'pendiente'  and new.estado in ('confirmado', 'cancelado'))
@@ -450,6 +499,24 @@ begin
     or (old.estado = 'cancelado'  and new.estado = 'pendiente')
   ) then
     raise exception 'No se puede pasar de % a %.', old.estado, new.estado;
+  end if;
+  -- Reabrir un cancelado vuelve a ocupar cupo (este todavia figura cancelado).
+  if old.estado = 'cancelado' and new.estado <> 'cancelado' then
+    perform pg_advisory_xact_lock(hashtext('pm_encargos_cupo'));
+    select i.value ->> 'nombre' into v_sin_cupo
+      from jsonb_array_elements(new.items) as i(value)
+      join (select o.value as opc
+              from public.config_negocio c
+             cross join lateral jsonb_array_elements(c.valor -> 'productos') as p(value)
+             cross join lateral jsonb_array_elements(p.value -> 'opciones') as o(value)
+             where c.clave = 'encargos_navidad') as cfg
+        on cfg.opc ->> 'id' = i.value ->> 'id'
+     where public.pm_encargo_reservado(i.value ->> 'id') + (i.value ->> 'cantidad')::integer
+             > (cfg.opc ->> 'cupo')::integer
+     limit 1;
+    if found then
+      raise exception 'No queda cupo de % para reabrir el encargo.', v_sin_cupo;
+    end if;
   end if;
   if new.sena_pagada is distinct from old.sena_pagada then
     new.sena_pagada_en := case when new.sena_pagada then now() end;
@@ -690,12 +757,17 @@ commit;
 -- select public.cotizar_encargo('[{"id":"vitel_1kg","cantidad":1}]', 'retiro');
 --   -- total 45000, sena 18000, envio 0, saldo 27000
 --
--- ROLLBACK (manual): volver a ejecutar el create de pm_validar_cupon de la 023 y
+-- ROLLBACK (manual). Antes: exportar los encargos reales (drop table los borra).
+-- 1) Volver pm_validar_cupon a la version de la 023: ejecutar SOLO su
+--    "create or replace function public.pm_validar_cupon". NUNCA el archivo 023
+--    entero (tambien fusiona clientes).
+-- 2) Recien despues:
 -- drop function if exists public.crear_encargo(text,text,jsonb,text,text,numeric,numeric,text,uuid);
 -- drop function if exists public.cotizar_encargo(jsonb,text,numeric,numeric);
 -- drop function if exists public.encargos_estado();
 -- drop function if exists public.pm_encargo_calcular(jsonb,text,numeric,numeric);
 -- drop function if exists public.pm_encargo_resultado(public.encargos);
+-- drop function if exists public.pm_encargo_reservado(text);
 -- drop table if exists public.encargos;
 -- drop function if exists public.pm_encargos_antes(), public.pm_encargos_fidelidad();
 -- drop sequence if exists public.pm_encargo_numero_seq;

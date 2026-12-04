@@ -129,6 +129,8 @@
               <span>"Cercano" hasta cuántas cuadras (desde la sucursal más próxima)</span>
               <input id="encargos-cuadras" type="number" min="0" step="1">
             </label>
+            <p class="admin-ayuda">Cupo por producto (opcional): unidades máximas. Vacío = sin límite. No cuentan los cancelados.</p>
+            <div id="encargos-cupos"></div>
             <button type="submit" id="btn-encargos-guardar" class="btn-primario" disabled>Guardar</button>
             <p id="encargos-config-estado" class="admin-estado" aria-live="polite"></p>
           </form>
