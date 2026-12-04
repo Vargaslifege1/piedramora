@@ -139,7 +139,53 @@
   to { transform: translate3d(var(--deriva, 0px), 100vh, 0); }
 }
 
+/* ----- Ráfaga al tocar un botón -----
+   Por encima de todo (se ve aunque se abra la carta) y sin recibir clics. */
+.tema-navidad .pm-rafaga {
+  position: fixed;
+  width: 0;
+  height: 0;
+  z-index: 10001;
+  pointer-events: none;
+}
+.tema-navidad .pm-rafaga i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.6));
+  animation: navidad-rafaga 550ms ease-out both;
+}
+.pm-rafaga svg { display: block; width: 100%; height: 100%; }
+@keyframes navidad-rafaga {
+  from { transform: translate(-50%, -50%) scale(0.4); opacity: 1; }
+  70% { opacity: 1; }
+  to {
+    transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) rotate(120deg) scale(1);
+    opacity: 0;
+  }
+}
+
+/* ----- Trineo: cruza una vez por la franja de arriba, sin recibir clics ----- */
+.tema-navidad .pm-trineo {
+  position: fixed;
+  left: 0;
+  top: 7vh;
+  width: min(300px, 72vw);
+  z-index: 80; /* sobre el panel de pedido recibido (75) */
+  pointer-events: none;
+  animation: navidad-trineo 2s linear both;
+}
+.pm-trineo svg { display: block; width: 100%; height: auto; }
+.tema-navidad .pm-trineo-pausa { animation-play-state: paused; }
+@keyframes navidad-trineo {
+  0% { transform: translate3d(-100%, 10px, 0); }
+  35% { transform: translate3d(calc(35vw - 65%), -6px, 0); }
+  65% { transform: translate3d(calc(65vw - 35%), 6px, 0); }
+  100% { transform: translate3d(100vw, -12px, 0); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .pm-nieve { display: none; }
+  .pm-nieve, .pm-rafaga, .pm-trineo { display: none !important; }
   .tema-navidad .navbar::after { animation: none; }
 }
