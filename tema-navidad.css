@@ -1,0 +1,145 @@
+/* ===== Tema navideño (038) =====
+   Todo cuelga de .tema-navidad (la pone js/core/tema-navidad.js en el body).
+   Sin la clase no cambia nada. Los colores quedan como variables para que el
+   futuro apartado de encargos los herede. */
+
+/* Contenedor del logo: con el tema apagado no existe para el diseño. */
+.pm-logo { display: contents; }
+
+.tema-navidad {
+  --navidad-rojo: var(--color-rojo);
+  --navidad-verde: #2f8f5b;
+  --navidad-dorado: var(--color-dorado);
+  --navidad-blanco: #f5f5f0;
+}
+
+/* ----- Gorrito sobre el logo (medidas en % para que escale solo) ----- */
+.tema-navidad .pm-logo {
+  display: block;
+  position: relative;
+  width: fit-content;
+  flex: 0 0 auto;
+}
+.tema-navidad .pm-logo > img { display: block; }
+.tema-navidad .pm-logo::after {
+  content: "";
+  position: absolute;
+  left: -4%;
+  top: -3%;
+  width: 44%;
+  aspect-ratio: 1;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M13 47C15 27 27 13 41 13c11 0 16 13 15 34z' fill='%23e31e24'/%3E%3Cpath d='M43 14C30 4 12 9 7 29l7 2c3-10 12-14 25-10z' fill='%23e31e24'/%3E%3Cpath d='M41 13c11 0 16 13 15 34H44c3-15 3-26-3-34z' fill='%23b3141a'/%3E%3Crect x='8' y='43' width='53' height='13' rx='6.5' fill='%23fff'/%3E%3Ccircle cx='10' cy='32' r='7.5' fill='%23fff'/%3E%3C/svg%3E") center / contain no-repeat;
+  transform: rotate(-24deg);
+  pointer-events: none;
+}
+/* Los márgenes del logo pasan al contenedor para no mover el gorrito. */
+.tema-navidad .pm-logo-hero { margin: 0 auto 10px; }
+.tema-navidad .pm-logo-hero > img { margin: 0; }
+.tema-navidad .pm-logo-footer { margin: 0 auto 20px; }
+.tema-navidad .pm-logo-footer > img { margin: 0; }
+
+/* ----- Guirnalda de luces en el borde inferior del navbar -----
+   Cuelga del navbar, así baja sola cuando aparece el cartel de cupón. */
+.tema-navidad .navbar::before,
+.tema-navidad .navbar::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 14px;
+  background-repeat: repeat-x;
+  background-size: 96px 14px;
+  pointer-events: none;
+}
+/* Cable + luces fijas */
+.tema-navidad .navbar::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='14' viewBox='0 0 96 14'%3E%3Cpath d='M0 1q24 7 48 0t48 0' fill='none' stroke='%232f8f5b' stroke-width='1.2'/%3E%3Cellipse cx='12' cy='7.5' rx='2.6' ry='3.8' fill='%23e31e24'/%3E%3Cellipse cx='60' cy='7.5' rx='2.6' ry='3.8' fill='%232f8f5b'/%3E%3C/svg%3E");
+}
+/* Luces que titilan */
+.tema-navidad .navbar::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='14' viewBox='0 0 96 14'%3E%3Cellipse cx='36' cy='7.5' rx='2.6' ry='3.8' fill='%23d9a441'/%3E%3Cellipse cx='84' cy='7.5' rx='2.6' ry='3.8' fill='%23f5f5f0'/%3E%3C/svg%3E");
+  animation: navidad-titilar 2.4s ease-in-out infinite;
+}
+@keyframes navidad-titilar {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+/* ----- Adorno chico bajo los títulos de sección ----- */
+.tema-navidad .titulo-seccion h2::after {
+  content: "";
+  display: block;
+  width: 56px;
+  height: 20px;
+  margin: 8px auto 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 20'%3E%3Cpath d='M25 10C20 2 10 3 3 8c4 0 4 3 3 5 4-2 5 0 6 2 3-4 8-3 13-5z' fill='%232f8f5b'/%3E%3Cpath d='M31 10c5-8 15-7 22-2-4 0-4 3-3 5-4-2-5 0-6 2-3-4-8-3-13-5z' fill='%232f8f5b'/%3E%3Ccircle cx='25' cy='11' r='3.2' fill='%23e31e24'/%3E%3Ccircle cx='31' cy='11' r='3.2' fill='%23e31e24'/%3E%3Ccircle cx='28' cy='7' r='3.2' fill='%23e31e24'/%3E%3Ccircle cx='28' cy='6' r='0.9' fill='%23d9a441'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* ----- Saludo en la portada ----- */
+/* Baja la portada y achica el logo en pantallas bajas: el gorrito y el saludo
+   suman altura y, sin esto, el navbar tapa el gorrito. */
+.tema-navidad .hero-overlay { margin-top: 56px; }
+.tema-navidad .logo-grande { width: min(220px, 55vw, 26vh); }
+.tema-navidad .hero-subtitle::after {
+  content: "\0000A1Felices fiestas!"; /* 6 dígitos: si no, CSS se come la "Fe" */
+  display: block;
+  margin-top: 8px;
+  color: var(--navidad-dorado);
+  font-family: 'Inter', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+
+/* ----- Detalle en el encabezado de la carta (sin nieve adentro) ----- */
+.tema-navidad .carta-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  background: repeating-linear-gradient(90deg,
+    var(--navidad-rojo) 0 18px,
+    var(--navidad-dorado) 18px 24px,
+    var(--navidad-verde) 24px 42px,
+    var(--navidad-dorado) 42px 48px);
+  pointer-events: none;
+}
+
+/* ----- Nieve -----
+   Va debajo del navbar (10) y del cartel de cupón (11), arranca debajo de
+   ellos y nunca recibe clics. Solo transform/opacity (compositor). */
+.pm-nieve {
+  position: fixed;
+  top: calc(var(--cartel-cupon-alto, 0px) + var(--navbar-alto, 68px));
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 9;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+.pm-nieve[hidden] { display: none; }
+.pm-nieve i {
+  position: absolute;
+  top: -8px;
+  border-radius: 50%;
+  background: #fff;
+  pointer-events: none;
+  animation: navidad-caer linear infinite;
+}
+.pm-nieve-pausa i { animation-play-state: paused; }
+@keyframes navidad-caer {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(var(--deriva, 0px), 100vh, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pm-nieve { display: none; }
+  .tema-navidad .navbar::after { animation: none; }
+}

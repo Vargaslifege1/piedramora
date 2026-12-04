@@ -784,6 +784,7 @@
       if (tab.dataset.adminVista === 'clientes') tab.hidden = !puedeVerCupones();
       if (tab.dataset.adminVista === 'horarios') tab.hidden = !puedeVerHorarios();
       if (tab.dataset.adminVista === 'disponibilidad') tab.hidden = !puedeVerHorarios();
+      if (tab.dataset.adminVista === 'sitio') tab.hidden = !puedeVerSitio();
     });
 
     poblarFiltroSucursalesPedidos();
@@ -809,6 +810,10 @@
     }
     const vistaStatsPerm = document.getElementById('admin-vista-estadisticas');
     if (!puedeVerCupones() && vistaStatsPerm && !vistaStatsPerm.hidden) {
+      mostrarVistaAdmin('pedidos');
+    }
+    const vistaSitioPerm = document.getElementById('admin-vista-sitio');
+    if (!puedeVerSitio() && vistaSitioPerm && !vistaSitioPerm.hidden) {
       mostrarVistaAdmin('pedidos');
     }
     const vistaHorPerm = document.getElementById('admin-vista-horarios');
@@ -4929,6 +4934,67 @@
     if (e.guardar) e.guardar.addEventListener('click', guardarCartelCupon);
   }
 
+  /* --- Pestaña Sitio (038): tema navideño en config_negocio 'tema_navidad' ---
+   * Solo el dueño (RLS de la 017). Upsert de esa única fila. */
+  function puedeVerSitio() {
+    return adminRol === 'dueno' && !adminRolError;
+  }
+
+  function temaNavidadEls() {
+    return {
+      activo: document.getElementById('tema-navidad-activo'),
+      guardar: document.getElementById('btn-tema-navidad-guardar'),
+      estado: document.getElementById('tema-navidad-estado')
+    };
+  }
+
+  async function cargarTemaNavidad() {
+    const e = temaNavidadEls();
+    if (!cliente || !e.activo || !puedeVerSitio()) return;
+    e.activo.disabled = true;
+    e.guardar.disabled = true;
+    mostrarEstado(e.estado, 'Cargando...');
+    try {
+      const { data, error } = await cliente
+        .from('config_negocio')
+        .select('valor')
+        .eq('clave', 'tema_navidad')
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) {
+        mostrarEstado(e.estado, 'Falta aplicar la migración 038 en la base.', 'error');
+        return;
+      }
+      e.activo.checked = !!(data.valor && data.valor.activo === true);
+      e.activo.disabled = false;
+      e.guardar.disabled = false;
+      mostrarEstado(e.estado, e.activo.checked ? 'Ahora está prendido.' : 'Ahora está apagado.');
+    } catch (error) {
+      console.warn('No se pudo leer el tema navideño:', error);
+      mostrarEstado(e.estado, 'No se pudo leer el estado. Volvé a abrir la pestaña.', 'error');
+    }
+  }
+
+  async function guardarTemaNavidad() {
+    const e = temaNavidadEls();
+    if (!cliente || !e.activo || !puedeVerSitio()) return;
+    const activo = e.activo.checked;
+    e.guardar.disabled = true;
+    mostrarEstado(e.estado, 'Guardando...');
+    try {
+      const { error } = await cliente
+        .from('config_negocio')
+        .upsert([{ clave: 'tema_navidad', valor: { activo } }], { onConflict: 'clave' });
+      if (error) throw error;
+      mostrarEstado(e.estado, activo ? 'Guardado: el tema está prendido.' : 'Guardado: el tema está apagado.', 'ok');
+    } catch (error) {
+      console.warn('No se pudo guardar el tema navideño:', error);
+      mostrarEstado(e.estado, esErrorPermiso(error) ? 'No tenés permiso para cambiarlo.' : 'No se pudo guardar. Probá de nuevo.', 'error');
+    } finally {
+      e.guardar.disabled = false;
+    }
+  }
+
   function actualizarEtiquetaValorCupon() {
     if (!el.cuponValorEtiqueta || !el.cuponTipo) return;
     el.cuponValorEtiqueta.textContent = el.cuponTipo.value === 'porcentaje'
@@ -7402,6 +7468,11 @@
     if (vista === 'cupones' && !puedeVerCupones()) vista = 'pedidos';
     if (vista === 'fidelidad' && !puedeVerFidelidad()) vista = 'pedidos';
     if (vista === 'estadisticas' && !puedeVerCupones()) vista = 'pedidos';
+    if (vista === 'sitio' && !puedeVerSitio()) vista = 'pedidos';
+    const esSitio = vista === 'sitio';
+    const vistaSitio = document.getElementById('admin-vista-sitio');
+    if (vistaSitio) vistaSitio.hidden = !esSitio;
+    if (esSitio && cliente) cargarTemaNavidad();
     const esStats = vista === 'estadisticas';
     const vistaStats = document.getElementById('admin-vista-estadisticas');
     if (vistaStats) vistaStats.hidden = !esStats;
@@ -7415,7 +7486,7 @@
       tab.classList.toggle('activa', activa);
       tab.setAttribute('aria-selected', activa ? 'true' : 'false');
     });
-    if (el.vistaCarta) el.vistaCarta.hidden = esPedidos || esEnvios || esCupones || esFidelidad || esStats || esCrm || esHorarios || esDisp || esCalif;
+    if (el.vistaCarta) el.vistaCarta.hidden = esPedidos || esEnvios || esCupones || esFidelidad || esStats || esCrm || esHorarios || esDisp || esCalif || esSitio;
     if (el.vistaFidelidad) el.vistaFidelidad.hidden = !esFidelidad;
     if (esFidelidad && cliente) {
       if (!fidelidadCargada) cargarFidelidad();
@@ -7607,6 +7678,7 @@
     if (el.btnNuevoCupon) el.btnNuevoCupon.addEventListener('click', () => abrirFormCupon(null));
     if (el.btnCuponesRecargar) el.btnCuponesRecargar.addEventListener('click', () => cargarCupones());
     conectarEventosCartelCupon();
+    temaNavidadEls().guardar?.addEventListener('click', guardarTemaNavidad);
     [el.btnCancelarCupon, el.btnCerrarCupon].forEach(boton => {
       if (boton) boton.addEventListener('click', () => cerrarFormCupon());
     });
