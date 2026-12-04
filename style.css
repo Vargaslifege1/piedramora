@@ -609,8 +609,8 @@ body {
   box-shadow: 0 8px 24px -10px rgba(217, 164, 65, 0.35), 0 0 18px -4px rgba(217, 164, 65, 0.3);
 }
 
-/* Fila de etiquetas sobre la foto: modalidad a la izquierda, "más cerca" a la
-   derecha. Si no entran, "más cerca" baja a una segunda línea sin pisarse.
+/* Fila única de etiquetas sobre la foto: modalidad a la izquierda, "más cerca"
+   a la derecha, siempre a la misma altura (nunca saltan de línea).
    Los 20px laterales son los mismos del nombre de la sucursal. */
 .sucursal-etiquetas {
   position: absolute;
@@ -619,13 +619,15 @@ body {
   right: 20px;
   z-index: 2;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 8px;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 6px;
 }
 
 .badge-cercana {
+  flex: 0 0 auto;
   margin-left: auto; /* conserva la esquina derecha aunque esté sola */
+  white-space: nowrap;
   display: flex;
   align-items: center;
   gap: 5px;
@@ -642,15 +644,6 @@ body {
 
 .badge-cercana[hidden] {
   display: none;
-}
-
-/* Un poco más chica para que a 360px entre en la misma fila (a 320px baja) */
-@media (max-width: 380px) {
-  .badge-cercana {
-    font-size: 0.64rem;
-    letter-spacing: 0;
-    padding: 5px 8px;
-  }
 }
 
 .icono-mini {
@@ -2259,7 +2252,8 @@ box-shadow:0 8px 30px rgba(0,0,0,.35);
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  max-width: 100%;
+  flex: 0 1 auto;
+  min-width: 0;
   margin: 0;
   padding: 4px 10px;
   border-radius: 20px;
@@ -2286,6 +2280,48 @@ box-shadow:0 8px 30px rgba(0,0,0,.35);
 
 .sucursal-modalidad[hidden] {
   display: none;
+}
+
+/* Último recurso si algún texto no entra: puntos suspensivos, nunca otra línea */
+.sucursal-modalidad [data-modalidad-texto] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Las etiquetas se ajustan al ancho de la foto (no de la pantalla) */
+.sucursal-foto-wrap {
+  container-type: inline-size;
+}
+
+/* Pantallas de menos de ~400px: "MÁS CERCA" */
+@media (max-width: 399px) {
+  .badge-cercana-resto { display: none; }
+}
+
+@container (max-width: 375px) {
+  .badge-cercana-resto { display: none; }
+}
+
+/* Tarjetas muy angostas (~320px de pantalla): todo un poco más chico */
+@container (max-width: 300px) {
+  .sucursal-modalidad {
+    gap: 4px;
+    padding: 4px 7px;
+    font-size: 0.65rem;
+  }
+
+  .sucursal-modalidad-icono svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  .badge-cercana {
+    gap: 4px;
+    padding: 4px 7px;
+    font-size: 0.62rem;
+    letter-spacing: 0;
+  }
 }
 
 .btn-opcion.activa {

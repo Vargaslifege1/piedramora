@@ -965,7 +965,7 @@ function crearTarjetaSucursal(sucursal) {
           </p>
           <span class="badge-cercana" hidden>
             ${ICONO_ESTRELLA}
-            MÁS CERCA DE VOS
+            <span>MÁS CERCA<span class="badge-cercana-resto"> DE VOS</span></span>
           </span>
         </div>
         <div class="sucursal-foto-titulo">
