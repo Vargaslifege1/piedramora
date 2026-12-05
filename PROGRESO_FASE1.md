@@ -47,6 +47,8 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
 
 ## Últimos cambios
 
+- 2026-12-04: admin Encargos como Pedidos (misma rama): tablero por estado, filtros, botones en orden de flujo con Cancelar aparte, "Saldo al retirar", mensajes de WhatsApp con montos del encargo, pregunta al confirmar sin seña, y alarma repetida hasta abrir la pestaña (`admin.js`: `contarPorAtender`; la de Pedidos se comparó igual antes/después). Probado en Edge headless con datos simulados; falta con la base real.
+
 - 2026-12-04: formulario de encargos (misma rama; solo front: `index.html`, `js/encargos.js`, `encargos.css`). Barra fija con Subtotal (informativo, sin envío) y "Ver mi encargo"; mapa en pantalla completa con Confirmar/Cerrar, Esc y "atrás" del celular; centro en la capital y ubicaciones a más de 50 km no se marcan; fechas y forma de pago visibles (salen del servidor); "Saldo al retirar" en retiro; reduced-motion. Probado en Edge headless (390×844, 360×740, 1366×768) con servidor simulado; falta celular real.
 
 - 2026-12-04: scroll a sucursales (misma rama; solo `posicionScrollSucursales` en `main.js`). Descuenta el cartel del cupón y, con Navidad visible, frena mostrando ese cartel entero. Probado en Edge headless a 390×844, 360×740 y 1366×676 con Navidad y cupón encendidos/apagados (sin scroll suave ni celular real).

@@ -1,18 +1,14 @@
 /* Admin: pestaña Encargos de Navidad (039). Solo el dueño (RLS).
  * admin.js llama a PMEncargosAdmin.iniciar(ctx), .mostrar() y .detener().
- * ctx = {cliente, toast, confirmar, sonar, estado} (funciones de admin.js). */
+ * ctx = {cliente, toast, confirmar, sonar, alarma, estado} (funciones de admin.js).
+ * Tablero con las mismas clases que Pedidos. La alarma se repite por los encargos
+ * nuevos hasta que se abre la pestaña. */
 (function () {
   'use strict';
 
   const CLAVE = 'encargos_navidad';
   const ETIQUETAS = { pendiente: 'Pendiente', confirmado: 'Confirmado', entregado: 'Entregado', cancelado: 'Cancelado' };
-  // Mismas transiciones que valida el trigger de la 039.
-  const ACCIONES = {
-    pendiente: [['confirmado', 'Confirmar'], ['cancelado', 'Cancelar']],
-    confirmado: [['entregado', 'Marcar entregado'], ['pendiente', 'Volver a pendiente'], ['cancelado', 'Cancelar']],
-    entregado: [['cancelado', 'Cancelar']],
-    cancelado: [['pendiente', 'Reabrir']]
-  };
+  const COLUMNAS = [['pendiente', 'Nuevos'], ['confirmado', 'Confirmados'], ['entregado', 'Entregados'], ['cancelado', 'Cancelados']];
 
   let ctx = null;
   let canal = null;
@@ -20,6 +16,11 @@
   let lista = [];
   let vistos = null; // ids conocidos; null hasta la primera carga
   let configLista = false;
+  const sinVer = new Set();   // encargos nuevos que todavía no se miraron
+  const avisados = new Set(); // ya se les abrió el WhatsApp (resalta el paso siguiente)
+  const abiertos = new Set(); // "Ítems" desplegados
+  let modalidad = '';
+  let canceladosAbierto = false;
 
   const $ = (id) => document.getElementById(id);
   const precio = (v) => '$' + Number(v || 0).toLocaleString('es-AR');
@@ -60,7 +61,10 @@
     lista = data;
     actualizarBadge();
     render();
-    if (nuevos.length) {
+    // Con la pestaña a la vista suena una vez; si no, queda repitiendo.
+    if (!pestanaAbierta()) nuevos.forEach((e) => sinVer.add(e.id));
+    if (!nuevos.length) ctx.alarma();
+    else {
       ctx.sonar();
       ctx.toast(`Encargo nuevo: ${nuevos.map((e) => e.numero).join(', ')}`);
     }
@@ -83,65 +87,140 @@
     return b;
   }
 
-  function tarjeta(e) {
-    const card = crear('article', 'admin-card encargo-admin');
-    card.dataset.estado = e.estado;
-    card.append(crear('h3', '', `${e.numero} · ${ETIQUETAS[e.estado] || e.estado}`));
-    card.append(crear('p', 'admin-ayuda', `Pedido el ${fecha(e.created_at)} · ${e.modalidad === 'delivery' ? 'Delivery' : 'Retiro (coordinar)'}`));
-    card.append(crear('p', '', `${e.cliente_nombre} · ${PM.formatearTelefonoAR(e.cliente_telefono)}`));
-    if (e.direccion) card.append(crear('p', '', e.direccion));
+  // Montos siempre del encargo guardado. Sin texto si está cancelado o entregado.
+  function mensajeWhatsapp(e) {
+    if (e.estado === 'cancelado' || e.estado === 'entregado') return '';
+    if (!e.sena_pagada) {
+      return `¡Hola, ${e.cliente_nombre}! Te escribimos de Piedra Mora por tu encargo de Navidad ${e.numero}. Para reservarlo falta la seña de ${precio(e.sena)}. El alias es: `;
+    }
+    return `¡Hola, ${e.cliente_nombre}! Recibimos la seña de ${precio(e.sena)} de tu encargo ${e.numero}. El saldo es de ${precio(e.saldo)} y se paga al ${e.modalidad === 'retiro' ? 'retirar' : 'recibir'}.`;
+  }
 
-    const items = crear('ul', '');
-    (Array.isArray(e.items) ? e.items : []).forEach((it) =>
-      items.append(crear('li', '', `${it.cantidad} × ${it.nombre} — ${precio(it.subtotal)}`)));
-    card.append(items);
-    if (e.notas) card.append(crear('p', '', `Aclaraciones: ${e.notas}`));
-    card.append(crear('p', '', `Productos ${precio(e.total_productos)} · Seña ${precio(e.sena)} · Envío ${precio(e.costo_envio)} · Saldo al recibir ${precio(e.saldo)}`));
-    card.append(crear('p', e.sena_pagada ? 'encargo-sena-ok' : 'encargo-sena-falta',
-      e.sena_pagada ? `Seña pagada (${fecha(e.sena_pagada_en)})` : 'Seña sin pagar'));
+  function enlace(texto, clase, href) {
+    const a = crear('a', clase, texto);
+    a.href = href;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    return a;
+  }
 
-    const acciones = crear('div', 'admin-pedidos-acciones');
-    const wsp = crear('a', 'btn-secundario', 'WhatsApp');
-    wsp.href = PM.urlWhatsappCliente(e.cliente_telefono);
-    wsp.target = '_blank';
-    wsp.rel = 'noopener';
-    acciones.append(wsp);
+  async function pasar(e, destino) {
+    let pregunta = null;
+    if (destino === 'cancelado') pregunta = { titulo: 'Cancelar encargo', mensaje: `¿Cancelar ${e.numero}?`, textoConfirmar: 'Cancelar encargo', peligro: true };
+    else if (destino === 'confirmado' && !e.sena_pagada) pregunta = { titulo: `Confirmar ${e.numero}`, mensaje: 'La seña figura sin pagar. ¿Confirmar igual?', textoConfirmar: 'Confirmar' };
+    else if (destino === 'entregado') pregunta = { titulo: 'Marcar entregado', mensaje: `¿Marcar entregado ${e.numero}?`, textoConfirmar: 'Entregado' };
+    if (pregunta && await ctx.confirmar({ textoCancelar: 'Volver', ...pregunta }) !== true) return;
+    if (ctx) cambiar(e, { estado: destino });
+  }
+
+  // Orden fijo: WhatsApp → seña → Confirmar/Entregado; secundarios; Cancelar aparte.
+  function accionesDe(e) {
+    const acciones = crear('div', 'admin-pedido-tarjeta-acciones');
+    const activo = e.estado === 'pendiente' || e.estado === 'confirmado';
+    const paso = !activo ? ''
+      : e.sena_pagada ? (e.estado === 'pendiente' ? 'confirmar' : 'entregar')
+        : (avisados.has(e.id) || e.estado === 'confirmado' ? 'sena' : 'wsp');
+    const clase = (nombre) => (paso === nombre ? 'btn-primario' : 'btn-secundario');
+
+    const url = PM.urlWhatsappCliente(e.cliente_telefono);
+    if (url) {
+      const texto = mensajeWhatsapp(e);
+      const wsp = enlace('WhatsApp', clase('wsp'), texto ? `${url}?text=${encodeURIComponent(texto)}` : url);
+      wsp.addEventListener('click', () => { avisados.add(e.id); setTimeout(render, 0); });
+      acciones.append(wsp);
+    }
+    if (e.estado !== 'cancelado' && !e.sena_pagada) {
+      acciones.append(boton('Marcar seña pagada', clase('sena'), () => cambiar(e, { sena_pagada: true })));
+    }
+    if (e.estado === 'pendiente') acciones.append(boton('Confirmar', clase('confirmar'), () => pasar(e, 'confirmado')));
+    if (e.estado === 'confirmado') acciones.append(boton('Entregado', clase('entregar'), () => pasar(e, 'entregado')));
+
     if (e.lat != null && e.lng != null) {
-      const mapa = crear('a', 'btn-secundario', 'Ver en mapa');
-      mapa.href = `https://www.google.com/maps/search/?api=1&query=${Number(e.lat)},${Number(e.lng)}`;
-      mapa.target = '_blank';
-      mapa.rel = 'noopener';
-      acciones.append(mapa);
+      acciones.append(enlace('Ver en mapa', 'btn-secundario', `https://www.google.com/maps/search/?api=1&query=${Number(e.lat)},${Number(e.lng)}`));
     }
-    if (e.estado !== 'cancelado') {
-      acciones.append(boton(e.sena_pagada ? 'Quitar seña pagada' : 'Marcar seña pagada',
-        e.sena_pagada ? 'btn-secundario' : 'btn-primario',
-        () => cambiar(e, { sena_pagada: !e.sena_pagada })));
+    if (e.estado !== 'cancelado' && e.sena_pagada) {
+      acciones.append(boton('Quitar seña pagada', 'btn-secundario', () => cambiar(e, { sena_pagada: false })));
     }
-    (ACCIONES[e.estado] || []).forEach(([destino, texto]) => {
-      acciones.append(boton(texto, 'btn-secundario', async () => {
-        if (destino === 'cancelado' || destino === 'entregado') {
-          const ok = await ctx.confirmar({
-            titulo: texto, mensaje: `¿${texto} el encargo ${e.numero}?`,
-            textoConfirmar: 'Sí', textoCancelar: 'No', peligro: destino === 'cancelado'
-          });
-          if (ok !== true) return;
-        }
-        cambiar(e, { estado: destino });
-      }));
-    });
-    card.append(acciones);
+    if (e.estado === 'confirmado') acciones.append(boton('Volver a pendiente', 'btn-secundario', () => pasar(e, 'pendiente')));
+    if (e.estado === 'cancelado') acciones.append(boton('Reabrir', 'btn-secundario', () => pasar(e, 'pendiente')));
+    if (e.estado !== 'cancelado') acciones.append(boton('Cancelar', 'btn-peligro encargo-cancelar', () => pasar(e, 'cancelado')));
+    return acciones;
+  }
+
+  function fila(clase, ...hijos) {
+    const div = crear('div', clase);
+    div.append(...hijos);
+    return div;
+  }
+
+  function tarjeta(e) {
+    const card = crear('article', `admin-pedido-tarjeta encargo-admin estado-${e.estado}`);
+    const retiro = e.modalidad === 'retiro';
+    card.append(
+      fila('admin-pedido-tarjeta-top', crear('strong', 'admin-pedido-numero', e.numero), crear('span', 'admin-pedido-hora', fecha(e.created_at))),
+      fila('admin-pedido-tarjeta-cliente', crear('span', 'admin-pedido-cliente', e.cliente_nombre), crear('span', 'admin-pedido-modalidad', retiro ? 'Retiro (coordinar)' : 'Delivery')),
+      crear('p', '', PM.formatearTelefonoAR(e.cliente_telefono))
+    );
+    if (e.direccion) card.append(crear('p', '', e.direccion));
+    card.append(
+      crear('p', '', `Productos ${precio(e.total_productos)} · Seña ${precio(e.sena)}${retiro ? '' : ` · Envío ${precio(e.costo_envio)}`}`),
+      crear('p', 'encargo-saldo', `${retiro ? 'Saldo al retirar' : 'Saldo al recibir'} ${precio(e.saldo)}`),
+      crear('p', e.sena_pagada ? 'encargo-sena-ok' : 'encargo-sena-falta',
+        e.sena_pagada ? `Seña pagada (${fecha(e.sena_pagada_en)})` : 'Seña sin pagar')
+    );
+
+    const items = Array.isArray(e.items) ? e.items : [];
+    const detalle = crear('details', 'admin-pedido-resumen');
+    detalle.open = abiertos.has(e.id);
+    detalle.addEventListener('toggle', () => { if (detalle.open) abiertos.add(e.id); else abiertos.delete(e.id); });
+    const ul = crear('ul');
+    items.forEach((it) => ul.append(crear('li', '', `${it.cantidad} × ${it.nombre} — ${precio(it.subtotal)}`)));
+    detalle.append(crear('summary', '', `Ítems (${items.length})`), ul);
+    card.append(detalle);
+    if (e.notas) card.append(crear('p', 'encargo-notas-admin', `Aclaraciones: ${e.notas}`));
+    card.append(accionesDe(e));
     return card;
   }
 
+  function columna([estado, titulo], visibles, unica) {
+    const colapsable = estado === 'cancelado' && !unica;
+    const colapsada = colapsable && !canceladosAbierto;
+    const sec = crear('section', `admin-pedidos-columna columna-${estado}${colapsada ? ' colapsada' : ''}`);
+    sec.dataset.columna = estado;
+    const propios = visibles.filter((e) => e.estado === estado);
+    const head = fila('admin-pedidos-columna-head',
+      fila('admin-pedidos-columna-titulo', crear('h3', '', titulo), crear('span', 'admin-pedidos-contador', String(propios.length))));
+    if (colapsable) {
+      const alternar = () => { canceladosAbierto = !canceladosAbierto; render(); };
+      const b = boton(colapsada ? '‹' : '✕', 'btn-icono admin-pedidos-colapsar', (ev) => { ev.stopPropagation(); alternar(); });
+      b.setAttribute('aria-expanded', String(!colapsada));
+      b.setAttribute('aria-label', `${colapsada ? 'Expandir' : 'Cerrar'} columna Cancelados`);
+      head.append(b);
+      if (colapsada) sec.addEventListener('click', alternar);
+    }
+    const cuerpo = crear('div', 'admin-pedidos-columna-cuerpo');
+    propios.forEach((e) => cuerpo.append(tarjeta(e)));
+    if (!propios.length) cuerpo.append(crear('p', 'admin-pedidos-vacio-columna', 'Sin encargos.'));
+    sec.append(head, cuerpo);
+    return sec;
+  }
+
   function render() {
-    const contenedor = $('encargos-admin-lista');
-    if (!contenedor || !ctx) return;
+    const tableroEl = $('encargos-admin-lista');
+    if (!tableroEl || !ctx) return;
     const filtro = $('encargos-filtro')?.value || '';
-    const visibles = lista.filter((e) => !filtro || e.estado === filtro);
-    contenedor.textContent = '';
-    visibles.forEach((e) => contenedor.append(tarjeta(e)));
-    ctx.estado($('encargos-lista-estado'), visibles.length ? '' : 'No hay encargos.');
+    const visibles = lista.filter((e) => !modalidad || e.modalidad === modalidad);
+    const scrolls = new Map(Array.from(tableroEl.querySelectorAll('[data-columna]'),
+      (c) => [c.dataset.columna, c.querySelector('.admin-pedidos-columna-cuerpo').scrollTop]));
+    const scrollTablero = tableroEl.scrollLeft;
+    tableroEl.textContent = '';
+    COLUMNAS.filter(([estado]) => !filtro || estado === filtro)
+      .forEach((c) => tableroEl.append(columna(c, visibles, !!filtro)));
+    tableroEl.scrollLeft = scrollTablero;
+    tableroEl.querySelectorAll('[data-columna]').forEach((c) => {
+      c.querySelector('.admin-pedidos-columna-cuerpo').scrollTop = scrolls.get(c.dataset.columna) || 0;
+    });
+    ctx.estado($('encargos-lista-estado'), '');
   }
 
   /* ----- Configuración ----- */
@@ -260,8 +339,13 @@
     reloj = setInterval(cargar, 60000);
   }
 
+  const pestanaAbierta = () => $('admin-vista-encargos')?.hidden === false;
+  const porAtender = () => lista.filter((e) => sinVer.has(e.id) && e.estado === 'pendiente').length;
+
   function mostrar() {
     if (!ctx) return;
+    sinVer.clear();
+    ctx.alarma();
     cargarConfig();
     cargar();
   }
@@ -274,6 +358,9 @@
     ctx = null;
     lista = [];
     vistos = null;
+    sinVer.clear();
+    avisados.clear();
+    abiertos.clear();
     actualizarBadge();
     const contenedor = $('encargos-admin-lista');
     if (contenedor) contenedor.textContent = '';
@@ -281,7 +368,12 @@
 
   $('encargos-config-form')?.addEventListener('submit', guardarConfig);
   $('encargos-filtro')?.addEventListener('change', render);
+  document.querySelectorAll('[data-encargos-modalidad]').forEach((b) => b.addEventListener('click', () => {
+    modalidad = b.dataset.encargosModalidad;
+    document.querySelectorAll('[data-encargos-modalidad]').forEach((x) => x.classList.toggle('activa', x === b));
+    render();
+  }));
   $('btn-encargos-actualizar')?.addEventListener('click', cargar);
 
-  window.PMEncargosAdmin = { iniciar, mostrar, detener };
+  window.PMEncargosAdmin = { iniciar, mostrar, detener, porAtender };
 })();

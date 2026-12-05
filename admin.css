@@ -3518,12 +3518,19 @@ a.btn-secundario { text-decoration: none; }
 #admin-vista-sitio .admin-pedidos-acciones { margin-top: 12px; }
 
 /* 039: encargos de Navidad */
-.encargos-admin-lista { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); align-items: start; }
-.encargo-admin[data-estado="cancelado"] { opacity: 0.6; }
+.encargos-toolbar-estado { display: flex; gap: 8px; }
+.encargos-toolbar-estado select { min-height: 40px; }
+#encargos-admin-lista .admin-pedidos-columna { min-width: 220px; }
+#encargos-admin-lista .admin-pedidos-columna.colapsada { min-width: 56px; }
+#encargos-admin-lista .admin-pedido-tarjeta { flex: none; }
+@media (min-width: 900px) { #encargos-admin-lista { height: clamp(540px, calc(100vh - 240px), 900px); } }
+.encargo-admin p { margin: 0; font-size: 0.85rem; }
 .encargo-admin p, .encargo-admin li { overflow-wrap: anywhere; }
+.encargo-admin .encargo-saldo { font-weight: 700; }
+.encargo-admin .admin-pedido-tarjeta-acciones a { display: inline-flex; flex: 1 1 auto; align-items: center; justify-content: center; box-sizing: border-box; min-height: 40px; padding: 9px 12px; font-size: 0.82rem; text-decoration: none; }
+.encargo-admin .admin-pedido-tarjeta-acciones .encargo-cancelar { flex-basis: 100%; margin-top: 14px; }
 .encargo-sena-ok { color: #4ade80; font-weight: 700; }
 .encargo-sena-falta { color: #ffc247; font-weight: 700; }
-.encargo-admin .admin-pedidos-acciones { flex-wrap: wrap; }
 #admin-vista-encargos summary { cursor: pointer; font-weight: 700; min-height: 32px; }
 #admin-vista-encargos [hidden] { display: none; }
 #encargos-cupos { display: grid; gap: 12px; }

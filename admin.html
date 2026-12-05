@@ -88,19 +88,6 @@
             <h2>Encargos</h2>
             <p class="admin-ayuda">El alias para la seña lo mandás vos por WhatsApp.</p>
           </div>
-          <div class="admin-pedidos-acciones">
-            <label class="admin-campo">
-              <span>Estado</span>
-              <select id="encargos-filtro">
-                <option value="">Todos</option>
-                <option value="pendiente">Pendientes</option>
-                <option value="confirmado">Confirmados</option>
-                <option value="entregado">Entregados</option>
-                <option value="cancelado">Cancelados</option>
-              </select>
-            </label>
-            <button type="button" id="btn-encargos-actualizar" class="btn-secundario">Actualizar</button>
-          </div>
         </div>
         <details class="admin-card">
           <summary>Configuración de encargos</summary>
@@ -136,7 +123,24 @@
           </form>
         </details>
         <p id="encargos-lista-estado" class="admin-estado" aria-live="polite"></p>
-        <div id="encargos-admin-lista" class="encargos-admin-lista"></div>
+        <div class="admin-pedidos-toolbar encargos-toolbar">
+          <div class="encargos-toolbar-estado">
+            <select id="encargos-filtro" aria-label="Estado de los encargos">
+              <option value="">Todos los estados</option>
+              <option value="pendiente">Nuevos</option>
+              <option value="confirmado">Confirmados</option>
+              <option value="entregado">Entregados</option>
+              <option value="cancelado">Cancelados</option>
+            </select>
+            <button type="button" id="btn-encargos-actualizar" class="btn-secundario">Actualizar</button>
+          </div>
+          <div class="admin-pedidos-modalidades" role="group" aria-label="Filtrar por modalidad">
+            <button type="button" class="btn-secundario activa" data-encargos-modalidad="">Todos</button>
+            <button type="button" class="btn-secundario" data-encargos-modalidad="retiro">Retiro</button>
+            <button type="button" class="btn-secundario" data-encargos-modalidad="delivery">Delivery</button>
+          </div>
+        </div>
+        <div id="encargos-admin-lista" class="admin-pedidos-tablero"></div>
       </section>
 
       <!-- 038: ajustes del sitio público (solo el dueño) -->

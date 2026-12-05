@@ -710,8 +710,8 @@
     cerrarFormTramo();
     detenerRealtimePedidos();
     detenerRealtimeAgotados();
-    detenerAlertaPedidos();
     window.PMEncargosAdmin?.detener();
+    detenerAlertaPedidos();
     enviosCargados = false;
     agotadosCargados = false;
     agotadosPorSucursal = new Map();
@@ -792,7 +792,7 @@
     // 039: encargos de Navidad (solo el dueño)
     if (window.PMEncargosAdmin) {
       if (puedeVerSitio() && cliente) {
-        window.PMEncargosAdmin.iniciar({ cliente, toast: mostrarToast, confirmar: confirmarAccion, sonar: reproducirDingDong, estado: mostrarEstado });
+        window.PMEncargosAdmin.iniciar({ cliente, toast: mostrarToast, confirmar: confirmarAccion, sonar: alertarPedidoNuevo, alarma: actualizarAlertaPedidos, estado: mostrarEstado });
       } else {
         window.PMEncargosAdmin.detener();
       }
@@ -3502,13 +3502,18 @@
     }
   }
 
+  // La alarma (sonido y título) cuenta pedidos sin atender y encargos sin ver (039).
+  function contarPorAtender() {
+    return contarPedidosNuevos() + (window.PMEncargosAdmin?.porAtender() || 0);
+  }
+
   function actualizarTituloPedidos() {
-    const nuevos = contarPedidosNuevos();
+    const nuevos = contarPorAtender();
     if (nuevos > 0) {
       if (!pedidosTituloTimer) {
         pedidosTituloAlternado = false;
         pedidosTituloTimer = setInterval(() => {
-          const cantidad = contarPedidosNuevos();
+          const cantidad = contarPorAtender();
           if (cantidad <= 0) {
             actualizarTituloPedidos();
             return;
@@ -3536,11 +3541,11 @@
   }
 
   function actualizarAlertaPedidos() {
-    const hayNuevos = contarPedidosNuevos() > 0;
+    const hayNuevos = contarPorAtender() > 0;
     if (hayNuevos && pedidosSonidoActivo) {
       if (!pedidosAlertaTimer) {
         pedidosAlertaTimer = setInterval(() => {
-          if (contarPedidosNuevos() > 0 && pedidosSonidoActivo) reproducirDingDong();
+          if (contarPorAtender() > 0 && pedidosSonidoActivo) reproducirDingDong();
           else actualizarAlertaPedidos();
         }, INTERVALO_ALERTA_PEDIDOS);
       }
