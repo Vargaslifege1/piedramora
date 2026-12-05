@@ -4,17 +4,17 @@ Historial completo de todas las tareas y análisis: [docs/HISTORIAL.md](docs/HIS
 
 ## Estado actual (2026-12-04)
 
-- Rama abierta sin mergear: `feature/encargos-navidad`. El resto está en `main` (efectos y tema navideño incluidos). Migraciones sin aplicar: 038 y 039.
+- Encargos de Navidad en `main` (merge de `feature/encargos-navidad`). Migraciones aplicadas hasta la 039.
 - Sitio: carta por sucursal, carrito, checkout con `crear_pedido`, cupones (no acumulables con promos, medio de pago con descuento ni premios), fidelidad/premios, pedidos programados, estado Abierto/Cerrado, modalidades por día, mensaje de WhatsApp estilo Pedix, medias pizzas como opción "Entera | Media" en la tarjeta de la pizza, ícono de Instagram en la navbar de la portada.
 - Admin: carta (con orden de categorías/productos), pedidos Kanban con sonido, agotados por sucursal, envíos por tramos, horarios y excepciones, cupones, fidelidad, estadísticas y CRM (dueño). Roles: dueño y encargado por sucursal.
 - Seguridad: precios, descuentos, cupones, premios y estados se resuelven en el servidor (RPC + RLS); el navegador nunca decide dinero ni estados.
 
 ## Migraciones (`supabase/migrations/`)
 
-Aplicadas en la base real: 000 a 037 (no existen 004 a 009). **Pendientes de aplicar: 038 y 039**.
+Aplicadas en la base real: 000 a 039 (no existen 004 a 009). Sin migraciones pendientes.
 
-- 038 (PENDIENTE) tema navideño: fila `config_negocio.tema_navidad` = `{"activo": false}`
-- 039 (PENDIENTE, sin ejecutar en ninguna base) encargos de Navidad: tabla `encargos`, `encargos_estado`, `cotizar_encargo`, `crear_encargo`, cupo opcional por opción (cuenta encargos no cancelados; se carga en el admin), un renglón por producto, fidelidad al entregar y `pm_validar_cupon` (cuenta el encargo como compra previa; pasa a ser la vigente).
+- 038 (aplicada) tema navideño: fila `config_negocio.tema_navidad` = `{"activo": false}`
+- 039 (aplicada) encargos de Navidad: tabla `encargos`, `encargos_estado`, `cotizar_encargo`, `crear_encargo`, cupo opcional por opción (cuenta encargos no cancelados; se carga en el admin), un renglón por producto, fidelidad al entregar y `pm_validar_cupon` (cuenta el encargo como compra previa; pasa a ser la vigente).
 
 - 000 respaldo de la carta · 001 RLS y storage · 002 ids estables y `agotado` · 003 verificación de fase 0 (solo lectura)
 - 010 tablas de pedidos, clientes, config y envío · 011 RLS/permisos/realtime de pedidos
@@ -34,7 +34,7 @@ Aplicadas en la base real: 000 a 037 (no existen 004 a 009). **Pendientes de apl
 - 037 (aplicada; cartel todavía apagado hasta activarlo desde el admin) cartel de cupón: fila `config_negocio.cartel_cupon` (inactiva) y RPC pública `cartel_cupon_publico()` (solo devuelve código, texto, tipo, valor, primera_compra y compra_minima si el cupón está activo, vigente y con usos)
 - 099 rollback opcional de la carta (no se ejecuta salvo emergencia)
 
-Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `valida_cupon` = 027 (con `p_items`); `pm_calcular_pedido` = 021; `sucursal_estado` = 025; `crm_clientes` = 026; `calificar_pedido` = 032; `pm_fidelidad_acreditar` y `mi_progreso_fidelidad` = 031.
+Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `valida_cupon` = 027 (con `p_items`); `pm_calcular_pedido` = 021; `sucursal_estado` = 025; `crm_clientes` = 026; `pm_validar_cupon` = 039; `calificar_pedido` = 032; `pm_fidelidad_acreditar` y `mi_progreso_fidelidad` = 031.
 
 ## Pendientes
 
@@ -42,7 +42,8 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
 - Dueño: activar el cartel de cupón desde el admin (Cupones → Cartel del sitio) cuando quiera mostrarlo.
 - Opcional: cargar `alias`, `cbu` y `titular` en `data/config.json` (`pagos.transferencia`) para que salgan en el WhatsApp.
 - H: estilos compactos (Cupones, Fidelidad y Envíos, Horarios en dos columnas), solo layout.
-- Despliegue del frontend (el merge a `main` ya está hecho).
+- Despliegue del frontend: confirmar el build en Cloudflare y probar los encargos en el sitio publicado.
+- Borrar los datos de prueba de encargos (teléfono 3830000000) y reiniciar `pm_encargo_numero_seq` solo si no queda ningún encargo.
 - Backups fuera del repo: `C:\Users\PC\Documents\backups-piedramora\` (antes-de-carta, carta-v1, carta-fase0); `backup-*/` está en `.gitignore`.
 
 ## Últimos cambios
@@ -53,7 +54,7 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
 
 - 2026-12-04: scroll a sucursales (misma rama; solo `posicionScrollSucursales` en `main.js`). Descuenta el cartel del cupón y, con Navidad visible, frena mostrando ese cartel entero. Probado en Edge headless a 390×844, 360×740 y 1366×676 con Navidad y cupón encendidos/apagados (sin scroll suave ni celular real).
 
-- 2026-12-04: encargos de Navidad (rama `feature/encargos-navidad`, sin mergear). Sitio: apartado propio (`js/encargos.js`, `encargos.css`) con carrito y pedido aparte; precios, seña 40%, envío y cierre en el servidor; retiro sin direcciones; sin cupones. Admin: pestaña Encargos (solo dueño, `js/admin-encargos.js`) con aviso, "Marcar seña pagada" y configuración (visible, WhatsApp, cierre, envío). Envío: cuadras de `cotizar_envio` desde la sucursal más próxima; hasta 15 = $3.000, más = $4.000. Fotos de `assets/NAVIDAD` recortadas a cuadrado. Probado en Edge headless con Supabase simulado (320/360 px). **Sin probar: el SQL de la 039**, tiempo real, celular real. Pendiente: backup, aplicar 038 y 039, publicar y probar un encargo real.
+- 2026-12-04: encargos de Navidad (rama `feature/encargos-navidad`). Sitio: apartado propio (`js/encargos.js`, `encargos.css`) con carrito y pedido aparte; precios, seña 40%, envío y cierre en el servidor; retiro sin direcciones; sin cupones. Admin: pestaña Encargos (solo dueño, `js/admin-encargos.js`) con aviso, "Marcar seña pagada" y configuración (visible, WhatsApp, cierre, envío). Envío: cuadras de `cotizar_envio` desde la sucursal más próxima; hasta 15 = $3.000, más = $4.000. Fotos de `assets/NAVIDAD` recortadas a cuadrado. Probado en Edge headless con Supabase simulado (320/360 px). **Sin probar: el SQL de la 039**, tiempo real, celular real. 038 y 039 aplicadas después (2026-12-04). Pendiente: probar un encargo real en el sitio publicado.
 
 - 2026-12-04: efectos navideños (rama `feature/efectos-navidad`, sin mergear; solo `js/core/tema-navidad.js` y `tema-navidad.css`, sin SQL). Ráfaga de copos y estrellas (550 ms) al tocar "Elegir sucursal", "Ver carta", "Pedir por WhatsApp" y "Pedir por Pedix"; no en la barra WhatsApp / "VER PEDIDO" de la carta, checkout ni pagos. Trineo (2 s) en "¡Pedido recibido!" y "¡Pedido programado!", no en el respaldo por WhatsApp; espera a que la página vuelva a estar visible. Reutilizable: `window.PMNavidad.lanzarTrineo()` (todavía no la usa nada más). Equipos flojos: 6 chispas y sin trineo; movimiento reducido o ahorro de datos: nada; tema apagado: nada. Probado en Edge headless a 360px con el pedido simulado. Pendiente: probar en celular real con un pedido de verdad y mergear.
 
