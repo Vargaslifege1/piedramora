@@ -3425,6 +3425,16 @@ function obtenerCostoEnvioMostrado() {
   return Math.max(0, Number(envioCotizado.costo_envio) || 0);
 }
 
+// Desde dónde mide el envío el servidor (medido_desde de cotizar_envio_pedido).
+const ORIGEN_ENVIO_NOMBRES = {
+  'intendente-lascano': 'Int. Lascano',
+  'maestro-quiroga': 'Maestro Quiroga'
+};
+
+function nombreOrigenEnvio(id) {
+  return ORIGEN_ENVIO_NOMBRES[id] || 'la sucursal';
+}
+
 function actualizarLineaEnvio() {
   const linea = document.getElementById('linea-envio');
   const valor = document.getElementById('checkout-envio');
@@ -3453,7 +3463,7 @@ function actualizarLineaEnvio() {
     if (valor) valor.textContent = formatearPrecioAR(costo);
     if (detalle) {
       detalle.textContent = Number.isFinite(cuadras) && cuadras > 0
-        ? `a ${cuadras} cuadra${cuadras === 1 ? '' : 's'} de la sucursal`
+        ? `a ${cuadras} cuadra${cuadras === 1 ? '' : 's'} de ${nombreOrigenEnvio(envioCotizado.medido_desde)}`
         : '';
     }
     return { visible: true, costo };
@@ -3722,7 +3732,8 @@ async function cotizarEnvioCheckout() {
     const clienteNube = obtenerClienteNube();
     if (!clienteNube) throw new Error('Supabase no configurado');
 
-    const { data, error } = await conTiempoLimite(clienteNube.rpc('cotizar_envio', {
+    // 040: el servidor mide el envío desde la sucursal de referencia (Int. Lascano).
+    const { data, error } = await conTiempoLimite(clienteNube.rpc('cotizar_envio_pedido', {
       p_sucursal_id: sucursalId,
       p_lat: lat,
       p_lng: lng

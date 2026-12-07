@@ -32,12 +32,14 @@ Aplicadas en la base real: 000 a 039 (no existen 004 a 009). Sin migraciones pen
 - 034 (aplicada) `calificar_mesa`: un punto cada 2 días por fecha (hora Argentina) en vez de cada 7 días; devuelve `proximo_punto_desde`
 - 036 (aplicada; SELECT de verificación: 42 filas ok) precios de las 21 pizzas enteras y sus medias según la lista de Oeste (mismos precios en Maestro Quiroga, confirmado por el dueño) y alta de 8 medias exclusivas de Oeste; solo cambia `precios`
 - 037 (aplicada; cartel todavía apagado hasta activarlo desde el admin) cartel de cupón: fila `config_negocio.cartel_cupon` (inactiva) y RPC pública `cartel_cupon_publico()` (solo devuelve código, texto, tipo, valor, primera_compra y compra_minima si el cupón está activo, vigente y con usos)
+- 040 (SIN APLICAR) envío medido siempre desde Int. Lascano: config `envio_sucursal_referencia` = "intendente-lascano", helper interno `pm_envio_sucursal_ref`, `pm_calcular_pedido` = copia de la 021 con solo el bloque de envío cambiado (zona, tramos, distancia y radio desde la referencia; el pedido sigue siendo de la sucursal elegida) y RPC pública `cotizar_envio_pedido` (lo de `cotizar_envio` + `medido_desde`). `cotizar_envio` no cambia: los encargos siguen midiendo desde la sucursal más cercana.
 - 099 rollback opcional de la carta (no se ejecuta salvo emergencia)
 
-Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `valida_cupon` = 027 (con `p_items`); `pm_calcular_pedido` = 021; `sucursal_estado` = 025; `crm_clientes` = 026; `pm_validar_cupon` = 039; `calificar_pedido` = 032; `pm_fidelidad_acreditar` y `mi_progreso_fidelidad` = 031.
+Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `valida_cupon` = 027 (con `p_items`); `pm_calcular_pedido` = 021 (040 cuando se aplique); `sucursal_estado` = 025; `crm_clientes` = 026; `pm_validar_cupon` = 039; `calificar_pedido` = 032; `pm_fidelidad_acreditar` y `mi_progreso_fidelidad` = 031.
 
 ## Pendientes
 
+- Aplicar la 040 (con backup antes), correr su verificación y recién ahí publicar el frontend (`node tools/preparar-dist.mjs`): el `main.js` nuevo llama a `cotizar_envio_pedido`, que no existe hasta aplicar la 040. Decidir si los encargos también miden desde Int. Lascano.
 - Dueño: revisar en pantalla horarios/excepciones (B), Cancelados (C), orden de la carta (E), cartel de modalidades en tarjetas y mensaje de WhatsApp (A).
 - Dueño: activar el cartel de cupón desde el admin (Cupones → Cartel del sitio) cuando quiera mostrarlo.
 - Opcional: cargar `alias`, `cbu` y `titular` en `data/config.json` (`pagos.transferencia`) para que salgan en el WhatsApp.
@@ -47,6 +49,8 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
 - Backups fuera del repo: `C:\Users\PC\Documents\backups-piedramora\` (antes-de-carta, carta-v1, carta-fase0); `backup-*/` está en `.gitignore`.
 
 ## Últimos cambios
+
+- 2026-12-07: envío medido siempre desde Int. Lascano (migración 040 sin aplicar + `main.js`). El checkout llama a `cotizar_envio_pedido` y muestra "a N cuadras de Int. Lascano" (sale de `medido_desde`). Ojo: el centro y Maestro Quiroga quedan a ~31-35 cuadras de Lascano, así que pasan de $3.000 a $6.000 con los tramos actuales (confirmado por el dueño). Probado en Edge headless con Supabase simulado (las dos sucursales: Ojo de Agua $3.000; sin `medido_desde` dice "de la sucursal"). Sin probar: el SQL de la 040 y el sitio publicado.
 
 - 2026-12-04: admin Encargos como Pedidos (misma rama): tablero por estado, filtros, botones en orden de flujo con Cancelar aparte, "Saldo al retirar", mensajes de WhatsApp con montos del encargo, pregunta al confirmar sin seña, y alarma repetida hasta abrir la pestaña (`admin.js`: `contarPorAtender`; la de Pedidos se comparó igual antes/después). Probado en Edge headless con datos simulados; falta con la base real.
 
