@@ -5506,13 +5506,6 @@ document.addEventListener('keydown', (e) => {
 
   if (e.key !== 'Escape') return;
 
-  if (typeof fidelidadPanelAbierto === 'function' && fidelidadPanelAbierto() && !confirmacionResolver) {
-    e.preventDefault();
-    if (fidelidadMenuAbierto()) fidelidadCerrarMenu(true);
-    else { fidelidadSetPanel(false, false); fidelidadEl('fidelidad-barra')?.focus(); }
-    return;
-  }
-
   if (confirmacionResolver) {
     resolverConfirmacion(null);
     return;
@@ -5575,7 +5568,7 @@ const FIDELIDAD_ENFRIAMIENTO_MS = 2 * 60 * 1000;
 let fidelidadCache = { telefono: '', progreso: null, progresoEn: 0, premios: null, premiosEn: 0, progresoFalloHasta: 0, premiosFalloHasta: 0 };
 // Consultas en curso compartidas: { progreso: {tel, promesa}, premios: {tel, promesa} }.
 const fidelidadEnCurso = { progreso: null, premios: null };
-let fidelidadVista = 'invitacion'; // invitacion | form | progreso
+let fidelidadVista = 'invitacion'; // invitacion | form | progreso | cargando (cliente guardado, esperando datos)
 let fidelidadOcupada = false;
 let fidelidadActualizarBloqueadoHasta = 0;
 
@@ -5802,15 +5795,9 @@ function fidelidadMostrarVista(vista) {
   fidelidadActualizarBarra();
 }
 
-/* Barra compacta + panel desplegable (acordeón) */
-const FIDELIDAD_CLAVE_ABIERTO = 'pm_fidelidad_abierto';
+/* Chip de la carta + bloque de la página */
 let fidelidadBarraFalloEn = 0;
 let fidelidadBarraConsultando = false;
-
-function fidelidadPanelAbierto() {
-  const barra = fidelidadEl('fidelidad-barra');
-  return !!barra && barra.getAttribute('aria-expanded') === 'true';
-}
 
 function fidelidadFormatearVenceCorto(valor) {
   const fecha = new Date(valor);
@@ -5818,18 +5805,6 @@ function fidelidadFormatearVenceCorto(valor) {
   return fecha.toLocaleDateString('es-AR', {
     timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit'
   });
-}
-
-function fidelidadSetPanel(abrir, recordar) {
-  const barra = fidelidadEl('fidelidad-barra');
-  const tarjeta = fidelidadEl('fidelidad-tarjeta');
-  if (!barra || !tarjeta) return;
-  barra.setAttribute('aria-expanded', abrir ? 'true' : 'false');
-  tarjeta.classList.toggle('abierta', !!abrir);
-  if (!abrir) fidelidadCerrarMenu(false);
-  if (recordar) {
-    try { window.sessionStorage.setItem(FIDELIDAD_CLAVE_ABIERTO, abrir ? '1' : '0'); } catch (e) {}
-  }
 }
 
 // Nombre del producto del premio, tomado de la carta por el producto_id de la config.
@@ -5910,14 +5885,14 @@ function fidelidadTextoBarra() {
 
 function fidelidadActualizarBarra() {
   try {
-    const texto = fidelidadEl('fidelidad-barra-texto');
+    const texto = fidelidadEl('fidelidad-chip-texto');
     if (!texto) return;
     texto.textContent = fidelidadTextoChip();
     // El texto largo queda como nombre accesible del chip.
-    fidelidadEl('fidelidad-barra')?.setAttribute('aria-label', fidelidadTextoBarra().replace(' · Ver mi progreso', ''));
+    fidelidadEl('fidelidad-chip')?.setAttribute('aria-label', fidelidadTextoBarra().replace(' · Ver mi progreso', ''));
     // Con cliente guardado y sin datos frescos, se consultan en segundo plano (con caché de 5 min).
     const cliente = fidelidadLeerCliente();
-    if (!cliente || !fidelidadConfig || fidelidadBarraConsultando) return;
+    if (!cliente || !fidelidadConfig || fidelidadBarraConsultando || fidelidadVista === 'cargando') return;
     if (Date.now() - fidelidadBarraFalloEn < 60000) return;
     const cache = fidelidadCache.telefono === cliente.telefono ? fidelidadCache : null;
     const fresco = cache && cache.progreso && Date.now() - cache.progresoEn <= FIDELIDAD_CACHE_MS
@@ -5937,21 +5912,6 @@ function fidelidadActualizarBarra() {
   }
 }
 
-function fidelidadClickBarra() {
-  const abrir = !fidelidadPanelAbierto();
-  fidelidadSetPanel(abrir, false);
-  if (!abrir) return;
-  fidelidadMostrarEstado('', false);
-  // Con datos guardados abre directo el progreso; sin datos, primero la invitación
-  // (el formulario se abre recién con "Ver mi tarjeta").
-  if (fidelidadLeerCliente()) {
-    if (fidelidadVista === 'invitacion') fidelidadMostrarProgreso(false);
-  } else if (fidelidadVista === 'form') {
-    fidelidadMostrarErrorForm('');
-    fidelidadMostrarVista('invitacion');
-  }
-}
-
 function fidelidadSetEtapaVisible(visible) {
   try {
     fidelidadEtapaVisible = !!visible;
@@ -5966,12 +5926,7 @@ function fidelidadActualizarTarjeta() {
     const tarjeta = fidelidadEl('fidelidad-tarjeta');
     if (!tarjeta) return;
 
-    if (!fidelidadEtapaVisible || !cartaPermitePedidos()) {
-      tarjeta.hidden = true;
-      if (fidelidadPanelAbierto()) fidelidadSetPanel(false, false);
-      return;
-    }
-
+    // El bloque de la página se ve siempre que el programa esté activo (no depende de la carta).
     if (!fidelidadConfig) {
       tarjeta.hidden = true;
       fidelidadCargarConfig().then((config) => {
@@ -5984,9 +5939,15 @@ function fidelidadActualizarTarjeta() {
     fidelidadActualizarBarra();
     fidelidadDibujarInvitacion(fidelidadConfig);
 
-    // Si el formulario o el progreso ya están a la vista, no se pisan.
-    if (fidelidadVista === 'form' || fidelidadVista === 'progreso') return;
-    fidelidadMostrarVista('invitacion');
+    // Si el formulario, el progreso o la carga ya están a la vista, no se pisan.
+    if (fidelidadVista === 'form' || fidelidadVista === 'progreso' || fidelidadVista === 'cargando') return;
+    if (fidelidadLeerCliente()) {
+      // Cliente guardado: directo a su progreso (la consulta usa la caché de 5 min).
+      fidelidadMostrarVista('cargando');
+      fidelidadMostrarProgreso(false);
+    } else {
+      fidelidadMostrarVista('invitacion');
+    }
   } catch (error) {
     console.warn('Fidelidad: error al dibujar la tarjeta.', error);
   }
@@ -6281,6 +6242,8 @@ async function fidelidadMostrarProgreso(forzar) {
   } catch (error) {
     if (token !== fidelidadConsultaToken) return;
     fidelidadMostrarEstado(FIDELIDAD_MSG_PROGRESO, true);
+    // Si falló la primera carga, se vuelve a la invitación ("Ver mi tarjeta" reintenta).
+    if (fidelidadVista === 'cargando') fidelidadMostrarVista('invitacion');
   }
 }
 
@@ -6526,9 +6489,12 @@ function fidelidadTrasPedido() {
   try {
     fidelidadInvalidarCache();
     fidelidadResetCheckout();
-    if (fidelidadVista === 'progreso') fidelidadMostrarVista('invitacion');
+    if (fidelidadLeerCliente()) {
+      fidelidadMostrarProgreso(true);
+    } else if (fidelidadVista === 'progreso') {
+      fidelidadMostrarVista('invitacion');
+    }
     fidelidadActualizarTarjeta();
-    if (fidelidadPanelAbierto() && fidelidadLeerCliente()) fidelidadMostrarProgreso(true);
   } catch (error) {
     console.warn('Fidelidad: error al limpiar tras el pedido.', error);
   }
@@ -6536,18 +6502,6 @@ function fidelidadTrasPedido() {
 
 function fidelidadIniciar() {
   try {
-    fidelidadEl('fidelidad-barra')?.addEventListener('click', fidelidadClickBarra);
-    // El popover arranca siempre cerrado. Se cierra con la ×, tocando afuera o con Esc.
-    fidelidadEl('fidelidad-panel-cerrar')?.addEventListener('click', () => {
-      fidelidadSetPanel(false, false);
-      fidelidadEl('fidelidad-barra')?.focus();
-    });
-    document.addEventListener('click', (e) => {
-      if (!fidelidadPanelAbierto()) return;
-      const tarjeta = fidelidadEl('fidelidad-tarjeta');
-      if (tarjeta && e.target && tarjeta.contains(e.target)) return;
-      fidelidadSetPanel(false, false);
-    });
     fidelidadEl('fidelidad-btn-ver')?.addEventListener('click', fidelidadClickVer);
     fidelidadEl('fidelidad-form')?.addEventListener('submit', fidelidadEnviarFormulario);
     fidelidadEl('fidelidad-btn-cancelar')?.addEventListener('click', () => {
@@ -6569,8 +6523,14 @@ function fidelidadIniciar() {
       if (!cont) fidelidadCerrarMenu(false);
     });
     fidelidadEl('cliente-telefono')?.addEventListener('input', fidelidadProgramarConsultaPremios);
-    // Precarga la config para que la tarjeta aparezca rápido al abrir la carta.
-    fidelidadCargarConfig().catch(() => {});
+    // La config y el progreso se piden después del primer render, sin bloquear nada.
+    const arrancar = () => {
+      const lanzar = () => fidelidadCargarConfig().then(() => fidelidadActualizarTarjeta()).catch(() => {});
+      if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(lanzar, { timeout: 1500 });
+      else setTimeout(lanzar, 200);
+    };
+    if (document.readyState === 'complete') arrancar();
+    else window.addEventListener('load', arrancar, { once: true });
   } catch (error) {
     console.warn('Fidelidad: no se pudo iniciar.', error);
   }
