@@ -5113,6 +5113,26 @@ body.confirmacion-abierta {
   cursor: pointer;
 }
 .fidelidad-panel-cerrar:hover { color: var(--color-texto); }
+/* Invitación (primera vista) */
+.fidelidad-inv-titulo { margin: 0 0 10px; padding-right: 36px; font-size: 1.05rem; line-height: 1.25; letter-spacing: 0.01em; }
+.fidelidad-inv-lineas { list-style: none; margin: 4px 0 12px; padding: 0; display: grid; gap: 4px; }
+.fidelidad-inv-lineas li { font-size: 0.85rem; line-height: 1.35; color: var(--color-texto-suave); }
+.fidelidad-inv-lineas li:first-child { color: var(--color-texto); font-weight: 600; }
+.fidelidad-btn-ancho { width: 100%; }
+.fidelidad-panel .fidelidad-cabecera { padding-right: 40px; }
+/* Formulario compacto dentro del popover */
+.fidelidad-form { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; padding-top: 28px; }
+.fidelidad-form[hidden],
+.fidelidad-sellos[hidden] { display: none; }
+.fidelidad-form > * { grid-column: 1 / -1; }
+.fidelidad-form > .fidelidad-campo:nth-of-type(1),
+.fidelidad-form > .fidelidad-campo:nth-of-type(2) { grid-column: auto; }
+.fidelidad-form .fidelidad-campo { margin-bottom: 6px; }
+.fidelidad-form .fidelidad-campo label { margin-bottom: 2px; font-size: 0.74rem; }
+.fidelidad-form .fidelidad-campo input { min-height: 38px; padding: 5px 10px; font-size: 0.9rem; }
+.fidelidad-form .fidelidad-aviso { margin: 2px 0 6px; font-size: 0.68rem; line-height: 1.35; }
+.fidelidad-form .fidelidad-check { margin: 4px 0 8px; font-size: 0.78rem; gap: 8px; }
+.fidelidad-form .fidelidad-btn { min-height: 40px; padding: 8px 16px; }
 @media (min-width: 700px) {
   .fidelidad-panel {
     left: auto;

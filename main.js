@@ -5750,6 +5750,39 @@ function fidelidadTextoNiveles(config) {
   return `${texto} Se reinicia cada ${config.ciclo} pedidos.`;
 }
 
+// Primera pantalla del popover para un cliente nuevo: qué se gana y cómo (todo sale de la config).
+function fidelidadDibujarInvitacion(config) {
+  const titulo = fidelidadEl('fidelidad-inv-titulo');
+  const sellos = fidelidadEl('fidelidad-inv-sellos');
+  const lineas = fidelidadEl('fidelidad-inv-lineas');
+  const gratis = config.niveles.find((n) => n.tipo === 'producto_gratis');
+  const nombre = fidelidadNombreProductoPremio(gratis);
+  if (titulo) titulo.textContent = gratis && nombre ? `Tu ${gratis.en}º pedido: ${nombre} gratis` : 'Sumá pedidos y ganá premios';
+  if (sellos) {
+    if (config.ciclo <= 24) {
+      sellos.style.setProperty('--fid-cols', String(fidelidadColumnas(config.ciclo)));
+      fidelidadLlenarSellos(sellos, config, 0);
+    } else {
+      sellos.textContent = '';
+    }
+    sellos.hidden = config.ciclo > 24;
+  }
+  if (lineas) {
+    const items = [`Cada pedido desde ${formatearPrecioAR(config.pedidoMinimo)} suma un sello`];
+    config.niveles.filter((n) => n.tipo !== 'producto_gratis').forEach((n) => {
+      items.push(`En el ${n.en}º, ${n.valor}% de descuento`);
+    });
+    const dias = Array.from(new Set(config.niveles.map((n) => n.dias).filter((d) => d > 0)));
+    items.push(`${dias.length === 1 ? `Premios válidos ${dias[0]} días` : 'Premios con vencimiento'} · se reinicia cada ${config.ciclo} pedidos`);
+    lineas.textContent = '';
+    items.forEach((t) => {
+      const li = document.createElement('li');
+      li.textContent = t;
+      lineas.appendChild(li);
+    });
+  }
+}
+
 function fidelidadMostrarEstado(texto, esError) {
   const el = fidelidadEl('fidelidad-estado');
   if (!el) return;
@@ -5909,10 +5942,13 @@ function fidelidadClickBarra() {
   fidelidadSetPanel(abrir, false);
   if (!abrir) return;
   fidelidadMostrarEstado('', false);
-  // Con datos guardados abre directo el progreso; sin datos, el formulario.
-  if (fidelidadVista === 'invitacion') {
-    if (fidelidadLeerCliente()) fidelidadMostrarProgreso(false);
-    else { fidelidadMostrarErrorForm(''); fidelidadMostrarVista('form'); }
+  // Con datos guardados abre directo el progreso; sin datos, primero la invitación
+  // (el formulario se abre recién con "Ver mi tarjeta").
+  if (fidelidadLeerCliente()) {
+    if (fidelidadVista === 'invitacion') fidelidadMostrarProgreso(false);
+  } else if (fidelidadVista === 'form') {
+    fidelidadMostrarErrorForm('');
+    fidelidadMostrarVista('invitacion');
   }
 }
 
@@ -5946,8 +5982,7 @@ function fidelidadActualizarTarjeta() {
 
     tarjeta.hidden = false;
     fidelidadActualizarBarra();
-    const textoNiveles = fidelidadEl('fidelidad-texto-niveles');
-    if (textoNiveles) textoNiveles.textContent = fidelidadTextoNiveles(fidelidadConfig);
+    fidelidadDibujarInvitacion(fidelidadConfig);
 
     // Si el formulario o el progreso ya están a la vista, no se pisan.
     if (fidelidadVista === 'form' || fidelidadVista === 'progreso') return;
@@ -6103,6 +6138,31 @@ function fidelidadFormatearVencimientoHora(valor) {
   }).replace(',', '');
 }
 
+// Dibuja los sellos del ciclo (vista de progreso e invitación; medios = 0 deja todos vacíos).
+function fidelidadLlenarSellos(sellos, config, medios) {
+  sellos.textContent = '';
+  const porEn = new Map(config.niveles.map((n) => [n.en, n]));
+  sellos.style.setProperty('--fid-cols', String(fidelidadColumnas(config.ciclo)));
+  for (let i = 1; i <= config.ciclo; i++) {
+    const sello = document.createElement('span');
+    const hecho = 2 * i <= medios;
+    const mitad = !hecho && medios === 2 * i - 1; // medio círculo
+    const nivel = porEn.get(i);
+    sello.className = 'fidelidad-sello';
+    if (hecho) sello.classList.add('lleno');
+    if (mitad) sello.classList.add('medio');
+    if (nivel) {
+      sello.classList.add('hito');
+      sello.appendChild(fidelidadIconoHito(nivel.tipo, hecho));
+    }
+    const num = document.createElement('span');
+    num.className = 'fidelidad-sello-num';
+    num.textContent = String(i);
+    sello.appendChild(num);
+    sellos.appendChild(sello);
+  }
+}
+
 function fidelidadDibujarProgreso(cliente, datos) {
   const saludo = fidelidadEl('fidelidad-saludo');
   const sellos = fidelidadEl('fidelidad-sellos');
@@ -6128,26 +6188,7 @@ function fidelidadDibujarProgreso(cliente, datos) {
     sellos.textContent = '';
     const config = fidelidadConfig;
     if (config && config.ciclo <= 24) {
-      const porEn = new Map(config.niveles.map((n) => [n.en, n]));
-      sellos.style.setProperty('--fid-cols', String(fidelidadColumnas(config.ciclo)));
-      for (let i = 1; i <= config.ciclo; i++) {
-        const sello = document.createElement('span');
-        const hecho = 2 * i <= medios;
-        const mitad = !hecho && medios === 2 * i - 1; // medio círculo
-        const nivel = porEn.get(i);
-        sello.className = 'fidelidad-sello';
-        if (hecho) sello.classList.add('lleno');
-        if (mitad) sello.classList.add('medio');
-        if (nivel) {
-          sello.classList.add('hito');
-          sello.appendChild(fidelidadIconoHito(nivel.tipo, hecho));
-        }
-        const num = document.createElement('span');
-        num.className = 'fidelidad-sello-num';
-        num.textContent = String(i);
-        sello.appendChild(num);
-        sellos.appendChild(sello);
-      }
+      fidelidadLlenarSellos(sellos, config, medios);
       const hitos = config.niveles
         .map((n) => `Pedido ${n.en}: ${fidelidadTextoNivelAria(n, proximo)}.`)
         .join(' ');
