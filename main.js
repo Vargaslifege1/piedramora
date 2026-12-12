@@ -5800,6 +5800,9 @@ function fidelidadMostrarVista(vista) {
   if (inv) inv.hidden = vista !== 'invitacion';
   if (form) form.hidden = vista !== 'form';
   if (prog) prog.hidden = vista !== 'progreso';
+  // La invitación la ve quien no tiene tarjeta; si hay una guardada (falló la carga), el botón reintenta.
+  const ver = fidelidadEl('fidelidad-btn-ver');
+  if (ver && vista === 'invitacion') ver.textContent = fidelidadLeerCliente() ? 'Ver mi progreso' : 'Activar mi tarjeta';
   fidelidadActualizarBarra();
 }
 
@@ -6610,7 +6613,22 @@ function fidelidadIniciar() {
     fidelidadEl('fidelidad-form')?.addEventListener('submit', fidelidadEnviarFormulario);
     fidelidadEl('fidelidad-btn-cancelar')?.addEventListener('click', () => {
       fidelidadMostrarErrorForm('');
-      fidelidadMostrarVista('invitacion');
+      // Con tarjeta guardada (venía de "Usar otro número") vuelve al progreso; no se borra nada.
+      if (fidelidadLeerCliente()) {
+        fidelidadMostrarVista('cargando');
+        fidelidadMostrarProgreso(false);
+      } else {
+        fidelidadMostrarVista('invitacion');
+      }
+    });
+    // Formulario vacío: el número guardado se reemplaza recién si el nuevo se registra bien.
+    fidelidadEl('fidelidad-btn-otro')?.addEventListener('click', () => {
+      fidelidadCerrarMenu(false);
+      fidelidadEl('fidelidad-form')?.reset();
+      fidelidadMostrarEstado('', false);
+      fidelidadMostrarErrorForm('');
+      fidelidadMostrarVista('form');
+      fidelidadEl('fidelidad-nombre')?.focus({ preventScroll: true });
     });
     fidelidadEl('fidelidad-btn-actualizar')?.addEventListener('click', fidelidadClickActualizar);
     fidelidadEl('fidelidad-btn-borrar')?.addEventListener('click', () => {
