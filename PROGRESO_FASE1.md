@@ -39,6 +39,7 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
 
 ## Pendientes
 
+- Rediseño del cupón dentro de la carta (hoy: línea roja fina con chip APLICAR; se decidió revisarlo más adelante).
 - Aplicar la 040 (con backup antes), correr su verificación y recién ahí publicar el frontend (`node tools/preparar-dist.mjs`): el `main.js` nuevo llama a `cotizar_envio_pedido`, que no existe hasta aplicar la 040. Decidir si los encargos también miden desde Int. Lascano.
 - Dueño: revisar en pantalla horarios/excepciones (B), Cancelados (C), orden de la carta (E), cartel de modalidades en tarjetas y mensaje de WhatsApp (A).
 - Dueño: activar el cartel de cupón desde el admin (Cupones → Cartel del sitio) cuando quiera mostrarlo.
@@ -49,6 +50,16 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
 - Backups fuera del repo: `C:\Users\PC\Documents\backups-piedramora\` (antes-de-carta, carta-v1, carta-fase0); `backup-*/` está en `.gitignore`.
 
 ## Últimos cambios
+
+- 2026-12-12: carta más limpia y fidelidad rediseñada (rama `feature/carta-header-limpio`, solo front, sin SQL; reglas y cálculos de fidelidad intactos):
+  - Header de la carta: logo + marca + sucursal + chip de fidelidad + ×; el estado ("Cerrado · abre 20:30") y la modalidad ("🛵 Solo delivery") pasan a chips en una segunda fila. Se quitan las cajas "Estamos cerrados…" y "Hoy solo delivery".
+  - Checkout: con la sucursal cerrada el botón dice "⏰ Programar para las HH:MM" (hora real elegida) con "Lo confirmamos cuando abramos"; abierta, el texto de siempre.
+  - Fidelidad: se elimina el popover/acordeón de la carta. Nuevo bloque `#fidelidad-tarjeta` en la página, DEBAJO de las sucursales (invitación con título "Tu 10º pedido: Cheeseburger gratis" sacado de la config, sellos 2×5 en celular y una fila en escritorio, registro inline y progreso; reutiliza las vistas y la lógica de siempre). Cliente con tarjeta guardada: abre directo su progreso (consulta diferida tras `load`).
+  - Accesos al bloque: línea tocable en cada tarjeta de sucursal (`fidelidadActualizarLineasSucursal`), píldora de fidelidad en el hero y chip de la carta. El hero muestra UN solo elemento: cupón (ofrecer/listo/aplicado) > fidelidad personalizada (solo con tarjeta guardada; reserva su alto para no saltar) > nada (`heroPromoActualizar`, flag `cartelCupon.resuelto`). Textos según estado real (`fidelidadResumenEstado`: sin tarjeta, cargando, sin sellos, con sellos —usa `proximo_premio` del servidor—, premio vigente).
+  - Chip de la carta (sin emoji: "Cheese gratis", "2/10", "Tenés premio"): solo con carrito vacío y fuera de modo mesa; cierra la carta y hace scroll suave al bloque con destaque. Guarda la sucursal en `sessionStorage` (`pm_fidelidad_volver`, máx. 30 min); el bloque muestra "← Volver a la carta de {sucursal}" y se borra al abrir cualquier carta.
+  - Fix: `.sucursales` (position:relative; z-index:1) tapaba el borde superior del bloque y se comía el clic del botón "Volver"; el bloque ahora tiene `z-index: 2`.
+  - Limpieza: se borran `fidelidadTextoBarra`, `fidelidadTextoNiveles` y el CSS del acordeón/popover.
+  - Cupón dentro de la carta: quedó una línea roja fina con chip APLICAR (listo/aplicado en versión mínima), pero **su rediseño queda pendiente**.
 
 - 2026-12-07: envío medido siempre desde Int. Lascano (migración 040 sin aplicar + `main.js`). El checkout llama a `cotizar_envio_pedido` y muestra "a N cuadras de Int. Lascano" (sale de `medido_desde`). Ojo: el centro y Maestro Quiroga quedan a ~31-35 cuadras de Lascano, así que pasan de $3.000 a $6.000 con los tramos actuales (confirmado por el dueño). Probado en Edge headless con Supabase simulado (las dos sucursales: Ojo de Agua $3.000; sin `medido_desde` dice "de la sucursal"). Sin probar: el SQL de la 040 y el sitio publicado.
 

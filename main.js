@@ -5728,29 +5728,7 @@ function fidelidadFraseFaltan(faltanMedios, premio) {
   return `¡Estás a solo ${fidelidadTextoPuntos(faltanMedios)} pedidos de tu ${premio}!`;
 }
 
-function fidelidadTextoNiveles(config) {
-  const gratis = config.niveles.find((n) => n.tipo === 'producto_gratis');
-  const nombre = fidelidadNombreProductoPremio(gratis);
-  if (!gratis || !nombre) {
-    const partes = config.niveles.map((nivel) => (
-      nivel.tipo === 'producto_gratis'
-        ? `al pedido ${nivel.en} un producto gratis`
-        : `al pedido ${nivel.en} un ${nivel.valor}% de descuento`
-    ));
-    return `Sumá pedidos de ${formatearPrecioAR(config.pedidoMinimo)} o más: ${partes.join(', ')}. Se reinicia cada ${config.ciclo} pedidos.`;
-  }
-  // Mismo programa de siempre, dicho de entrada y claro: premio principal, mínimo y vencimiento.
-  let texto = `¡${nombre} gratis en tu ${gratis.en}º pedido!`;
-  config.niveles.filter((n) => n.tipo !== 'producto_gratis').forEach((n) => {
-    texto += ` En el ${n.en}º, ${n.valor}% de descuento.`;
-  });
-  texto += ` Cuentan los pedidos desde ${formatearPrecioAR(config.pedidoMinimo)}.`;
-  const dias = Array.from(new Set(config.niveles.map((n) => n.dias).filter((d) => d > 0)));
-  texto += dias.length === 1 ? ` Los premios vencen a los ${dias[0]} días.` : ' Los premios tienen vencimiento.';
-  return `${texto} Se reinicia cada ${config.ciclo} pedidos.`;
-}
-
-// Primera pantalla del popover para un cliente nuevo: qué se gana y cómo (todo sale de la config).
+// Invitación del bloque de la página para un cliente nuevo: qué se gana y cómo (todo sale de la config).
 function fidelidadDibujarInvitacion(config) {
   const titulo = fidelidadEl('fidelidad-inv-titulo');
   const sellos = fidelidadEl('fidelidad-inv-sellos');
@@ -5953,39 +5931,6 @@ function fidelidadActualizarLineasSucursal() {
   });
 }
 
-function fidelidadTextoBarra() {
-  const cliente = fidelidadLeerCliente();
-  if (!cliente) {
-    const niveles = (fidelidadConfig && fidelidadConfig.niveles ? fidelidadConfig.niveles.slice() : [])
-      .sort((a, b) => a.en - b.en);
-    const n = niveles[0];
-    if (!n) return '⭐ Sumá pedidos y ganá premios · Ver mi progreso';
-    const premio = n.tipo === 'producto_gratis' ? 'un producto gratis' : `${Number(n.valor) || 0}%`;
-    return `⭐ Pedí ${n.en} veces y ganá ${premio} · Ver mi progreso`;
-  }
-  const cache = fidelidadCache.telefono === cliente.telefono ? fidelidadCache : null;
-  if (!cache || !cache.progreso) return '⭐ Mi tarjeta de fidelidad';
-  const ahora = Date.now();
-  const vigentes = (cache.premios || [])
-    .filter((p) => p && new Date(p.vencimiento).getTime() > ahora)
-    .sort((a, b) => new Date(a.vencimiento).getTime() - new Date(b.vencimiento).getTime());
-  if (vigentes.length) {
-    const venc = fidelidadFormatearVenceCorto(vigentes[0].vencimiento);
-    return `🎁 Tenés ${fidelidadDescribirPremio(vigentes[0])}${venc ? ` · vence ${venc}` : ''}`;
-  }
-  const progreso = cache.progreso;
-  if (progreso.activo === false) return '⭐ Mi tarjeta de fidelidad';
-  const medios = fidelidadMedios(progreso);
-  const faltanMedios = fidelidadFaltanMedios(progreso);
-  const premio = fidelidadDescribirProximo(progreso.proximo_premio);
-  const ciclo = fidelidadConfig ? fidelidadConfig.ciclo : null;
-  if (Number.isFinite(faltanMedios) && faltanMedios >= 1 && premio) {
-    if (faltanMedios <= 2) return `⭐ ${fidelidadFraseFaltan(faltanMedios, premio)}`;
-    return `⭐ ${fidelidadTextoPuntos(medios)}${ciclo ? `/${ciclo}` : ''} · Te faltan ${fidelidadTextoPuntos(faltanMedios)} para tu ${premio}`;
-  }
-  return `⭐ Llevás ${fidelidadTextoPuntos(medios)} ${medios === 2 ? 'pedido' : 'pedidos'}`;
-}
-
 function fidelidadActualizarBarra() {
   try {
     fidelidadActualizarLineasSucursal();
@@ -5994,8 +5939,9 @@ function fidelidadActualizarBarra() {
     const texto = fidelidadEl('fidelidad-chip-texto');
     if (!texto) return;
     texto.textContent = fidelidadTextoChip();
-    // El texto largo queda como nombre accesible del chip.
-    fidelidadEl('fidelidad-chip')?.setAttribute('aria-label', fidelidadTextoBarra().replace(' · Ver mi progreso', ''));
+    // El texto del estado queda como nombre accesible del chip.
+    const r = fidelidadResumenEstado();
+    fidelidadEl('fidelidad-chip')?.setAttribute('aria-label', `${r.hero ? r.hero.replace(' · Ver mi tarjeta', '') : r.chip}. Ver mi tarjeta`);
     // Con cliente guardado y sin datos frescos, se consultan en segundo plano (con caché de 5 min).
     const cliente = fidelidadLeerCliente();
     if (!cliente || !fidelidadConfig || fidelidadBarraConsultando || fidelidadVista === 'cargando') return;
