@@ -5202,6 +5202,19 @@ body.confirmacion-abierta {
 }
 .fidelidad-inv-lineas li.resaltada { color: var(--color-dorado); border-left-color: var(--color-dorado); }
 .fidelidad-inv-lineas li.elegida { color: var(--color-dorado); border-left-color: var(--color-dorado); background: rgba(217, 164, 65, 0.16); }
+/* Encendido de presentación: dorado suave, distinto del rojo de los sellos ganados */
+.fidelidad-sello.encendido,
+.fidelidad-sello.hito.encendido {
+  background: rgba(217, 164, 65, 0.28);
+  border-color: var(--color-dorado);
+  color: #ffe2a8;
+}
+.fidelidad-sello.encendido .fidelidad-sello-icono path { fill: currentColor; }
+.fidelidad-bloque .fidelidad-sello { transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .fidelidad-bloque .fidelidad-sello,
+  .fidelidad-inv-lineas li[data-nivel] { transition: none; }
+}
 /* Sellos con premio tocables */
 button.fidelidad-sello { padding: 0; background: transparent; font-family: inherit; line-height: 1; cursor: pointer; }
 button.fidelidad-sello:hover { box-shadow: 0 0 0 3px rgba(217, 164, 65, 0.25); }

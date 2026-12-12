@@ -5792,6 +5792,44 @@ function fidelidadDibujarInvitacion(config) {
     if (item.en) li.dataset.nivel = String(item.en);
     lineas.appendChild(li);
   });
+  fidelidadPrepararAnimacion(sellos, lineas);
+}
+
+/* Animación de presentación: los sellos se encienden de a uno (dorado suave, no son sellos ganados),
+   una sola vez por carga de página, cuando la tarjeta entra en pantalla. */
+const FIDELIDAD_PASO_MS = 150;
+let fidelidadAnimacionHecha = false;
+let fidelidadAnimacionObserver = null;
+let fidelidadAnimacionTimers = [];
+
+function fidelidadEncenderSello(sello, lineas, en) {
+  sello.classList.add('encendido');
+  lineas.querySelector(`li[data-nivel="${en}"]`)?.classList.add('resaltada');
+}
+
+function fidelidadPrepararAnimacion(sellos, lineas) {
+  if (fidelidadAnimacionObserver) fidelidadAnimacionObserver.disconnect();
+  fidelidadAnimacionTimers.forEach(clearTimeout);
+  fidelidadAnimacionTimers = [];
+  const lista = Array.from(sellos.querySelectorAll('.fidelidad-sello'));
+  if (!lista.length) return;
+
+  const reducido = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // Ya se mostró (o no se anima): directo el estado final.
+  if (fidelidadAnimacionHecha || reducido || typeof window.IntersectionObserver !== 'function') {
+    lista.forEach((sello, i) => fidelidadEncenderSello(sello, lineas, i + 1));
+    return;
+  }
+  fidelidadAnimacionObserver = new IntersectionObserver((entradas) => {
+    if (!entradas.some((e) => e.isIntersecting && e.intersectionRatio >= 0.5)) return;
+    fidelidadAnimacionObserver.disconnect();
+    fidelidadAnimacionHecha = true;
+    lista.forEach((sello, i) => {
+      fidelidadAnimacionTimers.push(setTimeout(
+        () => fidelidadEncenderSello(sello, lineas, i + 1), i * FIDELIDAD_PASO_MS));
+    });
+  }, { threshold: 0.5 });
+  fidelidadAnimacionObserver.observe(sellos);
 }
 
 // "30% de descuento" / "Cheeseburger gratis", según la config.
