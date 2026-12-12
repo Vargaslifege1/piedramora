@@ -993,6 +993,8 @@ function crearTarjetaSucursal(sucursal) {
           <span data-distancia-texto></span>
         </p>
 
+        <button type="button" class="sucursal-fidelidad" data-fidelidad-ir="sucursal" hidden></button>
+
         <div class="botones-pedido">
           <button type="button" class="btn-pedido btn-ver-carta" data-accion="ver-carta" data-sucursal-id="${id}">Ver carta</button>
           ${crearBotonesPedido(sucursal.botones, sucursal)}
@@ -1089,6 +1091,7 @@ async function cargarSucursales() {
     datos.sucursales.forEach((s) => { SUCURSALES[s.id] = s; });
 
     inicializarAnimacionesReveal();
+    try { fidelidadActualizarLineasSucursal(); } catch (e) {}
     actualizarEstados();
     refrescarEstados(true);
     setInterval(() => refrescarEstados(true), 60 * 1000);
@@ -5829,25 +5832,77 @@ function fidelidadNivelGratis() {
     ? fidelidadConfig.niveles.find((n) => n.tipo === 'producto_gratis') || null : null;
 }
 
-// Texto corto del chip del header, sin emoji: "Cheese gratis", "2/10", "Tenés premio".
-// No muestra "0/10": sin sellos ofrece el producto gratis. El detalle está en el popover.
-function fidelidadTextoChip() {
-  const ofertaPremio = () => {
-    const corto = fidelidadNombreCortoPremio(fidelidadNivelGratis());
-    return corto ? `${corto} gratis` : 'Ganá premios';
-  };
+// Estado real de la fidelidad del visitante y los textos de cada lugar (chip de la carta,
+// línea de las tarjetas de sucursal y píldora del hero). Todo sale de la config y de lo que
+// informa el servidor (proximo_premio, premios vigentes); acá no se calcula ninguna regla.
+// estado: inactivo | sin-tarjeta | cargando | sin-sellos | con-sellos | premio
+function fidelidadResumenEstado() {
+  const vacio = { estado: 'inactivo', chip: '', linea: '', hero: '' };
+  if (!fidelidadConfig) return vacio;
+  const gratis = fidelidadNivelGratis();
+  const nombre = fidelidadNombreProductoPremio(gratis);
+  const corto = fidelidadNombreCortoPremio(gratis);
+  const chipOferta = corto ? `${corto} gratis` : 'Ganá premios';
+  const heroOferta = gratis && nombre ? `Tu ${gratis.en}º pedido es ${nombre} gratis` : 'Sumá sellos y ganá premios';
+  const ver = ' · Ver mi tarjeta';
   const cliente = fidelidadLeerCliente();
-  if (!cliente) return ofertaPremio();
+
+  if (!cliente) {
+    return {
+      estado: 'sin-tarjeta',
+      chip: chipOferta,
+      linea: gratis && nombre ? `⭐ A tu ${gratis.en}º pedido, ${nombre} gratis` : '⭐ Sumá pedidos y ganá premios',
+      hero: ''
+    };
+  }
   const cache = fidelidadCache.telefono === cliente.telefono ? fidelidadCache : null;
-  if (!cache || !cache.progreso) return 'Mi tarjeta';
+  if (!cache || !cache.progreso) return { estado: 'cargando', chip: 'Mi tarjeta', linea: `⭐${ver.replace(' ·', '')}`, hero: '' };
+
   const ahora = Date.now();
-  if ((cache.premios || []).some((p) => p && new Date(p.vencimiento).getTime() > ahora)) return 'Tenés premio';
+  const vigentes = (cache.premios || [])
+    .filter((p) => p && new Date(p.vencimiento).getTime() > ahora)
+    .sort((a, b) => new Date(a.vencimiento).getTime() - new Date(b.vencimiento).getTime());
+  if (vigentes.length) {
+    let hero;
+    if (vigentes.length === 1) {
+      const venc = fidelidadFormatearVenceCorto(vigentes[0].vencimiento);
+      hero = `Tenés un premio: ${fidelidadDescribirPremio(vigentes[0])}${venc ? ` (vence ${venc})` : ''}${ver}`;
+    } else {
+      hero = `Tenés ${vigentes.length} premios${ver}`;
+    }
+    return { estado: 'premio', chip: 'Tenés premio', linea: `⭐ Tenés un premio${ver}`, hero };
+  }
+
   const progreso = cache.progreso;
-  if (progreso.activo === false) return 'Mi tarjeta';
+  if (progreso.activo === false) return { estado: 'inactivo', chip: 'Mi tarjeta', linea: '', hero: '' };
   const medios = fidelidadMedios(progreso);
-  if (!(medios > 0)) return ofertaPremio();
-  const ciclo = fidelidadConfig ? fidelidadConfig.ciclo : null;
-  return `${fidelidadTextoPuntos(medios)}${ciclo ? `/${ciclo}` : ''}`;
+  if (!(medios > 0)) {
+    return { estado: 'sin-sellos', chip: chipOferta, linea: `⭐${ver.replace(' ·', '')}`, hero: `${heroOferta}${ver}` };
+  }
+  const ciclo = fidelidadConfig.ciclo;
+  const llevas = `${fidelidadTextoPuntos(medios)}${ciclo ? `/${ciclo}` : ''}`;
+  const faltan = fidelidadFaltanMedios(progreso);
+  const premio = fidelidadDescribirProximo(progreso.proximo_premio); // el próximo premio lo dice el servidor
+  let hero = `Llevás ${llevas}${ver}`;
+  if (Number.isFinite(faltan) && faltan >= 1 && premio) {
+    const cuanto = faltan === 1 ? 'te falta medio punto' : `te faltan ${fidelidadTextoPuntos(faltan)}`;
+    hero = `Llevás ${llevas} · ${cuanto} para tu ${premio}${ver}`;
+  }
+  return { estado: 'con-sellos', chip: llevas, linea: `⭐ ${llevas}${ver}`, hero };
+}
+
+// Texto corto del chip de la carta, sin emoji: "Cheese gratis", "2/10", "Tenés premio".
+function fidelidadTextoChip() {
+  return fidelidadResumenEstado().chip || 'Mi tarjeta';
+}
+
+// Línea chica de cada tarjeta de sucursal (las tarjetas se generan por JS, así que se rellena acá).
+function fidelidadActualizarLineasSucursal() {
+  const texto = fidelidadResumenEstado().linea;
+  document.querySelectorAll('[data-fidelidad-ir="sucursal"]').forEach((boton) => {
+    boton.textContent = texto;
+    boton.hidden = !texto;
+  });
 }
 
 function fidelidadTextoBarra() {
@@ -5885,6 +5940,7 @@ function fidelidadTextoBarra() {
 
 function fidelidadActualizarBarra() {
   try {
+    fidelidadActualizarLineasSucursal();
     const texto = fidelidadEl('fidelidad-chip-texto');
     if (!texto) return;
     texto.textContent = fidelidadTextoChip();
@@ -6520,6 +6576,11 @@ function fidelidadTrasPedido() {
 
 function fidelidadIniciar() {
   try {
+    // Accesos al bloque (línea de las tarjetas, hero): delegados, sobreviven a re-renders.
+    document.addEventListener('click', (e) => {
+      const ir = e.target && e.target.closest ? e.target.closest('[data-fidelidad-ir]') : null;
+      if (ir) { e.preventDefault(); fidelidadIrAlBloque(); }
+    });
     fidelidadEl('fidelidad-btn-ver')?.addEventListener('click', fidelidadClickVer);
     fidelidadEl('fidelidad-form')?.addEventListener('submit', fidelidadEnviarFormulario);
     fidelidadEl('fidelidad-btn-cancelar')?.addEventListener('click', () => {

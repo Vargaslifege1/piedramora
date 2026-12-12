@@ -541,6 +541,26 @@ body {
   flex-grow: 1;
 }
 
+.sucursal-fidelidad {
+  display: block;
+  margin: 10px 0 0;
+  padding: 4px 0;
+  background: none;
+  border: 0;
+  color: var(--color-dorado);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: rgba(217, 164, 65, 0.4);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.sucursal-fidelidad[hidden] { display: none; }
+.sucursal-fidelidad:hover { text-decoration-color: var(--color-dorado); }
+.sucursal-fidelidad:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: 2px; border-radius: 4px; }
+
 .botones-pedido {
   display: flex;
   flex-direction: column;
