@@ -134,12 +134,6 @@
 
   <div id="toast-ubicacion" class="toast-ubicacion" role="status" aria-live="polite" hidden></div>
 
-  <!-- Cartel de cupón (037; lo maneja main.js, solo si el servidor dice que está activo) -->
-  <aside id="cartel-cupon" class="cartel-cupon" data-cartel-cupon="portada" role="region" aria-label="Cupón de descuento" hidden>
-    <button type="button" class="cartel-cupon-accion" data-cc-accion aria-live="polite"></button>
-    <button type="button" class="cartel-cupon-cerrar" data-cc-cerrar aria-label="Cerrar cartel del cupón">&times;</button>
-  </aside>
-
   <!-- Cartel "Calificá tu pedido" (lo maneja main.js; solo si hay un pedido entregado sin calificar) -->
   <aside id="calificar-cartel" class="calificar-cartel" role="region" aria-label="Calificá tu pedido" hidden>
     <p class="calificar-cartel-texto">¿Cómo estuvo tu pedido?</p>
@@ -168,6 +162,10 @@
       <span class="pm-logo pm-logo-hero"><img src="assets/logo.webp" alt="Piedra Mora" class="logo-grande" data-marca-alt=""></span>
       <h1 class="hero-title" data-marca data-marca-mayusculas>PIEDRA MORA</h1>
       <p class="hero-subtitle">Elegí tu sucursal y hacé tu pedido en segundos.</p>
+      <!-- Cupón (037; lo maneja main.js, solo si el servidor dice que está activo): píldora del hero, sin ×, en el flujo -->
+      <div id="cartel-cupon" class="cupon-pildora" data-cartel-cupon="portada" role="region" aria-label="Cupón de descuento" hidden>
+        <button type="button" class="cupon-pildora-boton" data-cc-accion aria-live="polite"></button>
+      </div>
       <a href="#sucursales" class="btn-hero-cta">
         <span aria-hidden="true">↓</span> Elegir sucursal
       </a>

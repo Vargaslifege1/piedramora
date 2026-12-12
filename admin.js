@@ -4784,7 +4784,7 @@
     let t = cupon.tipo === 'porcentaje' ? `${valor}% OFF` : `${cartelCuponMonto(valor)} OFF`;
     if (cupon.primera_compra) t += ' en tu primer pedido';
     if (Number(cupon.compra_minima) > 0) t += ` (mínimo ${cartelCuponMonto(cupon.compra_minima)})`;
-    return `${t} con el código ${cupon.codigo} · Tocá para aplicar`;
+    return `🔥 ${t} con ${cupon.codigo} · Tocá y se aplica`;
   }
 
   function cartelCuponElegido() {

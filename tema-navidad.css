@@ -39,7 +39,7 @@
 .tema-navidad .pm-logo-footer > img { margin: 0; }
 
 /* ----- Guirnalda de luces en el borde inferior del navbar -----
-   Cuelga del navbar, así baja sola cuando aparece el cartel de cupón. */
+   Cuelga del navbar. */
 .tema-navidad .navbar::before,
 .tema-navidad .navbar::after {
   content: "";
@@ -115,7 +115,7 @@
    ellos y nunca recibe clics. Solo transform/opacity (compositor). */
 .pm-nieve {
   position: fixed;
-  top: calc(var(--cartel-cupon-alto, 0px) + var(--navbar-alto, 68px));
+  top: var(--navbar-alto, 68px);
   left: 0;
   right: 0;
   bottom: 0;

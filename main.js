@@ -1832,8 +1832,7 @@ function posicionScrollSucursales() {
   // Alto real del navbar ya compacto (al llegar abajo pierde 10px de padding).
   const nav = document.querySelector('.navbar');
   const altoNav = nav ? nav.offsetHeight - (nav.classList.contains('scrolled') ? 0 : 10) : 0;
-  const cupon = document.getElementById('cartel-cupon');
-  const altoBarras = altoNav + (cupon && !cupon.hidden ? cupon.offsetHeight : 0);
+  const altoBarras = altoNav; // la píldora del cupón ya no es fija: va en el hero
   const navidad = document.getElementById('encargos-entrada');
   if (navidad && !navidad.hidden) {
     return Math.max(0, Math.round(navidad.getBoundingClientRect().top + window.scrollY - altoBarras - 8));
@@ -7187,6 +7186,14 @@ function cartelCuponTextoDefecto(cfg) {
   return `${t} con el código ${cfg.codigo} · Tocá para aplicar`;
 }
 
+// Texto por defecto de la píldora del landing (admin.js: cartelCuponTextoPortada)
+function cartelCuponTextoPortada(cfg) {
+  let t = cartelCuponResumen(cfg);
+  if (cfg.primera_compra) t += ' en tu primer pedido';
+  if (Number(cfg.compra_minima) > 0) t += ` (mínimo ${cartelCuponFormatoMonto(cfg.compra_minima)})`;
+  return `🔥 ${t} con ${cfg.codigo} · Tocá y se aplica`;
+}
+
 // Estado visible: null (oculto) | 'ofrecer' | 'listo' | 'aplicado'
 function cartelCuponEstado() {
   if (cartelCupon.esMesa || !cartelCupon.cfg) return null;
@@ -7198,13 +7205,6 @@ function cartelCuponEstado() {
   return pend ? 'listo' : 'ofrecer';
 }
 
-function cartelCuponActualizarAlto() {
-  const barra = document.getElementById('cartel-cupon');
-  const visible = !!barra && !barra.hidden;
-  document.body.classList.toggle('con-cartel-cupon', visible);
-  document.documentElement.style.setProperty('--cartel-cupon-alto', visible ? `${barra.offsetHeight}px` : '0px');
-}
-
 function cartelCuponRender() {
   try {
     const estado = cartelCuponEstado();
@@ -7213,20 +7213,25 @@ function cartelCuponRender() {
     if (estado === 'ofrecer') texto = cfg.texto || cartelCuponTextoDefecto(cfg);
     else if (estado === 'listo') texto = `✓ Código ${cfg.codigo} listo · se aplica al pagar`;
     else if (estado === 'aplicado') texto = `✓ ${cartelCuponResumen(cfg)} aplicado`;
+    // Portada: texto propio. Cuando el servidor ya validó ('aplicado') se oculta.
+    let textoPortada = '';
+    if (estado === 'ofrecer') textoPortada = cfg.texto || cartelCuponTextoPortada(cfg);
+    else if (estado === 'listo') textoPortada = `✓ ${cfg.codigo} listo · se descuenta al confirmar tu pedido`;
 
     document.querySelectorAll('[data-cartel-cupon]').forEach((caja) => {
       const enCarta = caja.dataset.cartelCupon === 'carta';
       // En la carta no se muestra en modo mesa (solo lectura, sin pedidos).
-      const mostrar = !!estado && !(enCarta && esCartaSoloLectura());
+      const mostrar = enCarta
+        ? !!estado && !esCartaSoloLectura()
+        : estado === 'ofrecer' || estado === 'listo';
       caja.hidden = !mostrar;
       caja.classList.toggle('cartel-cupon-ok', estado === 'listo' || estado === 'aplicado');
       const accion = caja.querySelector('[data-cc-accion]');
       if (accion) {
-        accion.textContent = texto;
+        accion.textContent = enCarta ? texto : textoPortada;
         accion.disabled = estado !== 'ofrecer';
       }
     });
-    cartelCuponActualizarAlto();
     if (estado) pmTrackUnaVez(`cartel_cupon_visto|${cfg.codigo}`, 'cartel_cupon_visto', { coupon: pmCodigoCupon(cfg.codigo) });
   } catch (e) {
     console.warn('Cartel de cupón: no se pudo mostrar.', e);
@@ -7364,7 +7369,6 @@ async function cartelCuponIniciar() {
     tel?.addEventListener('input', cartelCuponProgramarValidar);
     tel?.addEventListener('blur', cartelCuponProgramarValidar);
     document.getElementById('btn-quitar-cupon')?.addEventListener('click', cartelCuponQuitadoPorCliente);
-    window.addEventListener('resize', cartelCuponActualizarAlto);
 
     // Solo se muestra si el servidor dice que está activo y vigente.
     const data = await fidelidadRpc('cartel_cupon_publico', {});
