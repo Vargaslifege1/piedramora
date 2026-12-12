@@ -51,6 +51,14 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
 
 ## Últimos cambios
 
+- 2026-12-12: tarjeta de fidelidad dinámica (rama `feature/tarjeta-fidelidad-dinamica`, mergeada a `main`; solo front, sin SQL; reglas y cálculos intactos):
+  - Franja de las sucursales sin sellos: "CHEESEBURGER GRATIS" (nombre desde la config).
+  - Vista de entrada para todos (con o sin número guardado): sellos que se encienden de a uno y un solo cartel, en loop (~11 s, tiempos en `FIDELIDAD_MS`), pausado fuera de pantalla. Estática solo con `prefers-reduced-motion`. Botón "Activar mi tarjeta" o "Ver mi progreso".
+  - Progreso: foto del premio, una frase (premio vigente o lo que falta según el servidor), sellos con los pedidos reales en rojo, condiciones, "Cambiar de número" (solo navegador), refrescar y "← Volver a la tarjeta". Se quitan "Usar otro número" y "Borrar mis datos" (la RPC `borrar_mis_datos` sigue en el servidor).
+  - El formulario dice que el borrado se pide por WhatsApp o Instagram (Ley 25.326): **esos pedidos hay que atenderlos a mano**.
+  - Teléfonos de ejemplo al azar y no asignables (383 0XX XXXX). Probada en el navegador: OK.
+- 2026-12-12: fix en `main` (`31f37da`): los elementos `.reveal` aparecen una sola vez (las tarjetas de sucursal parpadeaban solas en el borde superior).
+
 - 2026-12-12: fidelidad visual (rama `feature/fidelidad-visual`, solo front, sin SQL; reglas, cálculos y datos intactos):
   - Se quita la píldora de fidelidad del hero (`heroPromoActualizar`, `cartelCupon.resuelto`): el hero muestra solo el cupón. Reemplaza lo anotado abajo sobre el hero.
   - El bloque debajo de las sucursales es una sección con título ("Tu premio te espera") y tarjeta de premio: foto del producto según `producto_id` de la config (tomada de la carta; sin foto, sin imagen), sellos y reglas en dos líneas. Espera la config y la carta antes de dibujarse.

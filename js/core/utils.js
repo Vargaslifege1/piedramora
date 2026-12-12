@@ -216,7 +216,7 @@
     return /^[0-9]{10}$/.test(v) ? v : null;
   }
 
-  // 3834818271 -> "383 481-8271" (11 -> "11 4567-8901"). Si no se puede normalizar, devuelve el valor original.
+  // 3830123456 -> "383 012-3456" (11 -> "11 0123-4567"). Si no se puede normalizar, devuelve el valor original.
   function formatearTelefonoAR(valor) {
     const n = normalizarTelefonoAR(valor);
     if (!n) return String(valor == null ? '' : valor);
