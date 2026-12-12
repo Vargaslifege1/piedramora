@@ -313,7 +313,6 @@
           <div class="carta-header-text">
             <div id="carta-titulo-marca" class="carta-titulo-marca" data-marca data-marca-mayusculas>PIEDRA MORA</div>
             <div id="carta-titulo-sucursal" class="carta-titulo-sucursal-nombre"></div>
-            <div id="carta-estado" class="carta-estado" aria-live="polite" hidden></div>
           </div>
         </div>
         <button id="carta-cerrar" class="carta-cerrar" type="button" aria-label="Cerrar carta" data-carta-cerrar>
@@ -322,6 +321,11 @@
             <line x1="6" y1="6" x2="18" y2="18"></line>
           </svg>
         </button>
+        <!-- Estado de la sucursal en chips (los llena actualizarVistaEstadoCarta) -->
+        <div class="carta-chips" id="carta-chips">
+          <span id="carta-estado" class="carta-estado" aria-live="polite" hidden></span>
+          <span id="carta-chip-modalidad" class="carta-chip-modalidad" hidden></span>
+        </div>
       </header>
 
       <div class="carta-body">
@@ -329,8 +333,6 @@
           <button type="button" class="cartel-cupon-accion" data-cc-accion aria-live="polite"></button>
           <button type="button" class="cartel-cupon-cerrar" data-cc-cerrar aria-label="Cerrar cartel del cupón">&times;</button>
         </aside>
-        <p id="carta-aviso-cerrado" class="aviso-cerrado" role="status" hidden>Estamos cerrados. Podés dejar tu pedido programado y lo verán cuando abran.</p>
-        <p id="carta-aviso-modalidad" class="aviso-cerrado aviso-modalidad" role="status" hidden></p>
         <!-- Tarjeta de fidelidad (se muestra en categorías y productos; la maneja main.js) -->
         <section id="fidelidad-tarjeta" class="fidelidad-tarjeta" aria-label="Tarjeta de fidelidad" hidden>
           <button type="button" id="fidelidad-barra" class="fidelidad-barra" aria-expanded="false" aria-controls="fidelidad-panel">

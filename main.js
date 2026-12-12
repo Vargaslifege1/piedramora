@@ -1201,6 +1201,19 @@ function obtenerEstadoSucursal(id) {
   return { abierto: true, motivo: 'horario', proxima: null, origen: 'local' };
 }
 
+// Versión corta para el chip del header de la carta: "Cerrado · abre 20:30".
+function textoEstadoChip(e) {
+  if (e.abierto) return 'Abierto ahora';
+  const prox = e.proxima;
+  if (e.motivo === 'cierre_especial' && prox) return `Cerrado hasta el ${diaMesAR(prox)}`;
+  if (e.motivo === 'forzado_cerrado' || !prox) return 'Cerrado por el momento';
+  const hoy = claveDiaAR(new Date());
+  const manana = claveDiaAR(new Date(Date.now() + 24 * 60 * 60 * 1000));
+  const dia = claveDiaAR(prox);
+  const cuando = dia === hoy ? '' : (dia === manana ? 'mañana ' : `el ${diaMesAR(prox)} `);
+  return `Cerrado · abre ${cuando}${horaAR(prox)}`;
+}
+
 function textoEstadoSucursal(e) {
   if (e.abierto) return 'Abierto ahora';
   const prox = e.proxima;
@@ -1348,23 +1361,25 @@ function actualizarVistaEstadoCarta() {
 
   const estadoEl = document.getElementById('carta-estado');
   if (estadoEl) {
-    estadoEl.textContent = textoEstadoSucursal(e);
+    estadoEl.textContent = textoEstadoChip(e);
     estadoEl.hidden = false;
     estadoEl.classList.toggle('abierto', e.abierto);
     estadoEl.classList.toggle('cerrado', !e.abierto);
   }
 
-  const mostrarCartel = !e.abierto && !esCartaSoloLectura();
-  ['carta-aviso-cerrado', 'checkout-aviso-cerrado'].forEach((idEl) => {
-    const el = document.getElementById(idEl);
-    if (el) el.hidden = !mostrarCartel;
-  });
+  // El aviso de "cerrado" vive solo en el checkout (el chip del header ya lo dice).
+  const avisoCheckout = document.getElementById('checkout-aviso-cerrado');
+  if (avisoCheckout) avisoCheckout.hidden = e.abierto || esCartaSoloLectura();
 
-  const avisoMod = document.getElementById('carta-aviso-modalidad');
-  if (avisoMod) {
-    const solo = textoSoloModalidad(modalidadesDeEstado(e));
-    avisoMod.textContent = solo ? `${prefijoDiaEstado(e)} ${solo}` : '';
-    avisoMod.hidden = !solo || esCartaSoloLectura();
+  const chipMod = document.getElementById('carta-chip-modalidad');
+  if (chipMod) {
+    const m = modalidadesDeEstado(e);
+    const solo = textoSoloModalidad(m);
+    const prefijo = prefijoDiaEstado(e);
+    chipMod.textContent = solo
+      ? `${m.delivery ? '🛵' : '🏪'} ${prefijo === 'Hoy' ? 'Solo' : `${prefijo} solo`} ${m.delivery ? 'delivery' : 'retiro'}`
+      : '';
+    chipMod.hidden = !solo || esCartaSoloLectura();
   }
 
   try { cartelCuponRender(); } catch (e) {}

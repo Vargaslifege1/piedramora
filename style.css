@@ -990,7 +990,8 @@ box-shadow:0 8px 30px rgba(0,0,0,.35);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 6px 12px;
   padding: 10px 16px;
   background: linear-gradient(180deg, rgba(10,10,10,0.98) 0%, rgba(10,10,10,0.94) 100%);
   border-bottom: 1px solid rgba(227, 30, 36, 0.25);
@@ -999,6 +1000,7 @@ box-shadow:0 8px 30px rgba(0,0,0,.35);
 }
 
 .carta-header-brand {
+  flex: 1 1 0;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -5331,11 +5333,36 @@ body.confirmacion-abierta {
   line-height: 1.25;
 }
 
-.carta-estado {
-  margin-top: 2px;
-  font-size: 0.74rem;
+/* Segunda fila del header: estado y modalidad como chips chicos */
+.carta-chips {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.carta-chips:not(:has(:not([hidden]))) { display: none; }
+
+.carta-estado,
+.carta-chip-modalidad {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 0.72rem;
   font-weight: 600;
+  line-height: 1.3;
   color: var(--color-texto-suave);
+}
+.carta-estado[hidden],
+.carta-chip-modalidad[hidden] { display: none; }
+.carta-chip-modalidad {
+  border-color: rgba(217, 164, 65, 0.45);
+  background: rgba(217, 164, 65, 0.12);
+  color: var(--color-dorado);
 }
 
 .carta-estado:not([hidden])::before {
@@ -5364,10 +5391,6 @@ body.confirmacion-abierta {
   line-height: 1.4;
 }
 
-.carta-body > .aviso-cerrado {
-  flex: 0 0 auto;
-  margin: 8px 12px 0;
-}
 
 .programar-campos {
   display: flex;
