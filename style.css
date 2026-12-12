@@ -5149,6 +5149,7 @@ body.confirmacion-abierta {
     "foto titulo"
     "sellos sellos"
     "reglas reglas"
+    "letra letra"
     "boton boton";
   align-items: center;
   column-gap: 12px;
@@ -5167,7 +5168,9 @@ body.confirmacion-abierta {
 .fidelidad-inv-foto[hidden] + .fidelidad-inv-titulo { grid-column: 1 / -1; }
 .fidelidad-escaparate .fidelidad-inv-titulo { grid-area: titulo; }
 .fidelidad-escaparate .fidelidad-sellos { grid-area: sellos; margin: 0; }
+.fidelidad-escaparate .fidelidad-inv-cartel,
 .fidelidad-escaparate .fidelidad-inv-lineas { grid-area: reglas; margin: 0; }
+.fidelidad-escaparate .fidelidad-inv-letra { grid-area: letra; }
 .fidelidad-escaparate .fidelidad-btn { grid-area: boton; }
 @media (min-width: 700px) {
   .fidelidad-bloque-int { padding: 24px; }
@@ -5177,13 +5180,14 @@ body.confirmacion-abierta {
       "foto titulo"
       "foto sellos"
       "foto reglas"
+      "foto letra"
       "foto boton";
     column-gap: 24px;
   }
   /* Sin foto, todo a lo ancho */
   .fidelidad-escaparate:has(.fidelidad-inv-foto[hidden]) {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "titulo" "sellos" "reglas" "boton";
+    grid-template-areas: "titulo" "sellos" "reglas" "letra" "boton";
   }
 }
 /* Las otras vistas no necesitan todo el ancho de la tarjeta */
@@ -5193,15 +5197,34 @@ body.confirmacion-abierta {
 .fidelidad-inv-lineas { list-style: none; margin: 2px 0 12px; padding: 0; display: grid; gap: 3px; }
 .fidelidad-inv-lineas li { font-size: 0.85rem; line-height: 1.35; color: var(--color-texto-suave); }
 .fidelidad-inv-lineas li:first-child { color: var(--color-texto); font-weight: 600; }
-/* Líneas de premio: se resaltan al llegar la animación a su sello o al tocarlo (sin mover el texto) */
-.fidelidad-inv-lineas li[data-nivel] {
-  padding: 2px 8px;
-  border-left: 2px solid transparent;
-  border-radius: 4px;
-  transition: color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease;
+/* Cartel único de la presentación: alto fijo (igual al de las tres líneas) para que nada salte */
+.fidelidad-inv-cartel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 68px;
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-texto);
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
 }
-.fidelidad-inv-lineas li.resaltada { color: var(--color-dorado); border-left-color: var(--color-dorado); }
-.fidelidad-inv-lineas li.elegida { color: var(--color-dorado); border-left-color: var(--color-dorado); background: rgba(217, 164, 65, 0.16); }
+.fidelidad-inv-cartel[hidden] { display: none; }
+.fidelidad-inv-cartel strong { color: var(--color-dorado); font-weight: 800; }
+.fidelidad-escaparate .fidelidad-inv-lineas { min-height: 68px; align-content: center; }
+.fidelidad-escaparate .fidelidad-inv-lineas.solo-lectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.fidelidad-inv-letra { margin: 0; font-size: 0.72rem; line-height: 1.4; color: var(--color-texto-suave); text-align: center; }
 /* Encendido de presentación: dorado suave, distinto del rojo de los sellos ganados */
 .fidelidad-sello.encendido,
 .fidelidad-sello.hito.encendido {
@@ -5212,8 +5235,7 @@ body.confirmacion-abierta {
 .fidelidad-sello.encendido .fidelidad-sello-icono path { fill: currentColor; }
 .fidelidad-bloque .fidelidad-sello { transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease; }
 @media (prefers-reduced-motion: reduce) {
-  .fidelidad-bloque .fidelidad-sello,
-  .fidelidad-inv-lineas li[data-nivel] { transition: none; }
+  .fidelidad-bloque .fidelidad-sello { transition: none; }
 }
 /* Sellos con premio tocables */
 button.fidelidad-sello { padding: 0; background: transparent; font-family: inherit; line-height: 1; cursor: pointer; }

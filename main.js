@@ -5778,74 +5778,136 @@ function fidelidadDibujarInvitacion(config) {
   else sellos.textContent = '';
   sellos.hidden = config.ciclo > 24;
 
-  const dias = Array.from(new Set(config.niveles.map((n) => n.dias).filter((d) => d > 0)));
-  const vigencia = dias.length === 1 ? `premios válidos ${dias[0]} días` : 'premios con vencimiento';
-  const items = [{ texto: `Cada pedido desde ${formatearPrecioAR(config.pedidoMinimo)} suma un sello` }];
-  config.niveles.forEach((n, i) => {
-    const ultimo = i === config.niveles.length - 1;
-    items.push({ en: n.en, texto: `${n.en}º: ${fidelidadTextoPremioNivel(n)}${ultimo ? ` · ${vigencia}` : ''}` });
-  });
+  // Vista estática: tres líneas. El mínimo, la vigencia y el reinicio van fijos en la letra chica.
+  const items = ['Cada pedido suma un sello',
+    ...config.niveles.map((n) => `${n.en}º: ${fidelidadTextoPremioNivel(n)}`)];
   lineas.textContent = '';
-  items.forEach((item) => {
+  items.forEach((texto) => {
     const li = document.createElement('li');
-    li.textContent = item.texto;
-    if (item.en) li.dataset.nivel = String(item.en);
+    li.textContent = texto;
     lineas.appendChild(li);
   });
-  fidelidadPrepararAnimacion(sellos, lineas);
+  const letra = fidelidadEl('fidelidad-inv-letra');
+  if (letra) {
+    const dias = Array.from(new Set(config.niveles.map((n) => n.dias).filter((d) => d > 0)));
+    letra.textContent = [`Pedidos desde ${formatearPrecioAR(config.pedidoMinimo)}`,
+      dias.length === 1 ? `premios válidos ${dias[0]} días` : 'premios con vencimiento',
+      `se reinicia cada ${config.ciclo} pedidos`].join(' · ');
+  }
+  fidelidadPrepararAnimacion(config);
 }
 
-/* Animación de presentación: los sellos se encienden de a uno (dorado suave, no son sellos ganados),
-   una sola vez por carga de página, cuando la tarjeta entra en pantalla. */
-const FIDELIDAD_PASO_MS = 150;
-let fidelidadAnimacionHecha = false;
-let fidelidadAnimacionObserver = null;
-let fidelidadAnimacionTimers = [];
+/* Presentación animada de la tarjeta: los sellos se encienden de a uno (dorado suave, no son
+   sellos ganados) y un solo cartel cuenta los premios. Se repite hasta que el cliente toca la
+   tarjeta; se pausa fuera de pantalla. Con prefers-reduced-motion, directo la vista estática. */
+const FIDELIDAD_MS = { antes: 800, intermedio: 2500, rapido: 350, final: 3000, reinicio: 900 };
+const fidelidadLoop = { config: null, paso: 0, timer: null, observer: null, visible: false, detenido: false };
 
-function fidelidadEncenderSello(sello, lineas, en) {
-  sello.classList.add('encendido');
-  lineas.querySelector(`li[data-nivel="${en}"]`)?.classList.add('resaltada');
+// Frase del cartel: con premio alcanzado, la del nivel; antes, la genérica. Sin innerHTML.
+function fidelidadEscribirCartel(nivel) {
+  const cartel = fidelidadEl('fidelidad-inv-cartel');
+  if (!cartel) return;
+  const fuerte = (texto) => { const b = document.createElement('strong'); b.textContent = texto; return b; };
+  let partes = ['Cada pedido suma un sello'];
+  if (nivel && nivel.tipo === 'producto_gratis') {
+    const nombre = fidelidadNombreProductoPremio(nivel) || 'premio';
+    partes = [`Al ${nivel.en}º pedido te `, fuerte('REGALAMOS'), /burger$/i.test(nombre) ? ' una ' : ' ', fuerte(nombre.toUpperCase())];
+  } else if (nivel) {
+    partes = [`Al ${nivel.en}º pedido `, fuerte('GANÁS'), ` ${nivel.valor}% de descuento`];
+  }
+  const span = document.createElement('span');
+  span.append(...partes);
+  // Solo se reescribe si cambia: en los sellos rápidos la frase queda quieta.
+  if (cartel.textContent !== span.textContent) cartel.replaceChildren(span);
 }
 
-function fidelidadPrepararAnimacion(sellos, lineas) {
-  if (fidelidadAnimacionObserver) fidelidadAnimacionObserver.disconnect();
-  fidelidadAnimacionTimers.forEach(clearTimeout);
-  fidelidadAnimacionTimers = [];
-  const lista = Array.from(sellos.querySelectorAll('.fidelidad-sello'));
-  if (!lista.length) return;
+function fidelidadEncenderHasta(cantidad) {
+  fidelidadEl('fidelidad-inv-sellos')?.querySelectorAll('.fidelidad-sello').forEach((sello, i) => {
+    sello.classList.toggle('encendido', i < cantidad);
+  });
+}
 
+// Cartel animado (o frase fija de un sello) vs. las tres líneas. Las líneas quedan para lectores de pantalla.
+function fidelidadMostrarCartel(conCartel) {
+  const cartel = fidelidadEl('fidelidad-inv-cartel');
+  if (cartel) cartel.hidden = !conCartel;
+  fidelidadEl('fidelidad-inv-lineas')?.classList.toggle('solo-lectores', conCartel);
+}
+
+// Paso 0..ciclo-1 = sello 1..ciclo; paso = ciclo es la pausa de reinicio (sellos vacíos).
+function fidelidadCorrerPaso() {
+  const { config, paso } = fidelidadLoop;
+  clearTimeout(fidelidadLoop.timer);
+  if (!config || fidelidadLoop.detenido || !fidelidadLoop.visible) return;
+  let ms = FIDELIDAD_MS.reinicio;
+  if (paso >= config.ciclo) {
+    fidelidadEncenderHasta(0);
+  } else {
+    const sello = paso + 1;
+    const alcanzados = config.niveles.filter((n) => n.en <= sello);
+    const enPremio = config.niveles.find((n) => n.en === sello);
+    fidelidadEncenderHasta(sello);
+    fidelidadEscribirCartel(alcanzados[alcanzados.length - 1] || null);
+    if (enPremio) ms = enPremio === config.niveles[config.niveles.length - 1] ? FIDELIDAD_MS.final : FIDELIDAD_MS.intermedio;
+    else ms = alcanzados.length ? FIDELIDAD_MS.rapido : FIDELIDAD_MS.antes;
+  }
+  fidelidadLoop.timer = setTimeout(() => {
+    fidelidadLoop.paso = paso >= config.ciclo ? 0 : paso + 1;
+    fidelidadCorrerPaso();
+  }, ms);
+}
+
+// Vista estática: sellos en dorado suave y las tres líneas; con un nivel, su frase fija.
+function fidelidadVistaEstatica(nivel) {
+  fidelidadLoop.detenido = true;
+  clearTimeout(fidelidadLoop.timer);
+  if (fidelidadLoop.observer) fidelidadLoop.observer.disconnect();
+  fidelidadEncenderHasta(fidelidadLoop.config ? fidelidadLoop.config.ciclo : 0);
+  if (nivel) fidelidadEscribirCartel(nivel);
+  fidelidadMostrarCartel(!!nivel);
+}
+
+function fidelidadPrepararAnimacion(config) {
+  const sellos = fidelidadEl('fidelidad-inv-sellos');
+  clearTimeout(fidelidadLoop.timer);
+  if (fidelidadLoop.observer) fidelidadLoop.observer.disconnect();
+  Object.assign(fidelidadLoop, { config, paso: 0, visible: false });
   const reducido = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  // Ya se mostró (o no se anima): directo el estado final.
-  if (fidelidadAnimacionHecha || reducido || typeof window.IntersectionObserver !== 'function') {
-    lista.forEach((sello, i) => fidelidadEncenderSello(sello, lineas, i + 1));
+  if (!sellos || sellos.hidden || reducido || fidelidadLoop.detenido
+      || typeof window.IntersectionObserver !== 'function') {
+    fidelidadVistaEstatica(null);
     return;
   }
-  fidelidadAnimacionObserver = new IntersectionObserver((entradas) => {
-    if (!entradas.some((e) => e.isIntersecting && e.intersectionRatio >= 0.5)) return;
-    fidelidadAnimacionObserver.disconnect();
-    fidelidadAnimacionHecha = true;
-    lista.forEach((sello, i) => {
-      fidelidadAnimacionTimers.push(setTimeout(
-        () => fidelidadEncenderSello(sello, lineas, i + 1), i * FIDELIDAD_PASO_MS));
-    });
-  }, { threshold: 0.5 });
-  fidelidadAnimacionObserver.observe(sellos);
+  fidelidadEncenderHasta(0);
+  fidelidadEscribirCartel(null);
+  fidelidadMostrarCartel(true);
+  // Corre solo con la tarjeta en pantalla; al volver a verse retoma donde estaba.
+  fidelidadLoop.observer = new IntersectionObserver((entradas) => {
+    const ultima = entradas[entradas.length - 1];
+    const visible = ultima.isIntersecting && ultima.intersectionRatio >= 0.45; // margen por redondeos
+    if (visible === fidelidadLoop.visible) return;
+    fidelidadLoop.visible = visible;
+    if (visible) fidelidadCorrerPaso();
+    else clearTimeout(fidelidadLoop.timer);
+  }, { threshold: [0, 0.5] });
+  fidelidadLoop.observer.observe(sellos);
+}
+
+// Cualquier toque en la tarjeta detiene la presentación; en un sello con premio queda su frase.
+function fidelidadClickTarjeta(evento) {
+  const sello = evento.target && evento.target.closest ? evento.target.closest('[data-fid-sello]') : null;
+  if (sello && fidelidadLoop.config) {
+    const nivel = fidelidadLoop.config.niveles.find((n) => String(n.en) === sello.dataset.fidSello);
+    fidelidadVistaEstatica(nivel || null);
+  } else if (!fidelidadLoop.detenido) {
+    fidelidadVistaEstatica(null);
+  }
 }
 
 // "30% de descuento" / "Cheeseburger gratis", según la config.
 function fidelidadTextoPremioNivel(nivel) {
   if (nivel.tipo !== 'producto_gratis') return `${nivel.valor}% de descuento`;
   return `${fidelidadNombreProductoPremio(nivel) || 'Un producto'} gratis`;
-}
-
-// Tocar el sello de un premio resalta su línea (queda así hasta que se toque otro).
-function fidelidadElegirSello(evento) {
-  const sello = evento.target && evento.target.closest ? evento.target.closest('[data-fid-sello]') : null;
-  if (!sello) return;
-  const en = sello.dataset.fidSello;
-  fidelidadEl('fidelidad-inv-lineas')?.querySelectorAll('li[data-nivel]').forEach((li) => {
-    li.classList.toggle('elegida', li.dataset.nivel === en);
-  });
 }
 
 // Mensajes dentro de la tarjeta: informativo (por defecto), de éxito (esOk) o de error.
@@ -6689,7 +6751,7 @@ function fidelidadTrasPedido() {
 function fidelidadIniciar() {
   try {
     fidelidadEl('fidelidad-chip')?.addEventListener('click', fidelidadClickChip);
-    fidelidadEl('fidelidad-inv-sellos')?.addEventListener('click', fidelidadElegirSello);
+    document.querySelector('.fidelidad-bloque-int')?.addEventListener('click', fidelidadClickTarjeta);
     fidelidadEl('fidelidad-volver')?.addEventListener('click', fidelidadClickVolver);
     // Accesos al bloque (línea de las tarjetas): delegados, sobreviven a re-renders.
     document.addEventListener('click', (e) => {
