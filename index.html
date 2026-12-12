@@ -419,11 +419,12 @@
           <div class="carta-modalidad-viewport">
             <div class="carta-modalidad-contenedor">
               <div class="carta-modalidad-lista">
-                <button type="button" class="carta-modalidad-card carta-modalidad-card--mesa" data-modalidad="mesa" aria-label="Pedir en Mesa">
+                <button type="button" class="carta-modalidad-card carta-modalidad-card--delivery" data-modalidad="delivery_takeaway">
                   <div class="carta-modalidad-card-media"></div>
                   <div class="carta-modalidad-card-overlay"></div>
                   <div class="carta-modalidad-card-contenido">
-                    <span class="carta-modalidad-card-nombre">MESA</span>
+                    <span class="carta-modalidad-card-nombre">DELIVERY / TAKEAWAY</span>
+                    <span id="carta-modalidad-cerrado" class="carta-modalidad-card-nota" hidden>Podés programarlo</span>
                   </div>
                   <span class="carta-modalidad-card-flecha">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -431,11 +432,10 @@
                     </svg>
                   </span>
                 </button>
-                <button type="button" class="carta-modalidad-card carta-modalidad-card--delivery" data-modalidad="delivery_takeaway" aria-label="Pedir para Delivery o Takeaway">
-                  <div class="carta-modalidad-card-media"></div>
-                  <div class="carta-modalidad-card-overlay"></div>
+                <button type="button" class="carta-modalidad-card carta-modalidad-card--mesa" data-modalidad="mesa">
                   <div class="carta-modalidad-card-contenido">
-                    <span class="carta-modalidad-card-nombre">DELIVERY / TAKEAWAY</span>
+                    <span class="carta-modalidad-card-nombre">MESA</span>
+                    <span class="carta-modalidad-card-nota">Estoy en el local · ver la carta</span>
                   </div>
                   <span class="carta-modalidad-card-flecha">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
