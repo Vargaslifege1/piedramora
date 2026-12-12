@@ -5856,13 +5856,15 @@ function fidelidadResumenEstado() {
   const corto = fidelidadNombreCortoPremio(gratis);
   const chipOferta = corto ? `${corto} gratis` : 'Ganá premios';
   const verTarjeta = 'Ver mi tarjeta';
+  // Franja de la sucursal para quien todavía no tiene sellos: el premio grande, en una línea.
+  const lineaOferta = gratis && nombre ? `${nombre.toUpperCase()} GRATIS` : 'GANÁ PREMIOS';
   const cliente = fidelidadLeerCliente();
 
   if (!cliente) {
     return {
       estado: 'sin-tarjeta',
       chip: chipOferta,
-      linea: gratis && nombre ? `A tu ${gratis.en}º pedido, ${nombre} gratis` : 'Sumá pedidos y ganá premios'
+      linea: lineaOferta
     };
   }
   const cache = fidelidadCache.telefono === cliente.telefono ? fidelidadCache : null;
@@ -5876,7 +5878,7 @@ function fidelidadResumenEstado() {
   const progreso = cache.progreso;
   if (progreso.activo === false) return { estado: 'inactivo', chip: 'Mi tarjeta', linea: '' };
   const medios = fidelidadMedios(progreso);
-  if (!(medios > 0)) return { estado: 'sin-sellos', chip: chipOferta, linea: verTarjeta };
+  if (!(medios > 0)) return { estado: 'sin-sellos', chip: chipOferta, linea: lineaOferta };
   const ciclo = fidelidadConfig.ciclo;
   const llevas = `${fidelidadTextoPuntos(medios)}${ciclo ? `/${ciclo}` : ''}`;
   return { estado: 'con-sellos', chip: llevas, linea: `${llevas} · Ver mi tarjeta` };
