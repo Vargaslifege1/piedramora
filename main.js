@@ -7366,8 +7366,8 @@ function cartelCuponRender() {
     const cfg = cartelCupon.cfg;
     let texto = '';
     if (estado === 'ofrecer') texto = cfg.texto || cartelCuponTextoDefecto(cfg);
-    else if (estado === 'listo') texto = `✓ Código ${cfg.codigo} listo · se aplica al pagar`;
-    else if (estado === 'aplicado') texto = `✓ ${cartelCuponResumen(cfg)} aplicado`;
+    else if (estado === 'listo') texto = `✓ ${cfg.codigo} listo`;
+    else if (estado === 'aplicado') texto = `✓ ${cfg.codigo} aplicado`;
     // Portada: texto propio. Cuando el servidor ya validó ('aplicado') se oculta.
     // Portada: título, sub y aria. Texto del admin = título único; vacío = 2 líneas.
     const portada = { titulo: '', sub: '', aria: '', propio: false };
@@ -7392,7 +7392,15 @@ function cartelCuponRender() {
       caja.classList.toggle('cartel-cupon-ok', estado === 'listo' || estado === 'aplicado');
       const accion = caja.querySelector('[data-cc-accion]');
       if (accion && enCarta) {
-        accion.textContent = texto;
+        // Carta: una sola línea. Ofrecer = línea roja con chip APLICAR; listo/aplicado = versión mínima.
+        const textoEl = accion.querySelector('[data-cc-texto]');
+        if (textoEl) textoEl.textContent = texto;
+        const chip = accion.querySelector('[data-cc-chip]');
+        if (chip) chip.hidden = estado !== 'ofrecer';
+        const cerrar = caja.querySelector('[data-cc-cerrar]');
+        if (cerrar) cerrar.hidden = estado !== 'ofrecer';
+        if (estado === 'ofrecer') accion.setAttribute('aria-label', `${texto}. Aplicar cupón`);
+        else accion.removeAttribute('aria-label');
         accion.disabled = estado !== 'ofrecer';
       } else if (accion) {
         // El "·" queda pegado a la palabra anterior (no abre la 2ª línea al partirse).
