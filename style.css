@@ -541,6 +541,26 @@ body {
   flex-grow: 1;
 }
 
+.sucursal-fidelidad {
+  display: block;
+  margin: 10px 0 0;
+  padding: 4px 0;
+  background: none;
+  border: 0;
+  color: var(--color-dorado);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: rgba(217, 164, 65, 0.4);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.sucursal-fidelidad[hidden] { display: none; }
+.sucursal-fidelidad:hover { text-decoration-color: var(--color-dorado); }
+.sucursal-fidelidad:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: 2px; border-radius: 4px; }
+
 .botones-pedido {
   display: flex;
   flex-direction: column;
@@ -990,7 +1010,8 @@ box-shadow:0 8px 30px rgba(0,0,0,.35);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 6px 12px;
   padding: 10px 16px;
   background: linear-gradient(180deg, rgba(10,10,10,0.98) 0%, rgba(10,10,10,0.94) 100%);
   border-bottom: 1px solid rgba(227, 30, 36, 0.25);
@@ -999,6 +1020,7 @@ box-shadow:0 8px 30px rgba(0,0,0,.35);
 }
 
 .carta-header-brand {
+  flex: 1 1 0;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -2504,6 +2526,14 @@ box-shadow:0 8px 30px rgba(0,0,0,.35);
 .btn-confirmar-whatsapp:active {
   transform: translateY(0) scale(0.99);
 }
+
+.checkout-boton-nota {
+  margin: 6px 0 0;
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--color-texto-suave);
+}
+.checkout-boton-nota[hidden] { display: none; }
 
 .checkout-privacidad {
   margin: 2px 0 0;
@@ -5038,58 +5068,106 @@ body.confirmacion-abierta {
 }
 
 /* ===== Fidelidad: tarjeta en la carta, premios en el checkout (3D-2) ===== */
-.fidelidad-tarjeta {
-  margin: 0 0 12px;
-  padding: 0;
+/* Bloque de fidelidad en la página: compacto, entre el hero y las sucursales */
+.fidelidad-bloque {
+  /* Va debajo de las sucursales (que ya traen 90px de aire abajo): se acerca con margen negativo */
+  margin-top: -50px;
+  /* .sucursales es position:relative; z-index:1 y su padding inferior se superpone con este margen negativo:
+     sin esto tapa (y se come los clics de) lo que está arriba del bloque, como el botón "Volver a la carta". */
+  position: relative;
+  z-index: 2;
+  padding: 0 16px 40px;
+  outline: none;
+  scroll-margin-top: calc(var(--navbar-alto, 70px) + 12px);
+}
+.fidelidad-bloque[hidden] { display: none; }
+@media (max-width: 480px) { .fidelidad-bloque { margin-top: -34px; } }
+.fidelidad-bloque-int {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 16px;
   background: var(--color-card);
   border: 1px solid rgba(217, 164, 65, 0.45);
-  border-radius: 12px;
+  border-radius: 14px;
   color: var(--color-texto);
+  text-align: left;
+  transition: border-color 0.4s ease, box-shadow 0.4s ease;
 }
-.fidelidad-tarjeta[hidden] { display: none; }
-/* Barra compacta (acordeón) */
-.fidelidad-barra {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  box-sizing: border-box;
-  min-height: 44px;
-  padding: 6px 12px;
+/* Destaque breve al llegar desde la carta (sin movimiento) */
+.fidelidad-bloque.fidelidad-destaque .fidelidad-bloque-int {
+  border-color: var(--color-dorado);
+  box-shadow: 0 0 0 2px rgba(217, 164, 65, 0.55), 0 0 22px rgba(217, 164, 65, 0.25);
+}
+.fidelidad-bloque-int > :first-child { margin-top: 0; }
+.fidelidad-volver {
+  display: block;
+  margin: 0 0 10px;
+  padding: 4px 0;
   background: none;
   border: 0;
-  color: var(--color-texto);
+  color: var(--color-dorado);
   font: inherit;
-  font-size: 0.88rem;
+  font-size: 0.82rem;
   font-weight: 600;
   text-align: left;
   cursor: pointer;
 }
-.fidelidad-barra-texto { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fidelidad-barra-flecha { flex: 0 0 auto; color: var(--color-dorado); transition: transform 0.2s ease; }
-.fidelidad-barra[aria-expanded="true"] .fidelidad-barra-flecha { transform: rotate(180deg); }
-.fidelidad-barra:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: -2px; border-radius: 12px; }
-/* Panel desplegable: anima altura (grid 0fr -> 1fr) y opacidad */
-.fidelidad-panel {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-  visibility: hidden;
-  transition: grid-template-rows 0.22s ease, opacity 0.22s ease, visibility 0s linear 0.22s;
+.fidelidad-volver[hidden] { display: none; }
+.fidelidad-volver:hover { text-decoration: underline; text-underline-offset: 3px; }
+.fidelidad-volver:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: 2px; border-radius: 4px; }
+/* Sellos: 2 filas de 5 en celular; una fila con todos los del ciclo si entra (escritorio) */
+.fidelidad-bloque .fidelidad-sellos { gap: 6px 6px; margin: 2px 0 10px; }
+.fidelidad-bloque .fidelidad-sello { max-width: 40px; font-size: 0.8rem; }
+.fidelidad-bloque .fidelidad-sello.hito { max-width: 44px; }
+@media (min-width: 700px) {
+  .fidelidad-bloque .fidelidad-sellos {
+    grid-template-columns: repeat(var(--fid-todos, var(--fid-cols, 5)), minmax(0, 1fr));
+  }
 }
-.fidelidad-tarjeta.abierta .fidelidad-panel {
-  grid-template-rows: 1fr;
-  opacity: 1;
-  visibility: visible;
-  transition: grid-template-rows 0.22s ease, opacity 0.22s ease, visibility 0s;
+/* Invitación */
+.fidelidad-inv-titulo { margin: 0 0 10px; font-size: 1.05rem; line-height: 1.25; letter-spacing: 0.01em; }
+.fidelidad-inv-lineas { list-style: none; margin: 2px 0 12px; padding: 0; display: grid; gap: 3px; }
+.fidelidad-inv-lineas li { font-size: 0.85rem; line-height: 1.35; color: var(--color-texto-suave); }
+.fidelidad-inv-lineas li:first-child { color: var(--color-texto); font-weight: 600; }
+.fidelidad-btn-ancho { width: 100%; }
+/* Formulario compacto, inline */
+.fidelidad-form { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
+.fidelidad-form[hidden],
+.fidelidad-sellos[hidden] { display: none; }
+.fidelidad-form > * { grid-column: 1 / -1; }
+.fidelidad-form > .fidelidad-campo:nth-of-type(1),
+.fidelidad-form > .fidelidad-campo:nth-of-type(2) { grid-column: auto; }
+.fidelidad-form .fidelidad-campo { margin-bottom: 6px; }
+.fidelidad-form .fidelidad-campo label { margin-bottom: 2px; font-size: 0.74rem; }
+.fidelidad-form .fidelidad-campo input { min-height: 38px; padding: 5px 10px; font-size: 0.9rem; }
+.fidelidad-form .fidelidad-aviso { margin: 2px 0 6px; font-size: 0.68rem; line-height: 1.35; }
+.fidelidad-form .fidelidad-check { margin: 4px 0 8px; font-size: 0.78rem; gap: 8px; }
+.fidelidad-form .fidelidad-btn { min-height: 40px; padding: 8px 16px; }
+/* Chip de la carta (sin emoji) */
+.fidelidad-chip {
+  flex: 0 1 auto;
+  display: inline-flex;
+  align-items: center;
+  max-width: 44vw;
+  box-sizing: border-box;
+  min-height: 34px;
+  padding: 4px 12px;
+  background: rgba(217, 164, 65, 0.14);
+  border: 1px solid rgba(217, 164, 65, 0.55);
+  border-radius: 999px;
+  color: var(--color-dorado);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
 }
-.fidelidad-panel-int { min-height: 0; overflow: hidden; padding: 0 16px; }
-.fidelidad-tarjeta.abierta .fidelidad-panel-int { padding: 4px 16px 14px; }
+.fidelidad-chip[hidden] { display: none; }
+.fidelidad-chip-texto { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fidelidad-chip:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
-  .fidelidad-panel,
-  .fidelidad-tarjeta.abierta .fidelidad-panel,
-  .fidelidad-barra-flecha { transition: none; }
+  .fidelidad-bloque-int { transition: none; }
 }
 .fidelidad-titulo {
   margin: 0 0 8px;
@@ -5097,7 +5175,6 @@ body.confirmacion-abierta {
   color: var(--color-dorado);
   letter-spacing: 0.04em;
 }
-.fidelidad-texto,
 .fidelidad-saludo,
 .fidelidad-aviso {
   margin: 0 0 10px;
@@ -5331,11 +5408,36 @@ body.confirmacion-abierta {
   line-height: 1.25;
 }
 
-.carta-estado {
-  margin-top: 2px;
-  font-size: 0.74rem;
+/* Segunda fila del header: estado y modalidad como chips chicos */
+.carta-chips {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.carta-chips:not(:has(:not([hidden]))) { display: none; }
+
+.carta-estado,
+.carta-chip-modalidad {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 0.72rem;
   font-weight: 600;
+  line-height: 1.3;
   color: var(--color-texto-suave);
+}
+.carta-estado[hidden],
+.carta-chip-modalidad[hidden] { display: none; }
+.carta-chip-modalidad {
+  border-color: rgba(217, 164, 65, 0.45);
+  background: rgba(217, 164, 65, 0.12);
+  color: var(--color-dorado);
 }
 
 .carta-estado:not([hidden])::before {
@@ -5364,10 +5466,6 @@ body.confirmacion-abierta {
   line-height: 1.4;
 }
 
-.carta-body > .aviso-cerrado {
-  flex: 0 0 auto;
-  margin: 8px 12px 0;
-}
 
 .programar-campos {
   display: flex;
@@ -5788,6 +5886,58 @@ body.confirmacion-abierta {
   padding: 0 14px;
 }
 .cupon-pildora[hidden] { display: none; }
+/* Fidelidad personalizada del hero: mismo lugar y alto que la píldora del cupón, sin competir (nunca juntas) */
+.hero-fidelidad {
+  display: flex;
+  justify-content: center;
+  margin: 26px auto 0;
+  padding: 0 14px;
+}
+.hero-fidelidad[hidden] { display: none; }
+.hero-fidelidad ~ .btn-hero-cta { margin-top: 22px; }
+.hero-fidelidad-boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: min(100%, 340px);
+  min-height: 52px;
+  padding: 7px 8px 7px 16px;
+  border: 1px solid rgba(217, 164, 65, 0.65);
+  border-radius: 10px;
+  background: rgba(10, 10, 10, 0.55);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  color: var(--color-texto);
+  font-family: 'Inter', sans-serif;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+.hero-fidelidad-boton:hover { border-color: var(--color-dorado); background: rgba(10, 10, 10, 0.7); }
+.hero-fidelidad-boton:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: 3px; }
+.hero-fidelidad-texto {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.hero-fidelidad-chip {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--color-dorado);
+  color: #1a1206;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+/* Reservado: ocupa el alto pero no se ve ni se toca (evita el salto de layout) */
+.hero-fidelidad-reservado .hero-fidelidad-boton { visibility: hidden; pointer-events: none; }
 .cupon-pildora:not([hidden]) + .btn-hero-cta { margin-top: 22px; }
 .cupon-pildora-boton {
   position: relative;
@@ -5878,11 +6028,65 @@ body.confirmacion-abierta {
 }
 
 /* Dentro de la carta: en el flujo, no fijo */
+/* Carta: una sola línea fina. Ofrecer = roja con chip APLICAR; listo/aplicado = texto mínimo dorado. */
 .cartel-cupon.cartel-cupon-en-carta {
   position: static;
   flex: 0 0 auto;
-  margin: 8px 12px 0;
-  border: 1px solid var(--color-dorado);
-  border-radius: 10px;
+  align-items: center;
+  min-height: 0;
+  margin: 6px 12px 0;
+  background: var(--color-rojo);
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.cartel-cupon-en-carta .cartel-cupon-accion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 36px;
+  padding: 4px 4px 4px 12px;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: left;
+}
+.cartel-cupon-en-carta .cartel-cupon-texto {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cartel-cupon-chip {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--color-rojo);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+}
+.cartel-cupon-chip[hidden],
+.cartel-cupon-cerrar[hidden] { display: none; }
+.cartel-cupon-en-carta .cartel-cupon-cerrar {
+  width: 32px;
+  min-height: 36px;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 1.2rem;
+}
+.cartel-cupon-en-carta .cartel-cupon-accion:not(:disabled):hover { filter: brightness(1.08); }
+.cartel-cupon-en-carta .cartel-cupon-accion:focus-visible,
+.cartel-cupon-en-carta .cartel-cupon-cerrar:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
+/* Listo / aplicado: sin caja roja, una línea chica */
+.cartel-cupon.cartel-cupon-en-carta.cartel-cupon-ok { background: transparent; margin-top: 4px; }
+.cartel-cupon-en-carta.cartel-cupon-ok .cartel-cupon-accion {
+  min-height: 24px;
+  padding: 2px 4px;
+  color: var(--color-dorado);
+  font-size: 0.74rem;
 }
 body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
