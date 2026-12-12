@@ -2117,6 +2117,7 @@ function resolverConfirmacion(resultado) {
 
 function vaciarCarrito(opciones = {}) {
   CARRITO = [];
+  try { fidelidadActualizarChip(); } catch (e) {}
   cartaModalidadSeleccionada = null;
   if (opciones.resetDireccion) resetearDireccionCheckout();
   cuponAplicado = null;
@@ -2348,6 +2349,7 @@ function modificarCantidadLinea(lineaId, cambio) {
 }
 
 function actualizarVistaCarrito() {
+  try { fidelidadActualizarChip(); } catch (e) {}
   if (categoriaActivaIndex >= 0 && cartaActualData && cartaActualData.categorias[categoriaActivaIndex]) {
     renderProductosCategoria(cartaActualData.categorias[categoriaActivaIndex]);
   }
@@ -5925,6 +5927,16 @@ function heroPromoActualizar() {
   if (modo !== 'visible' && texto) texto.textContent = '';
 }
 
+// Chip de la carta: solo con el carrito vacío, fuera de modo mesa, en categorías/productos
+// y con el programa activo para este visitante.
+function fidelidadActualizarChip() {
+  const chip = fidelidadEl('fidelidad-chip');
+  if (!chip) return;
+  const visible = !!fidelidadConfig && fidelidadEtapaVisible && cartaPermitePedidos()
+    && CARRITO.length === 0 && fidelidadResumenEstado().estado !== 'inactivo';
+  chip.hidden = !visible;
+}
+
 // Texto corto del chip de la carta, sin emoji: "Cheese gratis", "2/10", "Tenés premio".
 function fidelidadTextoChip() {
   return fidelidadResumenEstado().chip || 'Mi tarjeta';
@@ -5976,6 +5988,7 @@ function fidelidadActualizarBarra() {
   try {
     fidelidadActualizarLineasSucursal();
     try { heroPromoActualizar(); } catch (e) {}
+    fidelidadActualizarChip();
     const texto = fidelidadEl('fidelidad-chip-texto');
     if (!texto) return;
     texto.textContent = fidelidadTextoChip();
@@ -6002,6 +6015,34 @@ function fidelidadActualizarBarra() {
     console.warn('Fidelidad: error al dibujar la barra.', error);
   }
 }
+
+// Sucursal de la que viene el cliente cuando toca el chip (para "← Volver a la carta de ...").
+const FIDELIDAD_CLAVE_VOLVER = 'pm_fidelidad_volver'; // sessionStorage: {id, t}
+
+// Chip de la carta: cierra la carta (el carrito está vacío, no hay aviso) y lleva al bloque.
+function fidelidadClickChip() {
+  if (CARRITO.length > 0) return;
+  try {
+    if (cartaActualSucursalId) {
+      window.sessionStorage.setItem(FIDELIDAD_CLAVE_VOLVER, JSON.stringify({ id: cartaActualSucursalId, t: Date.now() }));
+    }
+  } catch (e) {}
+  cerrarCarta();
+  // Se espera a que cerrarCarta termine de devolver el scroll de la página (doble rAF);
+  // el timeout queda de respaldo por si el navegador pausa los frames.
+  let hecho = false;
+  const ir = () => {
+    if (hecho) return;
+    hecho = true;
+    try { fidelidadActualizarVolver(); } catch (e) {}
+    fidelidadIrAlBloque();
+  };
+  requestAnimationFrame(() => requestAnimationFrame(ir));
+  setTimeout(ir, 120);
+}
+
+// (paso siguiente) muestra u oculta "← Volver a la carta de ..." según lo guardado.
+function fidelidadActualizarVolver() {}
 
 // Lleva al bloque de fidelidad de la página (hero, tarjetas de sucursal y chip de la carta)
 // con scroll suave y un destaque breve. Respeta prefers-reduced-motion.
@@ -6611,6 +6652,7 @@ function fidelidadTrasPedido() {
 
 function fidelidadIniciar() {
   try {
+    fidelidadEl('fidelidad-chip')?.addEventListener('click', fidelidadClickChip);
     // Accesos al bloque (línea de las tarjetas, hero): delegados, sobreviven a re-renders.
     document.addEventListener('click', (e) => {
       const ir = e.target && e.target.closest ? e.target.closest('[data-fidelidad-ir]') : null;
