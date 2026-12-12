@@ -5886,58 +5886,6 @@ body.confirmacion-abierta {
   padding: 0 14px;
 }
 .cupon-pildora[hidden] { display: none; }
-/* Fidelidad personalizada del hero: mismo lugar y alto que la píldora del cupón, sin competir (nunca juntas) */
-.hero-fidelidad {
-  display: flex;
-  justify-content: center;
-  margin: 26px auto 0;
-  padding: 0 14px;
-}
-.hero-fidelidad[hidden] { display: none; }
-.hero-fidelidad ~ .btn-hero-cta { margin-top: 22px; }
-.hero-fidelidad-boton {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  box-sizing: border-box;
-  width: fit-content;
-  max-width: min(100%, 340px);
-  min-height: 52px;
-  padding: 7px 8px 7px 16px;
-  border: 1px solid rgba(217, 164, 65, 0.65);
-  border-radius: 10px;
-  background: rgba(10, 10, 10, 0.55);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  color: var(--color-texto);
-  font-family: 'Inter', sans-serif;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 0.2s ease, background-color 0.2s ease;
-}
-.hero-fidelidad-boton:hover { border-color: var(--color-dorado); background: rgba(10, 10, 10, 0.7); }
-.hero-fidelidad-boton:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: 3px; }
-.hero-fidelidad-texto {
-  flex: 1 1 auto;
-  min-width: 0;
-  font-size: 0.85rem;
-  font-weight: 700;
-  line-height: 1.25;
-  text-wrap: balance;
-}
-.hero-fidelidad-chip {
-  flex: 0 0 auto;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: var(--color-dorado);
-  color: #1a1206;
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.5px;
-  white-space: nowrap;
-}
-/* Reservado: ocupa el alto pero no se ve ni se toca (evita el salto de layout) */
-.hero-fidelidad-reservado .hero-fidelidad-boton { visibility: hidden; pointer-events: none; }
 .cupon-pildora:not([hidden]) + .btn-hero-cta { margin-top: 22px; }
 .cupon-pildora-boton {
   position: relative;
