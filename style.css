@@ -5049,57 +5049,79 @@ body.confirmacion-abierta {
 
 /* ===== Fidelidad: tarjeta en la carta, premios en el checkout (3D-2) ===== */
 .fidelidad-tarjeta {
-  margin: 0 0 12px;
-  padding: 0;
-  background: var(--color-card);
-  border: 1px solid rgba(217, 164, 65, 0.45);
-  border-radius: 12px;
+  /* Chip dentro del header; el panel es un popover anclado al header (sticky). */
+  flex: 0 1 auto;
+  min-width: 0;
   color: var(--color-texto);
 }
 .fidelidad-tarjeta[hidden] { display: none; }
-/* Barra compacta (acordeón) */
+/* Chip */
 .fidelidad-barra {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
+  max-width: 44vw;
   box-sizing: border-box;
-  min-height: 44px;
-  padding: 6px 12px;
-  background: none;
-  border: 0;
-  color: var(--color-texto);
+  min-height: 34px;
+  padding: 4px 12px;
+  background: rgba(217, 164, 65, 0.14);
+  border: 1px solid rgba(217, 164, 65, 0.55);
+  border-radius: 999px;
+  color: var(--color-dorado);
   font: inherit;
-  font-size: 0.88rem;
-  font-weight: 600;
-  text-align: left;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
   cursor: pointer;
 }
-.fidelidad-barra-texto { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fidelidad-barra-flecha { flex: 0 0 auto; color: var(--color-dorado); transition: transform 0.2s ease; }
-.fidelidad-barra[aria-expanded="true"] .fidelidad-barra-flecha { transform: rotate(180deg); }
-.fidelidad-barra:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: -2px; border-radius: 12px; }
-/* Panel desplegable: anima altura (grid 0fr -> 1fr) y opacidad */
+.fidelidad-barra-texto { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fidelidad-barra[aria-expanded="true"] { background: rgba(217, 164, 65, 0.28); }
+.fidelidad-barra:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: 2px; }
+/* Popover: bajo el header, con scroll interno. En celular ocupa todo el ancho (sheet). */
 .fidelidad-panel {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-  visibility: hidden;
-  transition: grid-template-rows 0.22s ease, opacity 0.22s ease, visibility 0s linear 0.22s;
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 7;
+  max-height: 72vh;
+  max-height: 72dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  background: var(--color-card);
+  border: 1px solid rgba(217, 164, 65, 0.45);
+  border-top: 0;
+  border-radius: 0 0 16px 16px;
+  box-shadow: 0 24px 40px -12px rgba(0, 0, 0, 0.7);
 }
-.fidelidad-tarjeta.abierta .fidelidad-panel {
-  grid-template-rows: 1fr;
-  opacity: 1;
-  visibility: visible;
-  transition: grid-template-rows 0.22s ease, opacity 0.22s ease, visibility 0s;
+.fidelidad-tarjeta.abierta .fidelidad-panel { display: block; }
+.fidelidad-panel-int { position: relative; padding: 14px 16px 16px; }
+.fidelidad-panel-int > :first-child { margin-top: 0; }
+.fidelidad-panel-cerrar {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 36px;
+  height: 36px;
+  background: transparent;
+  border: 0;
+  color: var(--color-texto-suave);
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
 }
-.fidelidad-panel-int { min-height: 0; overflow: hidden; padding: 0 16px; }
-.fidelidad-tarjeta.abierta .fidelidad-panel-int { padding: 4px 16px 14px; }
-@media (prefers-reduced-motion: reduce) {
-  .fidelidad-panel,
-  .fidelidad-tarjeta.abierta .fidelidad-panel,
-  .fidelidad-barra-flecha { transition: none; }
+.fidelidad-panel-cerrar:hover { color: var(--color-texto); }
+@media (min-width: 700px) {
+  .fidelidad-panel {
+    left: auto;
+    right: 16px;
+    width: 380px;
+    border-top: 1px solid rgba(217, 164, 65, 0.45);
+    border-radius: 14px;
+    margin-top: 6px;
+  }
 }
 .fidelidad-titulo {
   margin: 0 0 8px;

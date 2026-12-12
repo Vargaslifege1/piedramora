@@ -5506,6 +5506,13 @@ document.addEventListener('keydown', (e) => {
 
   if (e.key !== 'Escape') return;
 
+  if (typeof fidelidadPanelAbierto === 'function' && fidelidadPanelAbierto() && !confirmacionResolver) {
+    e.preventDefault();
+    if (fidelidadMenuAbierto()) fidelidadCerrarMenu(true);
+    else { fidelidadSetPanel(false, false); fidelidadEl('fidelidad-barra')?.focus(); }
+    return;
+  }
+
   if (confirmacionResolver) {
     resolverConfirmacion(null);
     return;
@@ -5773,6 +5780,27 @@ function fidelidadSetPanel(abrir, recordar) {
   }
 }
 
+// Texto corto del chip del header: "⭐ Ganá 30%", "⭐ 2/10", "🎁 Tenés premio".
+// No muestra "0/10": sin sellos ofrece el premio. El detalle está en el popover.
+function fidelidadTextoChip() {
+  const cliente = fidelidadLeerCliente();
+  const ofertaPremio = (premio) => (premio && premio.tipo !== 'producto_gratis' && Number(premio.valor) > 0
+    ? `⭐ Ganá ${Number(premio.valor)}%` : '⭐ Ganá premios');
+  const niveles = (fidelidadConfig && fidelidadConfig.niveles ? fidelidadConfig.niveles.slice() : [])
+    .sort((a, b) => a.en - b.en);
+  if (!cliente) return ofertaPremio(niveles[0]);
+  const cache = fidelidadCache.telefono === cliente.telefono ? fidelidadCache : null;
+  if (!cache || !cache.progreso) return '⭐ Mi tarjeta';
+  const ahora = Date.now();
+  if ((cache.premios || []).some((p) => p && new Date(p.vencimiento).getTime() > ahora)) return '🎁 Tenés premio';
+  const progreso = cache.progreso;
+  if (progreso.activo === false) return '⭐ Mi tarjeta';
+  const medios = fidelidadMedios(progreso);
+  if (!(medios > 0)) return ofertaPremio(progreso.proximo_premio || niveles[0]);
+  const ciclo = fidelidadConfig ? fidelidadConfig.ciclo : null;
+  return `⭐ ${fidelidadTextoPuntos(medios)}${ciclo ? `/${ciclo}` : ''}`;
+}
+
 function fidelidadTextoBarra() {
   const cliente = fidelidadLeerCliente();
   if (!cliente) {
@@ -5810,7 +5838,9 @@ function fidelidadActualizarBarra() {
   try {
     const texto = fidelidadEl('fidelidad-barra-texto');
     if (!texto) return;
-    texto.textContent = fidelidadTextoBarra();
+    texto.textContent = fidelidadTextoChip();
+    // El texto largo queda como nombre accesible del chip.
+    fidelidadEl('fidelidad-barra')?.setAttribute('aria-label', fidelidadTextoBarra().replace(' · Ver mi progreso', ''));
     // Con cliente guardado y sin datos frescos, se consultan en segundo plano (con caché de 5 min).
     const cliente = fidelidadLeerCliente();
     if (!cliente || !fidelidadConfig || fidelidadBarraConsultando) return;
@@ -5835,7 +5865,7 @@ function fidelidadActualizarBarra() {
 
 function fidelidadClickBarra() {
   const abrir = !fidelidadPanelAbierto();
-  fidelidadSetPanel(abrir, true);
+  fidelidadSetPanel(abrir, false);
   if (!abrir) return;
   fidelidadMostrarEstado('', false);
   // Con datos guardados abre directo el progreso; sin datos, el formulario.
@@ -5861,6 +5891,7 @@ function fidelidadActualizarTarjeta() {
 
     if (!fidelidadEtapaVisible || !cartaPermitePedidos()) {
       tarjeta.hidden = true;
+      if (fidelidadPanelAbierto()) fidelidadSetPanel(false, false);
       return;
     }
 
@@ -6424,13 +6455,17 @@ function fidelidadTrasPedido() {
 function fidelidadIniciar() {
   try {
     fidelidadEl('fidelidad-barra')?.addEventListener('click', fidelidadClickBarra);
-    // Arranca siempre cerrada: el estado de sessionStorage solo se usa al volver a mostrar la tarjeta en la misma sesión.
-    try {
-      if (window.sessionStorage.getItem(FIDELIDAD_CLAVE_ABIERTO) === '1' && fidelidadLeerCliente()) {
-        fidelidadSetPanel(true, false);
-        fidelidadMostrarProgreso(false);
-      }
-    } catch (e) {}
+    // El popover arranca siempre cerrado. Se cierra con la ×, tocando afuera o con Esc.
+    fidelidadEl('fidelidad-panel-cerrar')?.addEventListener('click', () => {
+      fidelidadSetPanel(false, false);
+      fidelidadEl('fidelidad-barra')?.focus();
+    });
+    document.addEventListener('click', (e) => {
+      if (!fidelidadPanelAbierto()) return;
+      const tarjeta = fidelidadEl('fidelidad-tarjeta');
+      if (tarjeta && e.target && tarjeta.contains(e.target)) return;
+      fidelidadSetPanel(false, false);
+    });
     fidelidadEl('fidelidad-btn-ver')?.addEventListener('click', fidelidadClickVer);
     fidelidadEl('fidelidad-form')?.addEventListener('submit', fidelidadEnviarFormulario);
     fidelidadEl('fidelidad-btn-cancelar')?.addEventListener('click', () => {
