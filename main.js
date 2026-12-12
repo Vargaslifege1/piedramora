@@ -961,7 +961,7 @@ function crearTarjetaSucursal(sucursal) {
   const foto = PM.urlImagenSegura(sucursal.foto, 'assets/logo.webp');
   const id = PM.escaparHtml(sucursal.id);
   const nombre = PM.escaparHtml(sucursal.nombre);
-  const direccion = PM.escaparHtml(esAlias ? `Pedidos y retiro en ${operativa.direccion}` : sucursal.direccion);
+  const direccion = PM.escaparHtml(operativa.direccion);
   const horarioTexto = PM.escaparHtml(operativa.horarioTexto);
 
   return `
@@ -999,10 +999,15 @@ function crearTarjetaSucursal(sucursal) {
           ${horarioTexto}
         </p>
 
-        <p class="sucursal-distancia" data-distancia hidden>
-          ${ICONO_UBICACION}
-          <span data-distancia-texto></span>
-        </p>
+        <div class="sucursal-ubicacion">
+          ${esAlias ? `<p class="sucursal-aviso">
+            ${ICONO_UBICACION}
+            <span>Ahora atendemos desde <span class="sucursal-aviso-direccion">${direccion}</span></span>
+          </p>` : `<p class="sucursal-distancia" data-distancia hidden>
+            ${ICONO_UBICACION}
+            <span data-distancia-texto></span>
+          </p>`}
+        </div>
 
         <button type="button" class="sucursal-fidelidad" data-fidelidad-ir="sucursal" hidden>
           <img class="sucursal-fidelidad-foto" alt="" loading="lazy" decoding="async" hidden>

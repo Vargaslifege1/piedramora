@@ -744,11 +744,11 @@ body {
   fill: var(--color-rojo);
 }
 
-.sucursal-distancia:not([hidden]) {
+.sucursal-distancia:not([hidden]),
+.sucursal-aviso {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin: 12px 0 4px;
   padding: 5px 12px;
   border-radius: 20px;
   background-color: rgba(217, 164, 65, 0.12);
@@ -760,6 +760,20 @@ body {
 
 .sucursal-distancia .icono-info {
   color: var(--color-dorado);
+}
+
+/* Cerrada: aviso en el lugar de la distancia, con borde pleno para que se lea primero */
+.sucursal-aviso {
+  border-color: var(--color-dorado);
+  line-height: 1.35;
+}
+.sucursal-aviso svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+.sucursal-aviso-direccion {
+  white-space: nowrap;
 }
 
 .toast-ubicacion {
