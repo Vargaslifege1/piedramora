@@ -593,9 +593,9 @@ function normalizarTextoMensaje(texto, unaLinea = false) {
 }
 
 // Teléfono argentino a 10 dígitos (área + número). Misma regla que el servidor (023). null si no es válido.
-// Ejemplos ficticios (383 = Catamarca): se elige uno al cargar la página y no cambia en la sesión.
-const EJEMPLOS_TELEFONO_AR = ['3834567890', '3835123456', '3834987654', '3835246810'];
-const EJEMPLO_TELEFONO_AR = EJEMPLOS_TELEFONO_AR[Math.floor(Math.random() * EJEMPLOS_TELEFONO_AR.length)];
+// Ejemplo al azar que no puede ser de nadie: después del 383 va un 0 (ningún número local empieza así).
+// Se arma al cargar la página y no cambia en la sesión.
+const EJEMPLO_TELEFONO_AR = `3830${String(Math.floor(Math.random() * 1e6)).padStart(6, '0')}`;
 const MSG_TELEFONO_AR = `Revisá tu teléfono: código de área y número, sin 0 ni 15 (ej. ${EJEMPLO_TELEFONO_AR}).`;
 
 // Ayuda fija y placeholders de los campos de teléfono con el mismo ejemplo.
