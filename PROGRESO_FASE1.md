@@ -51,6 +51,13 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
 
 ## Últimos cambios
 
+- 2026-12-12: fidelidad visual (rama `feature/fidelidad-visual`, solo front, sin SQL; reglas, cálculos y datos intactos):
+  - Se quita la píldora de fidelidad del hero (`heroPromoActualizar`, `cartelCupon.resuelto`): el hero muestra solo el cupón. Reemplaza lo anotado abajo sobre el hero.
+  - El bloque debajo de las sucursales es una sección con título ("Tu premio te espera") y tarjeta de premio: foto del producto según `producto_id` de la config (tomada de la carta; sin foto, sin imagen), sellos y reglas en dos líneas. Espera la config y la carta antes de dibujarse.
+  - Sin tarjeta guardada: "Activar mi tarjeta". Con tarjeta: abre directo el progreso; "Usar otro número" en el grupo de acciones (el número guardado se reemplaza recién si el nuevo se registra bien; "Cancelar" no borra nada).
+  - Progreso: acciones ancladas a la derecha y "te faltan…" en franja destacada. Mensajes de estado dentro de la tarjeta (información, éxito, error). Formulario: aviso de la Ley 25.326 completo, separado y legible; "Cancelar" como botón.
+  - La línea de cada tarjeta de sucursal es una franja dorada tocable con miniatura del premio y "›".
+
 - 2026-12-12: carta más limpia y fidelidad rediseñada (rama `feature/carta-header-limpio`, solo front, sin SQL; reglas y cálculos de fidelidad intactos):
   - Header de la carta: logo + marca + sucursal + chip de fidelidad + ×; el estado ("Cerrado · abre 20:30") y la modalidad ("🛵 Solo delivery") pasan a chips en una segunda fila. Se quitan las cajas "Estamos cerrados…" y "Hoy solo delivery".
   - Checkout: con la sucursal cerrada el botón dice "⏰ Programar para las HH:MM" (hora real elegida) con "Lo confirmamos cuando abramos"; abierta, el texto de siempre.
