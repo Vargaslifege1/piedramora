@@ -2,6 +2,7 @@
   "sucursales": [
  {
       "id": "maestro-quiroga",
+      "atiendeDesde": "intendente-lascano",
       "nombre": "Maestro Quiroga",
       "tituloCarta": "Maestro Quiroga 86",
       "requiereModalidad": false,

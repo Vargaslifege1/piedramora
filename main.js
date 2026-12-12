@@ -938,6 +938,14 @@ function precargarCartas() {
   cargarCartasEnSegundoPlano();
 }
 
+/* ===== Sucursal operativa ===== */
+// Una sucursal cerrada declara "atiendeDesde" en sucursales.json: conserva su tarjeta,
+// pero carta, estado y pedidos son los de la sucursal que la atiende.
+function sucursalOperativaId(id) {
+  const destino = SUCURSALES[id] && SUCURSALES[id].atiendeDesde;
+  return destino && SUCURSALES[destino] ? destino : id;
+}
+
 /* ===== Tarjetas de Sucursal ===== */
 
 function crearTarjetaSucursal(sucursal) {
@@ -1306,7 +1314,8 @@ function refrescarEstados(forzar) {
   if (!forzar && (Date.now() - estadosUltimaCarga) < ESTADO_CACHE_MS) return Promise.resolve();
   estadosPromesa = (async () => {
     try {
-      await Promise.all(Object.keys(SUCURSALES).map(async (id) => {
+      const operativas = Object.keys(SUCURSALES).filter((id) => sucursalOperativaId(id) === id);
+      await Promise.all(operativas.map(async (id) => {
         try {
           const e = await consultarEstadoServidor(id);
           if (e) ESTADOS_SUCURSAL[id] = e;
@@ -1331,7 +1340,7 @@ function actualizarEstados() {
     const badge = tarjeta.querySelector('[data-estado]');
     if (!badge) return;
     const textoEstado = badge.querySelector('[data-estado-texto]');
-    const e = obtenerEstadoSucursal(id);
+    const e = obtenerEstadoSucursal(sucursalOperativaId(id));
 
     textoEstado.textContent = textoEstadoSucursal(e);
     badge.classList.toggle('abierto', e.abierto);
@@ -5283,7 +5292,8 @@ function renderCategoriasVertical() {
   });
 }
 
-async function abrirCartaDosEtapas(sucursalId) {
+async function abrirCartaDosEtapas(idPedido) {
+  const sucursalId = sucursalOperativaId(idPedido);
   const sucursal = SUCURSALES[sucursalId];
   if (!sucursal) return;
 
@@ -5390,6 +5400,12 @@ function abrirDesdeHash() {
     }
   }
   if (!sucursalId || !SUCURSALES[sucursalId]) return;
+  // Link viejo #carta-<cerrada>: se reescribe para no dejarlo en el historial.
+  const operativa = sucursalOperativaId(sucursalId);
+  if (operativa !== sucursalId) {
+    try { history.replaceState(null, '', `#carta-${operativa}`); } catch (e) {}
+    sucursalId = operativa;
+  }
   cargarCartasEnSegundoPlano().then(() => {
     abrirCartaPorSucursal(sucursalId);
   }).catch((e) => console.warn('No se pudo abrir la carta por sucursal.', e));
@@ -6118,7 +6134,7 @@ function fidelidadLeerVolver() {
       window.sessionStorage.removeItem(FIDELIDAD_CLAVE_VOLVER);
       return '';
     }
-    return hayLista ? id : ''; // sin la lista de sucursales todavía no se puede mostrar el nombre
+    return hayLista ? sucursalOperativaId(id) : ''; // sin la lista de sucursales todavía no se puede mostrar el nombre
   } catch (e) { return ''; }
 }
 
