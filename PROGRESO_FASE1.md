@@ -55,7 +55,8 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
   - Franja de las sucursales sin sellos: "CHEESEBURGER GRATIS" (nombre desde la config).
   - Sin sellos, la tarjeta anima los sellos de a uno (dorado suave) con un solo cartel que cuenta cada premio; repite en loop (~11 s, tiempos en `FIDELIDAD_MS`), se pausa fuera de pantalla y se detiene al tocar la tarjeta. Con `prefers-reduced-motion` o tras detenerse: sellos encendidos y tres líneas. Letra chica con mínimo, vigencia y reinicio. Sellos de premio tocables.
   - La presentación es solo para el cliente sin tarjeta guardada.
-  - Progreso simplificado: saludo + refrescar y borrar (se quita "Usar otro número"); foto chica del premio con una sola frase (la del premio vigente o la de lo que falta según el servidor); sellos neutros con los pedidos reales en rojo; letra chica de condiciones.
+  - Progreso simplificado, con la misma grilla y tamaños que la tarjeta nueva: foto del premio, una sola frase grande (premio vigente o lo que falta según el servidor), sellos neutros con los pedidos reales en rojo y letra chica.
+  - Acciones: "Cambiar de número" (solo olvida el número en el navegador) y refrescar; abajo, el enlace "Borrar mis datos" (RPC `borrar_mis_datos`, con confirmación).
   - Pendiente: probar en celular y pasarla a `main`.
 - 2026-12-12: fix en `main` (`31f37da`): los elementos `.reveal` aparecen una sola vez (las tarjetas de sucursal parpadeaban solas en el borde superior).
 

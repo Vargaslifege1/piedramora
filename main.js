@@ -6481,32 +6481,17 @@ function fidelidadDibujarProgreso(cliente, datos) {
   fidelidadActualizarBarra();
 }
 
-/* Menú ⚙️ de la tarjeta */
-function fidelidadMenuAbierto() {
-  const menu = fidelidadEl('fidelidad-menu');
-  return !!menu && !menu.hidden;
-}
-
-function fidelidadCerrarMenu(devolverFoco) {
-  const menu = fidelidadEl('fidelidad-menu');
-  const boton = fidelidadEl('fidelidad-btn-opciones');
-  if (!menu || menu.hidden) return;
-  menu.hidden = true;
-  if (boton) {
-    boton.setAttribute('aria-expanded', 'false');
-    if (devolverFoco) boton.focus();
-  }
-}
-
-function fidelidadAlternarMenu() {
-  const menu = fidelidadEl('fidelidad-menu');
-  const boton = fidelidadEl('fidelidad-btn-opciones');
-  if (!menu || !boton) return;
-  if (!menu.hidden) { fidelidadCerrarMenu(true); return; }
-  menu.hidden = false;
-  boton.setAttribute('aria-expanded', 'true');
-  const primero = menu.querySelector('[role="menuitem"]');
-  if (primero) primero.focus();
+// "Cambiar de número": solo olvida el número en este navegador; no toca el servidor.
+function fidelidadCambiarNumero() {
+  if (fidelidadOcupada) return;
+  fidelidadConsultaToken++; // descarta una consulta del número anterior que siga en curso
+  fidelidadOlvidarCliente();
+  fidelidadInvalidarCache();
+  fidelidadEl('fidelidad-form')?.reset();
+  fidelidadMostrarEstado('', false);
+  fidelidadMostrarErrorForm('');
+  fidelidadMostrarVista('form');
+  fidelidadEl('fidelidad-nombre')?.focus({ preventScroll: true });
 }
 
 async function fidelidadMostrarProgreso(forzar) {
@@ -6579,7 +6564,7 @@ async function fidelidadBorrarDatos() {
   try {
     decision = await confirmarAccion({
       titulo: 'Borrar mis datos',
-      mensaje: 'Vamos a quitar tu consentimiento y borrar tu registro si nunca hiciste un pedido. Tus pedidos anteriores se conservan. ¿Continuar?',
+      mensaje: 'Esto borra datos en nuestro servidor, no solo en este celular: dejás de recibir promos y, si nunca hiciste un pedido, se elimina tu registro con sus sellos. Tus pedidos anteriores se conservan. ¿Continuar?',
       textoAceptar: 'Borrar',
       textoCancelar: 'Cancelar'
     });
@@ -6798,19 +6783,8 @@ function fidelidadIniciar() {
       fidelidadMostrarVista('invitacion');
     });
     fidelidadEl('fidelidad-btn-actualizar')?.addEventListener('click', fidelidadClickActualizar);
-    fidelidadEl('fidelidad-btn-borrar')?.addEventListener('click', () => {
-      fidelidadCerrarMenu(true);
-      fidelidadBorrarDatos();
-    });
-    fidelidadEl('fidelidad-btn-opciones')?.addEventListener('click', fidelidadAlternarMenu);
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && fidelidadMenuAbierto()) { e.preventDefault(); fidelidadCerrarMenu(true); }
-    });
-    document.addEventListener('click', (e) => {
-      if (!fidelidadMenuAbierto()) return;
-      const cont = e.target.closest ? e.target.closest('.fidelidad-menu-contenedor') : null;
-      if (!cont) fidelidadCerrarMenu(false);
-    });
+    fidelidadEl('fidelidad-btn-borrar')?.addEventListener('click', fidelidadBorrarDatos);
+    fidelidadEl('fidelidad-btn-cambiar')?.addEventListener('click', fidelidadCambiarNumero);
     fidelidadEl('cliente-telefono')?.addEventListener('input', fidelidadProgramarConsultaPremios);
     // La config y el progreso se piden después del primer render, sin bloquear nada.
     const arrancar = () => {

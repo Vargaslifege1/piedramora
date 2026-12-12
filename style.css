@@ -5195,8 +5195,7 @@ body.confirmacion-abierta {
   }
 }
 /* Las otras vistas no necesitan todo el ancho de la tarjeta */
-.fidelidad-bloque .fidelidad-form,
-#fidelidad-vista-progreso { max-width: 520px; margin-left: auto; margin-right: auto; }
+.fidelidad-bloque .fidelidad-form { max-width: 520px; margin-left: auto; margin-right: auto; }
 .fidelidad-inv-titulo { margin: 0; font-size: 1.05rem; line-height: 1.25; letter-spacing: 0.01em; }
 .fidelidad-inv-lineas { list-style: none; margin: 2px 0 12px; padding: 0; display: grid; gap: 3px; }
 .fidelidad-inv-lineas li { font-size: 0.85rem; line-height: 1.35; color: var(--color-texto-suave); }
@@ -5388,9 +5387,26 @@ button.fidelidad-sello:focus-visible { outline: 2px solid var(--color-dorado); o
 }
 .fidelidad-estado.es-ok { border-color: rgba(76, 175, 80, 0.45); border-left-color: #4caf50; background: rgba(76, 175, 80, 0.1); }
 .fidelidad-estado.es-error { border-color: rgba(227, 30, 36, 0.5); border-left-color: var(--color-rojo); background: rgba(227, 30, 36, 0.1); color: #ff8a8e; }
-/* Cabecera con saludo + herramientas (refrescar y opciones) */
+/* Cabecera con saludo + acciones (cambiar de número y refrescar) */
 .fidelidad-cabecera { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-bottom: 10px; }
 .fidelidad-cabecera .fidelidad-saludo { flex: 1 1 110px; margin: 0; min-width: 0; font-size: 1.1rem; overflow-wrap: anywhere; }
+/* Acción principal del progreso */
+.fidelidad-btn-cambiar {
+  min-height: 44px;
+  padding: 6px 12px;
+  margin-right: 4px;
+  background: none;
+  border: 1px solid rgba(217, 164, 65, 0.6);
+  border-radius: 999px;
+  color: var(--color-texto);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.fidelidad-btn-cambiar:hover { border-color: var(--color-dorado); background: rgba(217, 164, 65, 0.12); }
+.fidelidad-btn-cambiar:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: 2px; }
 /* Acciones ancladas a la derecha, también si pasan a otra línea */
 .fidelidad-herramientas { display: flex; align-items: center; gap: 2px; flex: 0 0 auto; margin-left: auto; }
 .fidelidad-icono-btn {
@@ -5410,47 +5426,49 @@ button.fidelidad-sello:focus-visible { outline: 2px solid var(--color-dorado); o
 }
 .fidelidad-icono-btn:hover,
 .fidelidad-icono-btn:focus-visible { color: var(--color-texto); background: rgba(255, 255, 255, 0.08); }
-.fidelidad-menu-contenedor { position: relative; }
-.fidelidad-menu {
-  position: absolute;
-  top: 100%;
-  right: 0;
-  z-index: 5;
-  min-width: 180px;
-  padding: 4px;
-  background: var(--color-card);
-  border: 1px solid rgba(217, 164, 65, 0.45);
-  border-radius: 10px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
-}
-.fidelidad-menu[hidden] { display: none; }
-.fidelidad-menu-item {
-  display: block;
-  width: 100%;
-  min-height: 44px;
-  padding: 8px 12px;
-  background: none;
-  border: 0;
-  border-radius: 8px;
-  color: var(--color-texto);
-  font: inherit;
-  font-size: 0.9rem;
-  text-align: left;
-  cursor: pointer;
-}
-.fidelidad-menu-item:hover,
-.fidelidad-menu-item:focus-visible { background: rgba(255, 255, 255, 0.08); color: var(--color-rojo); }
 
-/* Foto chica del premio + una frase de estado */
-.fidelidad-estado-premio { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-.fidelidad-prog-foto { flex: 0 0 56px; width: 56px; height: 56px; object-fit: cover; }
-.fidelidad-prog-foto[hidden] { display: none; }
-.fidelidad-prog-texto { flex: 1 1 auto; min-width: 0; }
+/* Progreso: misma grilla y tamaños que la tarjeta del cliente nuevo, con una sola frase */
+#fidelidad-vista-progreso {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  grid-template-areas:
+    "cabecera cabecera"
+    "foto texto"
+    "sellos sellos"
+    "letra letra"
+    "borrar borrar";
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 10px;
+}
+#fidelidad-vista-progreso .fidelidad-cabecera { grid-area: cabecera; margin: 0; }
+.fidelidad-prog-texto { grid-area: texto; min-width: 0; }
+.fidelidad-prog-foto[hidden] + .fidelidad-prog-texto { grid-column: 1 / -1; }
+#fidelidad-vista-progreso .fidelidad-sellos { grid-area: sellos; margin: 0; }
+#fidelidad-vista-progreso .fidelidad-inv-letra { grid-area: letra; }
+#fidelidad-vista-progreso .fidelidad-btn-borrar { grid-area: borrar; justify-self: center; min-height: 36px; font-size: 0.75rem; }
+@media (min-width: 700px) {
+  #fidelidad-vista-progreso {
+    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-areas:
+      "foto cabecera"
+      "foto texto"
+      "foto sellos"
+      "foto letra"
+      "foto borrar";
+    column-gap: 24px;
+  }
+  /* Sin foto, todo a lo ancho */
+  #fidelidad-vista-progreso:has(.fidelidad-prog-foto[hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "cabecera" "texto" "sellos" "letra" "borrar";
+  }
+}
 .fidelidad-prog-texto .fidelidad-premios { margin: 0; }
 .fidelidad-prog-texto .fidelidad-premios:empty { display: none; }
-.fidelidad-proximo { margin: 0; color: var(--color-texto); font-size: 0.95rem; line-height: 1.35; }
-.fidelidad-proximo strong { color: var(--color-dorado); font-weight: 800; }
-.fidelidad-proximo.secundario { color: var(--color-texto-suave); font-size: 0.85rem; }
+.fidelidad-proximo { margin: 0; color: var(--color-texto); font-size: 1.2rem; font-weight: 800; line-height: 1.3; text-wrap: balance; }
+.fidelidad-proximo strong { color: var(--color-dorado); }
+.fidelidad-proximo.secundario { color: var(--color-texto-suave); font-size: 0.85rem; font-weight: 400; }
 
 /* Sellos numerados */
 .fidelidad-sellos {
