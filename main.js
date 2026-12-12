@@ -5636,7 +5636,13 @@ function fidelidadNormalizarConfig(valor) {
       const en = Number(nivel && nivel.en);
       if (!Number.isInteger(en) || en < 1 || en > ciclo) return null;
       if (nivel.tipo !== 'descuento_porcentaje' && nivel.tipo !== 'producto_gratis') return null;
-      niveles.push({ en, tipo: nivel.tipo, valor: Number(nivel.valor) || 0 });
+      // producto_id y dias_vencimiento solo se usan para los textos (el servidor decide los premios).
+      const dias = Number(nivel.dias_vencimiento);
+      niveles.push({
+        en, tipo: nivel.tipo, valor: Number(nivel.valor) || 0,
+        productoId: typeof nivel.producto_id === 'string' ? nivel.producto_id : '',
+        dias: Number.isInteger(dias) && dias > 0 ? dias : 0
+      });
     }
     niveles.sort((a, b) => a.en - b.en);
     return { ciclo, pedidoMinimo: minimo, niveles };
@@ -5723,12 +5729,25 @@ function fidelidadFraseFaltan(faltanMedios, premio) {
 }
 
 function fidelidadTextoNiveles(config) {
-  const partes = config.niveles.map((nivel) => (
-    nivel.tipo === 'producto_gratis'
-      ? `al pedido ${nivel.en} un producto gratis`
-      : `al pedido ${nivel.en} un ${nivel.valor}% de descuento`
-  ));
-  return `Sumá pedidos de ${formatearPrecioAR(config.pedidoMinimo)} o más: ${partes.join(', ')}. Se reinicia cada ${config.ciclo} pedidos.`;
+  const gratis = config.niveles.find((n) => n.tipo === 'producto_gratis');
+  const nombre = fidelidadNombreProductoPremio(gratis);
+  if (!gratis || !nombre) {
+    const partes = config.niveles.map((nivel) => (
+      nivel.tipo === 'producto_gratis'
+        ? `al pedido ${nivel.en} un producto gratis`
+        : `al pedido ${nivel.en} un ${nivel.valor}% de descuento`
+    ));
+    return `Sumá pedidos de ${formatearPrecioAR(config.pedidoMinimo)} o más: ${partes.join(', ')}. Se reinicia cada ${config.ciclo} pedidos.`;
+  }
+  // Mismo programa de siempre, dicho de entrada y claro: premio principal, mínimo y vencimiento.
+  let texto = `¡${nombre} gratis en tu ${gratis.en}º pedido!`;
+  config.niveles.filter((n) => n.tipo !== 'producto_gratis').forEach((n) => {
+    texto += ` En el ${n.en}º, ${n.valor}% de descuento.`;
+  });
+  texto += ` Cuentan los pedidos desde ${formatearPrecioAR(config.pedidoMinimo)}.`;
+  const dias = Array.from(new Set(config.niveles.map((n) => n.dias).filter((d) => d > 0)));
+  texto += dias.length === 1 ? ` Los premios vencen a los ${dias[0]} días.` : ' Los premios tienen vencimiento.';
+  return `${texto} Se reinicia cada ${config.ciclo} pedidos.`;
 }
 
 function fidelidadMostrarEstado(texto, esError) {
@@ -5780,25 +5799,47 @@ function fidelidadSetPanel(abrir, recordar) {
   }
 }
 
-// Texto corto del chip del header: "⭐ Ganá 30%", "⭐ 2/10", "🎁 Tenés premio".
-// No muestra "0/10": sin sellos ofrece el premio. El detalle está en el popover.
+// Nombre del producto del premio, tomado de la carta por el producto_id de la config.
+function fidelidadNombreProductoPremio(nivel) {
+  try {
+    const prod = nivel && nivel.productoId && CARTAS_UNIFICADAS && Array.isArray(CARTAS_UNIFICADAS.productos)
+      ? CARTAS_UNIFICADAS.productos.find((p) => p.id === nivel.productoId) : null;
+    const nombre = prod ? String(prod.nombre || '').trim() : '';
+    return nombre ? nombre.charAt(0).toUpperCase() + nombre.slice(1).toLowerCase() : '';
+  } catch (e) { return ''; }
+}
+
+// Versión corta para el chip: "Cheeseburger" -> "Cheese".
+function fidelidadNombreCortoPremio(nivel) {
+  const nombre = fidelidadNombreProductoPremio(nivel);
+  const corto = nombre.replace(/burger$/i, '');
+  return corto.length >= 3 ? corto : nombre;
+}
+
+function fidelidadNivelGratis() {
+  return fidelidadConfig && fidelidadConfig.niveles
+    ? fidelidadConfig.niveles.find((n) => n.tipo === 'producto_gratis') || null : null;
+}
+
+// Texto corto del chip del header, sin emoji: "Cheese gratis", "2/10", "Tenés premio".
+// No muestra "0/10": sin sellos ofrece el producto gratis. El detalle está en el popover.
 function fidelidadTextoChip() {
+  const ofertaPremio = () => {
+    const corto = fidelidadNombreCortoPremio(fidelidadNivelGratis());
+    return corto ? `${corto} gratis` : 'Ganá premios';
+  };
   const cliente = fidelidadLeerCliente();
-  const ofertaPremio = (premio) => (premio && premio.tipo !== 'producto_gratis' && Number(premio.valor) > 0
-    ? `⭐ Ganá ${Number(premio.valor)}%` : '⭐ Ganá premios');
-  const niveles = (fidelidadConfig && fidelidadConfig.niveles ? fidelidadConfig.niveles.slice() : [])
-    .sort((a, b) => a.en - b.en);
-  if (!cliente) return ofertaPremio(niveles[0]);
+  if (!cliente) return ofertaPremio();
   const cache = fidelidadCache.telefono === cliente.telefono ? fidelidadCache : null;
-  if (!cache || !cache.progreso) return '⭐ Mi tarjeta';
+  if (!cache || !cache.progreso) return 'Mi tarjeta';
   const ahora = Date.now();
-  if ((cache.premios || []).some((p) => p && new Date(p.vencimiento).getTime() > ahora)) return '🎁 Tenés premio';
+  if ((cache.premios || []).some((p) => p && new Date(p.vencimiento).getTime() > ahora)) return 'Tenés premio';
   const progreso = cache.progreso;
-  if (progreso.activo === false) return '⭐ Mi tarjeta';
+  if (progreso.activo === false) return 'Mi tarjeta';
   const medios = fidelidadMedios(progreso);
-  if (!(medios > 0)) return ofertaPremio(progreso.proximo_premio || niveles[0]);
+  if (!(medios > 0)) return ofertaPremio();
   const ciclo = fidelidadConfig ? fidelidadConfig.ciclo : null;
-  return `⭐ ${fidelidadTextoPuntos(medios)}${ciclo ? `/${ciclo}` : ''}`;
+  return `${fidelidadTextoPuntos(medios)}${ciclo ? `/${ciclo}` : ''}`;
 }
 
 function fidelidadTextoBarra() {
