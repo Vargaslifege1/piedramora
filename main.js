@@ -1472,7 +1472,29 @@ function actualizarResumenProgramar() {
   }
   el.textContent = fecha ? `Tu pedido se programa para ${cuandoTextoAR(fecha)}. Lo confirmamos cuando abramos.` : '';
   el.hidden = !fecha;
+  actualizarBotonEnvioCheckout(e, fecha);
   programarConsultaModalidades();
+}
+
+// Botón principal del checkout: cerrado = "Programar para las 20:30"; abierto = texto original.
+// Solo cambia el texto, el envío y su lógica son los de siempre.
+function actualizarBotonEnvioCheckout(e, fecha) {
+  const boton = document.getElementById('checkout-btn-enviar');
+  const nota = document.getElementById('checkout-boton-nota');
+  if (!boton || boton.disabled) return; // mientras guarda, no se pisa "GUARDANDO PEDIDO..."
+  if (!boton.dataset.textoBase) boton.dataset.textoBase = boton.textContent.trim();
+  if (e.abierto) {
+    boton.textContent = boton.dataset.textoBase;
+    if (nota) nota.hidden = true;
+    return;
+  }
+  let texto = '⏰ Programar pedido';
+  if (fecha) {
+    const hoy = claveDiaAR(new Date()) === claveDiaAR(fecha);
+    texto = hoy ? `⏰ Programar para las ${horaAR(fecha)}` : `⏰ Programar para ${cuandoTextoAR(fecha)}`;
+  }
+  boton.textContent = texto;
+  if (nota) nota.hidden = false;
 }
 
 /* ===== Modalidades por día (delivery / retiro) en el checkout ===== */
@@ -5081,6 +5103,7 @@ document.getElementById('checkout-form')?.addEventListener('submit', async (e) =
     if (botonEnviar) {
       botonEnviar.disabled = false;
       botonEnviar.textContent = botonEnviar.dataset.textoOriginal || 'ENVIAR PEDIDO POR WHATSAPP';
+      try { actualizarProgramarUI(); } catch (e) {}
     }
     pedidoEnviando = false;
   }

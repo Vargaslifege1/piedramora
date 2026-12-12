@@ -2507,6 +2507,14 @@ box-shadow:0 8px 30px rgba(0,0,0,.35);
   transform: translateY(0) scale(0.99);
 }
 
+.checkout-boton-nota {
+  margin: 6px 0 0;
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--color-texto-suave);
+}
+.checkout-boton-nota[hidden] { display: none; }
+
 .checkout-privacidad {
   margin: 2px 0 0;
   padding: 10px 12px;
