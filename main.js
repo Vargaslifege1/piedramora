@@ -5891,6 +5891,40 @@ function fidelidadResumenEstado() {
   return { estado: 'con-sellos', chip: llevas, linea: `⭐ ${llevas}${ver}`, hero };
 }
 
+// Hero: UN solo elemento con prioridad (sin alternar): cupón (lo muestra cartelCuponRender) >
+// fidelidad personalizada (cliente con tarjeta guardada) > nada. Mientras no se sabe si hay
+// cupón, o cargan los datos del cliente guardado, se reserva la altura para que no salte el hero.
+function heroPromoActualizar() {
+  const caja = document.getElementById('hero-fidelidad');
+  if (!caja) return;
+  const boton = caja.querySelector('.hero-fidelidad-boton');
+  const texto = caja.querySelector('[data-hf-texto]');
+  const estadoCupon = cartelCuponEstado();
+  const cuponActivo = estadoCupon === 'ofrecer' || estadoCupon === 'listo' || estadoCupon === 'aplicado';
+  const hayCliente = !!fidelidadLeerCliente();
+  let modo = 'oculto'; // oculto | reservado | visible
+  if (cuponActivo) {
+    modo = 'oculto';
+  } else if (!cartelCupon.resuelto) {
+    modo = hayCliente ? 'reservado' : 'oculto';
+  } else {
+    const r = fidelidadResumenEstado();
+    if (r.hero) {
+      modo = 'visible';
+      const corto = r.hero.replace(' · Ver mi tarjeta', '');
+      if (texto) texto.textContent = corto;
+      if (boton) boton.setAttribute('aria-label', r.hero);
+    } else if (hayCliente && r.estado === 'cargando') {
+      modo = 'reservado';
+    }
+  }
+  caja.hidden = modo === 'oculto';
+  caja.classList.toggle('hero-fidelidad-reservado', modo === 'reservado');
+  caja.setAttribute('aria-hidden', modo === 'reservado' ? 'true' : 'false');
+  if (boton) boton.tabIndex = modo === 'visible' ? 0 : -1;
+  if (modo !== 'visible' && texto) texto.textContent = '';
+}
+
 // Texto corto del chip de la carta, sin emoji: "Cheese gratis", "2/10", "Tenés premio".
 function fidelidadTextoChip() {
   return fidelidadResumenEstado().chip || 'Mi tarjeta';
@@ -5941,6 +5975,7 @@ function fidelidadTextoBarra() {
 function fidelidadActualizarBarra() {
   try {
     fidelidadActualizarLineasSucursal();
+    try { heroPromoActualizar(); } catch (e) {}
     const texto = fidelidadEl('fidelidad-chip-texto');
     if (!texto) return;
     texto.textContent = fidelidadTextoChip();
@@ -7305,7 +7340,8 @@ const cartelCupon = {
   aplicado: false,    // true solo tras ok del servidor para el código pendiente
   ultimoIntento: '',  // "telefono|codigo": evita gastar intentos de valida_cupon
   timer: null,
-  esMesa: false
+  esMesa: false,
+  resuelto: false     // true cuando ya se sabe si hay cupón (sirve para no alternar con la fidelidad del hero)
 };
 
 function cartelCuponNormalizar(codigo) {
@@ -7452,6 +7488,7 @@ function cartelCuponRender() {
         caja.classList.toggle('cupon-pildora-propio', portada.propio);
       }
     });
+    try { heroPromoActualizar(); } catch (e) {}
     if (estado) pmTrackUnaVez(`cartel_cupon_visto|${cfg.codigo}`, 'cartel_cupon_visto', { coupon: pmCodigoCupon(cfg.codigo) });
   } catch (e) {
     console.warn('Cartel de cupón: no se pudo mostrar.', e);
@@ -7606,6 +7643,9 @@ async function cartelCuponIniciar() {
   } catch (error) {
     // Sin la 037 aplicada, sin red o con la RPC fallando: no hay cartel.
     console.warn('Cartel de cupón: no disponible.', error);
+  } finally {
+    cartelCupon.resuelto = true;
+    try { heroPromoActualizar(); } catch (e) {}
   }
 }
 
