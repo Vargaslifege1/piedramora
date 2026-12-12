@@ -2,16 +2,20 @@
 
 Historial completo de todas las tareas y análisis: [docs/HISTORIAL.md](docs/HISTORIAL.md). Al terminar una tarea, agregar una línea en "Últimos cambios" (y pasar lo viejo al historial).
 
-## Estado actual (2026-12-04)
+## Estado actual (2026-12-12)
 
-- Encargos de Navidad en `main` (merge de `feature/encargos-navidad`). Migraciones aplicadas hasta la 039.
+- Encargos de Navidad en `main` (merge de `feature/encargos-navidad`). Migraciones aplicadas hasta la 040; 041 y 042 escritas sin aplicar.
+- Maestro Quiroga cerró (rama `feature/maestro-quiroga-alias`, sin mergear ni publicar): su tarjeta sigue, pero carta, estado y pedidos son los de Int. Lascano.
 - Sitio: carta por sucursal, carrito, checkout con `crear_pedido`, cupones (no acumulables con promos, medio de pago con descuento ni premios), fidelidad/premios, pedidos programados, estado Abierto/Cerrado, modalidades por día, mensaje de WhatsApp estilo Pedix, medias pizzas como opción "Entera | Media" en la tarjeta de la pizza, ícono de Instagram en la navbar de la portada.
 - Admin: carta (con orden de categorías/productos), pedidos Kanban con sonido, agotados por sucursal, envíos por tramos, horarios y excepciones, cupones, fidelidad, estadísticas y CRM (dueño). Roles: dueño y encargado por sucursal.
 - Seguridad: precios, descuentos, cupones, premios y estados se resuelven en el servidor (RPC + RLS); el navegador nunca decide dinero ni estados.
 
 ## Migraciones (`supabase/migrations/`)
 
-Aplicadas en la base real: 000 a 040 (no existen 004 a 009). Sin migraciones pendientes.
+Aplicadas en la base real: 000 a 040 (no existen 004 a 009). Pendientes de aplicar (dueño, con backup; instrucciones en cada archivo, después de publicar el frontend): 041 y 042.
+
+- 041 (SIN APLICAR) trigger `pedidos_rechazar_cerrada`: rechaza pedidos nuevos de `maestro-quiroga`; no toca los existentes
+- 042 (SIN APLICAR) `pm_encargo_calcular` mide el envío desde la referencia de la 040 (Int. Lascano) en vez de la sucursal más cercana; sube el envío a quien quede a más de `cuadras_cerca`
 
 - 038 (aplicada) tema navideño: fila `config_negocio.tema_navidad` = `{"activo": false}`
 - 039 (aplicada) encargos de Navidad: tabla `encargos`, `encargos_estado`, `cotizar_encargo`, `crear_encargo`, cupo opcional por opción (cuenta encargos no cancelados; se carga en el admin), un renglón por producto, fidelidad al entregar y `pm_validar_cupon` (cuenta el encargo como compra previa; pasa a ser la vigente).
@@ -32,7 +36,7 @@ Aplicadas en la base real: 000 a 040 (no existen 004 a 009). Sin migraciones pen
 - 034 (aplicada) `calificar_mesa`: un punto cada 2 días por fecha (hora Argentina) en vez de cada 7 días; devuelve `proximo_punto_desde`
 - 036 (aplicada; SELECT de verificación: 42 filas ok) precios de las 21 pizzas enteras y sus medias según la lista de Oeste (mismos precios en Maestro Quiroga, confirmado por el dueño) y alta de 8 medias exclusivas de Oeste; solo cambia `precios`
 - 037 (aplicada; cartel todavía apagado hasta activarlo desde el admin) cartel de cupón: fila `config_negocio.cartel_cupon` (inactiva) y RPC pública `cartel_cupon_publico()` (solo devuelve código, texto, tipo, valor, primera_compra y compra_minima si el cupón está activo, vigente y con usos)
-- 040 (aplicada y verificada el 2026-12-07) envío medido siempre desde Int. Lascano: config `envio_sucursal_referencia` = "intendente-lascano", helper interno `pm_envio_sucursal_ref`, `pm_calcular_pedido` = copia de la 021 con solo el bloque de envío cambiado (zona, tramos, distancia y radio desde la referencia; el pedido sigue siendo de la sucursal elegida) y RPC pública `cotizar_envio_pedido` (lo de `cotizar_envio` + `medido_desde`). `cotizar_envio` no cambia: los encargos siguen midiendo desde la sucursal más cercana.
+- 040 (aplicada y verificada el 2026-12-07) envío medido siempre desde Int. Lascano: config `envio_sucursal_referencia` = "intendente-lascano", helper interno `pm_envio_sucursal_ref`, `pm_calcular_pedido` = copia de la 021 con solo el bloque de envío cambiado (zona, tramos, distancia y radio desde la referencia; el pedido sigue siendo de la sucursal elegida) y RPC pública `cotizar_envio_pedido` (lo de `cotizar_envio` + `medido_desde`). `cotizar_envio` no cambia (los encargos pasan a Lascano con la 042).
 - 099 rollback opcional de la carta (no se ejecuta salvo emergencia)
 
 Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `valida_cupon` = 027 (con `p_items`); `pm_calcular_pedido` = 040; `sucursal_estado` = 025; `crm_clientes` = 026; `pm_validar_cupon` = 039; `calificar_pedido` = 032; `pm_fidelidad_acreditar` y `mi_progreso_fidelidad` = 031.
@@ -40,7 +44,9 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
 ## Pendientes
 
 - Rediseño del cupón dentro de la carta (hoy: línea roja fina con chip APLICAR; se decidió revisarlo más adelante).
-- Decidir si los encargos también miden desde Int. Lascano.
+- Maestro Quiroga: probar la rama, mergear a `main`, publicar y recién ahí aplicar 041 y 042.
+- Maestro Quiroga, revisar en el admin: pedidos pendientes, usuarios asignados a esa sucursal, cupones limitados a ella y el WhatsApp de Encargos.
+- Guardados en `git stash` (sin commitear): `burguer-comun.webp` modificado y `2 cheese.webp`.
 - Dueño: revisar en pantalla horarios/excepciones (B), Cancelados (C), orden de la carta (E), cartel de modalidades en tarjetas y mensaje de WhatsApp (A).
 - Dueño: activar el cartel de cupón desde el admin (Cupones → Cartel del sitio) cuando quiera mostrarlo.
 - Opcional: cargar `alias`, `cbu` y `titular` en `data/config.json` (`pagos.transferencia`) para que salgan en el WhatsApp.
@@ -51,6 +57,13 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
 
 ## Últimos cambios
 
+- 2026-12-12: Maestro Quiroga cerrado (rama `feature/maestro-quiroga-alias`, sin mergear; migraciones 041 y 042 sin aplicar):
+  - `"atiendeDesde": "intendente-lascano"` en `data/sucursales.json` + `sucursalOperativaId` en `main.js`: "Ver carta", `?sucursal=`, `#carta-` y "Volver a la carta" abren Lascano.
+  - Tarjeta: aviso "Ahora atendemos desde Av. Int. Lascano 2153", sin Maps, sin distancia; conserva WhatsApp, teléfono, Pedix y su foto; PedidosYa abre la ficha de Lascano. Mismo orden de botones y alto en las dos. "Más cerca de vos" no aparece con una sola sucursal ubicable.
+  - Checkout: con Retiro, dirección de Lascano y "Cómo llegar".
+  - Calificaciones: solo Oeste; `?mesa=maestro-quiroga` abre su formulario.
+  - Sin probar en el navegador al escribirlo: calificaciones y las dos migraciones.
+- 2026-12-12: pantalla "¿Cómo querés hacer tu pedido?" (mergeada a `main`, sin push; solo front): Delivery/Takeaway primero y alta, con "Podés programarlo" si está cerrada; Mesa debajo, con su foto, más baja y "Estoy en el local · ver la carta"; chip de fidelidad en el encabezado.
 - 2026-12-12: tarjeta de fidelidad dinámica (rama `feature/tarjeta-fidelidad-dinamica`, mergeada a `main`; solo front, sin SQL; reglas y cálculos intactos):
   - Franja de las sucursales sin sellos: "CHEESEBURGER GRATIS" (nombre desde la config).
   - Vista de entrada para todos (con o sin número guardado): sellos que se encienden de a uno y un solo cartel, en loop (~11 s, tiempos en `FIDELIDAD_MS`), pausado fuera de pantalla. Estática solo con `prefers-reduced-motion`. Botón "Activar mi tarjeta" o "Ver mi progreso".
