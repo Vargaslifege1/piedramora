@@ -433,6 +433,7 @@ body {
 }
 
 .sucursales h2,
+.fidelidad-bloque h2,
 .ventajas h2 {
   font-family: 'Anton', sans-serif;
   font-size: clamp(1.8rem, 5vw, 2.6rem);
@@ -5068,22 +5069,20 @@ body.confirmacion-abierta {
 }
 
 /* ===== Fidelidad: tarjeta en la carta, premios en el checkout (3D-2) ===== */
-/* Bloque de fidelidad en la página: compacto, entre el hero y las sucursales */
+/* Sección de fidelidad: mismo ritmo que las otras secciones de la página */
 .fidelidad-bloque {
-  /* Va debajo de las sucursales (que ya traen 90px de aire abajo): se acerca con margen negativo */
-  margin-top: -50px;
-  /* .sucursales es position:relative; z-index:1 y su padding inferior se superpone con este margen negativo:
-     sin esto tapa (y se come los clics de) lo que está arriba del bloque, como el botón "Volver a la carta". */
   position: relative;
-  z-index: 2;
-  padding: 0 16px 40px;
+  z-index: 1;
+  padding: 90px 20px;
+  text-align: center;
   outline: none;
-  scroll-margin-top: calc(var(--navbar-alto, 70px) + 12px);
+  --fid-pad-top: 90px;
+  scroll-margin-top: calc(var(--navbar-alto, 70px) + 16px - var(--fid-pad-top));
 }
 .fidelidad-bloque[hidden] { display: none; }
-@media (max-width: 480px) { .fidelidad-bloque { margin-top: -34px; } }
+@media (max-width: 480px) { .fidelidad-bloque { padding: 60px 15px; --fid-pad-top: 60px; } }
 .fidelidad-bloque-int {
-  max-width: 560px;
+  max-width: 760px;
   margin: 0 auto;
   padding: 16px;
   background: var(--color-card);
@@ -5124,8 +5123,56 @@ body.confirmacion-abierta {
     grid-template-columns: repeat(var(--fid-todos, var(--fid-cols, 5)), minmax(0, 1fr));
   }
 }
-/* Invitación */
-.fidelidad-inv-titulo { margin: 0 0 10px; font-size: 1.05rem; line-height: 1.25; letter-spacing: 0.01em; }
+/* Invitación: foto del premio + título, sellos, reglas y botón. En celular la foto va chica al lado
+   del título; en escritorio ocupa una columna propia. */
+.fidelidad-escaparate {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  grid-template-areas:
+    "foto titulo"
+    "sellos sellos"
+    "reglas reglas"
+    "boton boton";
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 10px;
+}
+.fidelidad-escaparate[hidden] { display: none; }
+.fidelidad-inv-foto {
+  grid-area: foto;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  object-position: 50% 50%;
+  background: radial-gradient(circle, var(--color-rojo-glow-suave) 0%, transparent 70%);
+}
+.fidelidad-inv-foto[hidden] { display: none; }
+.fidelidad-inv-foto[hidden] + .fidelidad-inv-titulo { grid-column: 1 / -1; }
+.fidelidad-escaparate .fidelidad-inv-titulo { grid-area: titulo; }
+.fidelidad-escaparate .fidelidad-sellos { grid-area: sellos; margin: 0; }
+.fidelidad-escaparate .fidelidad-inv-lineas { grid-area: reglas; margin: 0; }
+.fidelidad-escaparate .fidelidad-btn { grid-area: boton; }
+@media (min-width: 700px) {
+  .fidelidad-bloque-int { padding: 24px; }
+  .fidelidad-escaparate {
+    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-areas:
+      "foto titulo"
+      "foto sellos"
+      "foto reglas"
+      "foto boton";
+    column-gap: 24px;
+  }
+  /* Sin foto, todo a lo ancho */
+  .fidelidad-escaparate:has(.fidelidad-inv-foto[hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "titulo" "sellos" "reglas" "boton";
+  }
+}
+/* Las otras vistas no necesitan todo el ancho de la tarjeta */
+.fidelidad-bloque .fidelidad-form,
+#fidelidad-vista-progreso { max-width: 520px; margin-left: auto; margin-right: auto; }
+.fidelidad-inv-titulo { margin: 0; font-size: 1.05rem; line-height: 1.25; letter-spacing: 0.01em; }
 .fidelidad-inv-lineas { list-style: none; margin: 2px 0 12px; padding: 0; display: grid; gap: 3px; }
 .fidelidad-inv-lineas li { font-size: 0.85rem; line-height: 1.35; color: var(--color-texto-suave); }
 .fidelidad-inv-lineas li:first-child { color: var(--color-texto); font-weight: 600; }

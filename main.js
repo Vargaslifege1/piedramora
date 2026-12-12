@@ -5728,6 +5728,24 @@ function fidelidadFraseFaltan(faltanMedios, premio) {
   return `¡Estás a solo ${fidelidadTextoPuntos(faltanMedios)} pedidos de tu ${premio}!`;
 }
 
+// Foto del producto del premio: la de la carta según el producto_id de la config.
+function fidelidadDibujarFotoPremio(nivel, nombre) {
+  const img = fidelidadEl('fidelidad-inv-foto');
+  if (!img) return;
+  const prod = nivel && nivel.productoId && CARTAS_UNIFICADAS && Array.isArray(CARTAS_UNIFICADAS.productos)
+    ? CARTAS_UNIFICADAS.productos.find((p) => p.id === nivel.productoId) : null;
+  const foto = prod ? PM.urlImagenSegura(prod.foto, '') : '';
+  if (!foto) {
+    img.hidden = true;
+    img.removeAttribute('src');
+    return;
+  }
+  img.onerror = () => { img.hidden = true; };
+  if (img.getAttribute('src') !== foto) img.src = foto;
+  img.alt = nombre ? `${nombre}, tu premio` : 'Producto del premio';
+  img.hidden = false;
+}
+
 // Invitación del bloque de la página para un cliente nuevo: qué se gana y cómo (todo sale de la config).
 function fidelidadDibujarInvitacion(config) {
   const titulo = fidelidadEl('fidelidad-inv-titulo');
@@ -5736,6 +5754,7 @@ function fidelidadDibujarInvitacion(config) {
   const gratis = config.niveles.find((n) => n.tipo === 'producto_gratis');
   const nombre = fidelidadNombreProductoPremio(gratis);
   if (titulo) titulo.textContent = gratis && nombre ? `Tu ${gratis.en}º pedido: ${nombre} gratis` : 'Sumá pedidos y ganá premios';
+  fidelidadDibujarFotoPremio(gratis, nombre);
   if (sellos) {
     if (config.ciclo <= 24) {
       sellos.style.setProperty('--fid-cols', String(fidelidadColumnas(config.ciclo)));
@@ -5746,12 +5765,16 @@ function fidelidadDibujarInvitacion(config) {
     sellos.hidden = config.ciclo > 24;
   }
   if (lineas) {
-    const items = [`Cada pedido desde ${formatearPrecioAR(config.pedidoMinimo)} suma un sello`];
+    // Reglas en dos líneas; los valores salen de la config.
+    const reglas = [`Cada pedido desde ${formatearPrecioAR(config.pedidoMinimo)} suma un sello`];
     config.niveles.filter((n) => n.tipo !== 'producto_gratis').forEach((n) => {
-      items.push(`En el ${n.en}º, ${n.valor}% de descuento`);
+      reglas.push(`en el ${n.en}º, ${n.valor}% de descuento`);
     });
     const dias = Array.from(new Set(config.niveles.map((n) => n.dias).filter((d) => d > 0)));
-    items.push(`${dias.length === 1 ? `Premios válidos ${dias[0]} días` : 'Premios con vencimiento'} · se reinicia cada ${config.ciclo} pedidos`);
+    const items = [
+      reglas.join(' · '),
+      `${dias.length === 1 ? `Premios válidos ${dias[0]} días` : 'Premios con vencimiento'} · se reinicia cada ${config.ciclo} pedidos`
+    ];
     lineas.textContent = '';
     items.forEach((t) => {
       const li = document.createElement('li');
@@ -6606,7 +6629,9 @@ function fidelidadIniciar() {
     fidelidadEl('cliente-telefono')?.addEventListener('input', fidelidadProgramarConsultaPremios);
     // La config y el progreso se piden después del primer render, sin bloquear nada.
     const arrancar = () => {
-      const lanzar = () => fidelidadCargarConfig().then(() => fidelidadActualizarTarjeta()).catch(() => {});
+      // El nombre y la foto del premio salen de la carta: se espera a las dos.
+      const lanzar = () => Promise.all([fidelidadCargarConfig(), cargarCartasEnSegundoPlano()])
+        .then(() => fidelidadActualizarTarjeta()).catch(() => {});
       if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(lanzar, { timeout: 1500 });
       else setTimeout(lanzar, 200);
     };
