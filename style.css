@@ -6030,18 +6030,6 @@ body.confirmacion-abierta {
 .calificanos-opcion:hover { border-color: var(--color-dorado); }
 .calificanos-opcion:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: 2px; }
 .calificanos-opcion:disabled { opacity: 0.6; cursor: wait; }
-.calificanos-volver {
-  min-height: 44px;
-  padding: 0 4px;
-  background: none;
-  border: 0;
-  color: var(--color-texto-suave);
-  font-family: 'Inter', sans-serif;
-  font-size: 0.9rem;
-  cursor: pointer;
-}
-.calificanos-volver:hover { color: var(--color-texto); }
-.calificanos-volver:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: 2px; }
 .calificar-contador { text-align: right; }
 
 .calificar-fidelidad {

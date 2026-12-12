@@ -7144,13 +7144,14 @@ async function calificarAbrirDesdeUrl() {
 }
 
 /* ===== Calificación de visita en mesa (033) ===== */
-// QR por sucursal: ?mesa=maestro-quiroga | ?mesa=intendente-lascano. Se identifica
+// QR: ?mesa=intendente-lascano (los de sucursales cerradas abren el de Oeste). Se identifica
 // con el teléfono. El servidor decide si suma el medio punto (1 cada 2 días por
 // fecha, 034) y devuelve el progreso; acá solo se muestra lo que responde.
 const MESA_SUCURSALES = {
-  'maestro-quiroga': 'Maestro Quiroga',
   'intendente-lascano': 'Oeste (Intendente Lascano)'
 };
+// QR y links viejos de sucursales cerradas (fijo: este código puede correr antes de cargar sucursales.json).
+const MESA_CERRADAS = { 'maestro-quiroga': 'intendente-lascano' };
 const mesaEstado = { sucursal: null, clave: null, comida: 0, atencion: 0, ocupado: false };
 
 function mesaMostrarError(texto, campoTelefono) {
@@ -7323,7 +7324,11 @@ function mesaAbrirDesdeUrl() {
     return false;
   }
   const panel = calificarEl('calificar-panel');
-  const id = String(crudo || '').trim().toLowerCase();
+  let id = String(crudo || '').trim().toLowerCase();
+  if (Object.prototype.hasOwnProperty.call(MESA_CERRADAS, id)) {
+    id = MESA_CERRADAS[id];
+    clave = null; // la clave del QR era de la otra sucursal: se califica como web
+  }
   if (Object.prototype.hasOwnProperty.call(MESA_SUCURSALES, id)) {
     mesaPrepararForm(id, clave);
   } else {
@@ -7341,17 +7346,9 @@ function mesaAbrirDesdeUrl() {
 }
 
 /* --- Botón "Calificanos" del header (035) --- */
-function calificanosPaso(paso) {
-  const origen = calificarEl('calificanos-paso-origen');
-  const sucursal = calificarEl('calificanos-paso-sucursal');
-  if (origen) origen.hidden = paso !== 'origen';
-  if (sucursal) sucursal.hidden = paso !== 'sucursal';
-}
-
 function calificanosAbrir() {
   const boton = calificarEl('calificanos-pedido');
   if (boton) boton.disabled = false;
-  calificanosPaso('origen');
   calificarMostrarVista('menu');
   calificarEl('calificar-panel')?.setAttribute('aria-labelledby', 'calificanos-titulo');
   calificarMostrarPanel();
@@ -7388,17 +7385,11 @@ async function calificanosBuscarPedido() {
 
 function calificanosIniciar() {
   calificarEl('btn-calificanos')?.addEventListener('click', calificanosAbrir);
-  calificarEl('calificanos-local')?.addEventListener('click', () => calificanosPaso('sucursal'));
-  calificarEl('calificanos-volver')?.addEventListener('click', () => calificanosPaso('origen'));
+  // Un solo local en funcionamiento: "Comí en el local" abre directo su formulario.
+  calificarEl('calificanos-local')?.addEventListener('click', () => mesaPrepararForm('intendente-lascano', null));
   calificarEl('calificanos-pedido')?.addEventListener('click', () => {
     calificanosBuscarPedido().catch(() => {
       calificarMostrarEstado('error');
-    });
-  });
-  document.querySelectorAll('[data-calificanos-sucursal]').forEach((boton) => {
-    boton.addEventListener('click', () => {
-      const id = boton.dataset.calificanosSucursal;
-      if (Object.prototype.hasOwnProperty.call(MESA_SUCURSALES, id)) mesaPrepararForm(id, null);
     });
   });
 }
