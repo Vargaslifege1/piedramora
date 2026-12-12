@@ -1191,6 +1191,12 @@ box-shadow:0 8px 30px rgba(0,0,0,.35);
   transform: scale(1.02);
 }
 
+.carta-modalidad-card--mesa .carta-modalidad-card-media {
+  background-image: linear-gradient(120deg, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.45) 100%), url('assets/categoria-mesa.webp');
+  background-size: cover;
+  background-position: center;
+}
+
 .carta-modalidad-card--delivery .carta-modalidad-card-media {
   background-image: linear-gradient(120deg, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.45) 100%), url('assets/categoria-delivery.webp');
   background-size: cover;
@@ -1281,33 +1287,18 @@ box-shadow:0 8px 30px rgba(0,0,0,.35);
   display: none;
 }
 
-/* Mesa (solo lectura): baja, sin foto y discreta */
+/* Mesa: igual que Delivery, solo más baja (62% de su alto) */
 .carta-modalidad-card--mesa {
-  height: auto;
-  min-height: 72px;
-  box-shadow: none;
+  height: calc(clamp(200px, 34vw, 240px) * 0.62);
 }
 
 .carta-modalidad-card--mesa .carta-modalidad-card-contenido {
   flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  min-height: 72px;
-  padding: 12px 72px 12px 20px;
+  gap: 8px;
 }
 
-.carta-modalidad-card--mesa .carta-modalidad-card-nombre {
-  font-size: 1.3rem;
-  letter-spacing: 3px;
-  text-align: left;
-  text-shadow: none;
-}
-
-.carta-modalidad-card--mesa .carta-modalidad-card-nota {
-  font-size: 0.82rem;
-  font-weight: 500;
-  color: var(--color-texto-suave);
-  text-shadow: none;
+.carta-modalidad-card-nota {
+  text-align: center;
 }
 
 @media (max-width: 640px) {
@@ -1324,10 +1315,13 @@ box-shadow:0 8px 30px rgba(0,0,0,.35);
   .carta-modalidad-card--delivery {
     height: clamp(190px, 56vw, 230px);
   }
+  .carta-modalidad-card--mesa {
+    height: calc(clamp(190px, 56vw, 230px) * 0.62);
+  }
   .carta-modalidad-card-contenido {
     padding: 0 64px 0 18px;
   }
-  .carta-modalidad-card--delivery .carta-modalidad-card-nombre {
+  .carta-modalidad-card-nombre {
     letter-spacing: clamp(4px, 9vw, 10px);
   }
   .carta-modalidad-card-flecha {
