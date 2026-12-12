@@ -1374,6 +1374,10 @@ function actualizarVistaEstadoCarta() {
     estadoEl.classList.toggle('cerrado', !e.abierto);
   }
 
+  // Pantalla de modalidad: con la sucursal cerrada, Delivery aclara que se puede programar.
+  const notaModalidad = document.getElementById('carta-modalidad-cerrado');
+  if (notaModalidad) notaModalidad.hidden = e.abierto;
+
   // El aviso de "cerrado" vive solo en el checkout (el chip del header ya lo dice).
   const avisoCheckout = document.getElementById('checkout-aviso-cerrado');
   if (avisoCheckout) avisoCheckout.hidden = e.abierto || esCartaSoloLectura();
