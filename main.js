@@ -7186,12 +7186,12 @@ function cartelCuponTextoDefecto(cfg) {
   return `${t} con el código ${cfg.codigo} · Tocá para aplicar`;
 }
 
-// Texto por defecto de la píldora del landing (admin.js: cartelCuponTextoPortada)
+// Píldora del landing (texto por defecto en 2 partes; admin.js: cartelCuponTextoPortada)
+// título grande "20% OFF" y debajo "con el código X" (+ aclaraciones si las hay).
 function cartelCuponTextoPortada(cfg) {
-  let t = cartelCuponResumen(cfg);
-  if (cfg.primera_compra) t += ' en tu primer pedido';
-  if (Number(cfg.compra_minima) > 0) t += ` (mínimo ${cartelCuponFormatoMonto(cfg.compra_minima)})`;
-  return `🔥 ${t} con ${cfg.codigo} · Tocá y se aplica`;
+  let sub = cfg.primera_compra ? `en tu primer pedido · código ${cfg.codigo}` : `con el código ${cfg.codigo}`;
+  if (Number(cfg.compra_minima) > 0) sub += ` · mín. ${cartelCuponFormatoMonto(cfg.compra_minima)}`;
+  return { titulo: cartelCuponResumen(cfg), sub };
 }
 
 // Estado visible: null (oculto) | 'ofrecer' | 'listo' | 'aplicado'
@@ -7214,9 +7214,18 @@ function cartelCuponRender() {
     else if (estado === 'listo') texto = `✓ Código ${cfg.codigo} listo · se aplica al pagar`;
     else if (estado === 'aplicado') texto = `✓ ${cartelCuponResumen(cfg)} aplicado`;
     // Portada: texto propio. Cuando el servidor ya validó ('aplicado') se oculta.
-    let textoPortada = '';
-    if (estado === 'ofrecer') textoPortada = cfg.texto || cartelCuponTextoPortada(cfg);
-    else if (estado === 'listo') textoPortada = `✓ ${cfg.codigo} listo · se descuenta al confirmar tu pedido`;
+    // Portada: título, sub y aria. Texto del admin = título único; vacío = 2 líneas.
+    const portada = { titulo: '', sub: '', aria: '', propio: false };
+    if (estado === 'ofrecer') {
+      if (cfg.texto) {
+        portada.titulo = cfg.texto; portada.propio = true; portada.aria = `${cfg.texto}. Aplicar cupón`;
+      } else {
+        const d = cartelCuponTextoPortada(cfg);
+        portada.titulo = d.titulo; portada.sub = d.sub; portada.aria = `${d.titulo} ${d.sub}. Aplicar cupón`;
+      }
+    } else if (estado === 'listo') {
+      portada.titulo = `✓ ${cfg.codigo} listo · se descuenta al confirmar tu pedido`;
+    }
 
     document.querySelectorAll('[data-cartel-cupon]').forEach((caja) => {
       const enCarta = caja.dataset.cartelCupon === 'carta';
@@ -7227,10 +7236,18 @@ function cartelCuponRender() {
       caja.hidden = !mostrar;
       caja.classList.toggle('cartel-cupon-ok', estado === 'listo' || estado === 'aplicado');
       const accion = caja.querySelector('[data-cc-accion]');
-      if (accion) {
-        // Portada: el "·" queda pegado a la palabra anterior (no abre la 2ª línea al partirse).
-        accion.textContent = enCarta ? texto : textoPortada.replace(' · ', '\u00A0· ');
+      if (accion && enCarta) {
+        accion.textContent = texto;
         accion.disabled = estado !== 'ofrecer';
+      } else if (accion) {
+        // El "·" queda pegado a la palabra anterior (no abre la 2ª línea al partirse).
+        accion.querySelector('[data-cc-titulo]').textContent = portada.titulo.replace(' · ', '\u00A0· ');
+        accion.querySelector('[data-cc-sub]').textContent = portada.sub;
+        if (portada.aria) accion.setAttribute('aria-label', portada.aria);
+        else accion.removeAttribute('aria-label');
+        accion.disabled = estado !== 'ofrecer';
+        caja.classList.toggle('cupon-pildora-listo', estado === 'listo');
+        caja.classList.toggle('cupon-pildora-propio', portada.propio);
       }
     });
     if (estado) pmTrackUnaVez(`cartel_cupon_visto|${cfg.codigo}`, 'cartel_cupon_visto', { coupon: pmCodigoCupon(cfg.codigo) });

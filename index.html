@@ -164,7 +164,13 @@
       <p class="hero-subtitle">Elegí tu sucursal y hacé tu pedido en segundos.</p>
       <!-- Cupón (037; lo maneja main.js, solo si el servidor dice que está activo): píldora del hero, sin ×, en el flujo -->
       <div id="cartel-cupon" class="cupon-pildora" data-cartel-cupon="portada" role="region" aria-label="Cupón de descuento" hidden>
-        <button type="button" class="cupon-pildora-boton" data-cc-accion aria-live="polite"></button>
+        <button type="button" class="cupon-pildora-boton" data-cc-accion aria-live="polite">
+          <span class="cupon-pildora-cuerpo">
+            <span class="cupon-pildora-titulo" data-cc-titulo></span>
+            <span class="cupon-pildora-sub" data-cc-sub></span>
+          </span>
+          <span class="cupon-pildora-chip" aria-hidden="true">APLICAR &rsaquo;</span>
+        </button>
       </div>
       <a href="#sucursales" class="btn-hero-cta">
         <span aria-hidden="true">↓</span> Elegir sucursal
