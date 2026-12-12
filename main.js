@@ -5912,6 +5912,22 @@ function fidelidadActualizarBarra() {
   }
 }
 
+// Lleva al bloque de fidelidad de la página (hero, tarjetas de sucursal y chip de la carta)
+// con scroll suave y un destaque breve. Respeta prefers-reduced-motion.
+let fidelidadDestaqueTimer = null;
+function fidelidadIrAlBloque() {
+  const bloque = fidelidadEl('fidelidad-tarjeta');
+  if (!bloque || bloque.hidden) return false;
+  const reducido = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  try { bloque.scrollIntoView({ behavior: reducido ? 'auto' : 'smooth', block: 'start' }); }
+  catch (e) { bloque.scrollIntoView(); }
+  try { bloque.focus({ preventScroll: true }); } catch (e) {}
+  bloque.classList.add('fidelidad-destaque');
+  clearTimeout(fidelidadDestaqueTimer);
+  fidelidadDestaqueTimer = setTimeout(() => bloque.classList.remove('fidelidad-destaque'), 1800);
+  return true;
+}
+
 function fidelidadSetEtapaVisible(visible) {
   try {
     fidelidadEtapaVisible = !!visible;

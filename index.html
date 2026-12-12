@@ -181,8 +181,34 @@
     </div>
   </header>
 
-  <!-- Fidelidad: bloque de la página (entre el hero y las sucursales; lo maneja main.js, hidden hasta cargar la config) -->
-  <section id="fidelidad-tarjeta" class="fidelidad-bloque" aria-label="Tarjeta de fidelidad" hidden>
+  <section class="sucursales" id="sucursales" aria-labelledby="titulo-sucursales">
+    <div class="titulo-seccion reveal">
+      <span class="eyebrow">Elegí tu sucursal</span>
+      <h2 id="titulo-sucursales">¿Desde dónde querés hacer tu pedido?</h2>
+      <p class="menu-nota">Cada sucursal tiene su propio menú.</p>
+    </div>
+
+    <!--
+      Las tarjetas de sucursales se generan dinámicamente desde main.js,
+      leyendo los datos de data/sucursales.json.
+      Para agregar, quitar o modificar una sucursal (dirección, horarios,
+      links de WhatsApp/Pedix/PedidosYa, etc.) editá ese archivo JSON,
+      no hace falta tocar este HTML.
+    -->
+    <!-- 039: encargos de Navidad (lo muestra js/encargos.js solo si el servidor dice que está abierto) -->
+    <div id="encargos-entrada" class="encargos-entrada" hidden>
+      <h3>Encargos de Navidad</h3>
+      <p id="encargos-entrada-texto"></p>
+      <button type="button" id="encargos-abrir" class="encargos-boton encargos-boton-entrada" aria-haspopup="dialog">Ver y encargar</button>
+    </div>
+
+    <div class="sucursales-lista" id="sucursales-lista">
+      <p style="color:#a8a8a8;text-align:center;width:100%;">Cargando sucursales...</p>
+    </div>
+  </section>
+
+  <!-- Fidelidad: bloque de la página (debajo de las sucursales; lo maneja main.js, hidden hasta cargar la config) -->
+  <section id="fidelidad-tarjeta" class="fidelidad-bloque" aria-label="Tarjeta de fidelidad" tabindex="-1" hidden>
     <div class="fidelidad-bloque-int">
       <!-- Vista: invitación (sin datos guardados) -->
       <div id="fidelidad-vista-invitacion">
@@ -242,32 +268,6 @@
       </div>
 
       <p id="fidelidad-estado" class="fidelidad-estado" role="status" aria-live="polite" hidden></p>
-    </div>
-  </section>
-
-  <section class="sucursales" id="sucursales" aria-labelledby="titulo-sucursales">
-    <div class="titulo-seccion reveal">
-      <span class="eyebrow">Elegí tu sucursal</span>
-      <h2 id="titulo-sucursales">¿Desde dónde querés hacer tu pedido?</h2>
-      <p class="menu-nota">Cada sucursal tiene su propio menú.</p>
-    </div>
-
-    <!--
-      Las tarjetas de sucursales se generan dinámicamente desde main.js,
-      leyendo los datos de data/sucursales.json.
-      Para agregar, quitar o modificar una sucursal (dirección, horarios,
-      links de WhatsApp/Pedix/PedidosYa, etc.) editá ese archivo JSON,
-      no hace falta tocar este HTML.
-    -->
-    <!-- 039: encargos de Navidad (lo muestra js/encargos.js solo si el servidor dice que está abierto) -->
-    <div id="encargos-entrada" class="encargos-entrada" hidden>
-      <h3>Encargos de Navidad</h3>
-      <p id="encargos-entrada-texto"></p>
-      <button type="button" id="encargos-abrir" class="encargos-boton encargos-boton-entrada" aria-haspopup="dialog">Ver y encargar</button>
-    </div>
-
-    <div class="sucursales-lista" id="sucursales-lista">
-      <p style="color:#a8a8a8;text-align:center;width:100%;">Cargando sucursales...</p>
     </div>
   </section>
 
