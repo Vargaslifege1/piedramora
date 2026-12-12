@@ -5057,6 +5057,7 @@ body.confirmacion-abierta {
   scroll-margin-top: calc(var(--navbar-alto, 70px) + 12px);
 }
 .fidelidad-bloque[hidden] { display: none; }
+@media (max-width: 480px) { .fidelidad-bloque { margin-top: -34px; } }
 .fidelidad-bloque-int {
   max-width: 560px;
   margin: 0 auto;
