@@ -5784,12 +5784,14 @@ function fidelidadDibujarInvitacion(config) {
   }
 }
 
-function fidelidadMostrarEstado(texto, esError) {
+// Mensajes dentro de la tarjeta: informativo (por defecto), de éxito (esOk) o de error.
+function fidelidadMostrarEstado(texto, esError, esOk) {
   const el = fidelidadEl('fidelidad-estado');
   if (!el) return;
   el.textContent = texto || '';
   el.hidden = !texto;
   el.classList.toggle('es-error', !!esError);
+  el.classList.toggle('es-ok', !esError && !!esOk);
 }
 
 function fidelidadMostrarVista(vista) {
@@ -6416,7 +6418,7 @@ async function fidelidadBorrarDatos() {
     fidelidadOlvidarCliente();
     fidelidadInvalidarCache();
     fidelidadMostrarVista('invitacion');
-    fidelidadMostrarEstado('Listo, borramos tus datos.', false);
+    fidelidadMostrarEstado('Listo, borramos tus datos.', false, true);
   } catch (error) {
     console.warn('Fidelidad: no se pudieron borrar los datos.', error);
     fidelidadMostrarEstado(FIDELIDAD_MSG_ERROR, true);

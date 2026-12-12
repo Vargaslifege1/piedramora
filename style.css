@@ -5285,12 +5285,24 @@ body.confirmacion-abierta {
   cursor: pointer;
 }
 .fidelidad-check input { margin-top: 3px; width: 18px; height: 18px; flex: 0 0 auto; accent-color: var(--color-rojo); }
-.fidelidad-error,
-.fidelidad-estado { margin: 0 0 10px; font-size: 0.85rem; color: #ff5a5f; }
-.fidelidad-estado:not(.es-error) { color: var(--color-texto-suave); }
+.fidelidad-error { margin: 0 0 10px; font-size: 0.85rem; color: #ff5a5f; }
+/* Mensajes de estado dentro de la tarjeta: informativo, éxito y error */
+.fidelidad-estado {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-left: 3px solid var(--color-texto-suave);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--color-texto);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+.fidelidad-estado.es-ok { border-color: rgba(76, 175, 80, 0.45); border-left-color: #4caf50; background: rgba(76, 175, 80, 0.1); }
+.fidelidad-estado.es-error { border-color: rgba(227, 30, 36, 0.5); border-left-color: var(--color-rojo); background: rgba(227, 30, 36, 0.1); color: #ff8a8e; }
 /* Cabecera con saludo + herramientas (refrescar y opciones) */
-.fidelidad-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-.fidelidad-cabecera .fidelidad-saludo { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.fidelidad-cabecera { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-bottom: 10px; }
+.fidelidad-cabecera .fidelidad-saludo { flex: 1 1 110px; margin: 0; min-width: 0; font-size: 1.1rem; overflow-wrap: anywhere; }
 .fidelidad-btn-otro {
   min-height: 36px;
   padding: 4px 10px;
@@ -5307,7 +5319,8 @@ body.confirmacion-abierta {
 }
 .fidelidad-btn-otro:hover { color: var(--color-texto); border-color: rgba(255, 255, 255, 0.4); }
 .fidelidad-btn-otro:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: 2px; }
-.fidelidad-herramientas { display: flex; align-items: center; gap: 2px; flex: 0 0 auto; }
+/* Acciones ancladas a la derecha, también si pasan a otra línea */
+.fidelidad-herramientas { display: flex; align-items: center; gap: 2px; flex: 0 0 auto; margin-left: auto; }
 .fidelidad-icono-btn {
   width: 44px;
   height: 44px;
@@ -5358,17 +5371,20 @@ body.confirmacion-abierta {
 
 /* Banner de próximo hito */
 .fidelidad-proximo {
-  margin: 0 0 12px;
-  padding: 12px 14px;
+  margin: 0 0 14px;
+  padding: 14px 16px;
   border: 1px solid var(--color-dorado);
-  border-radius: 10px;
-  background: rgba(217, 164, 65, 0.12);
-  color: var(--color-texto);
-  font-size: 1rem;
-  font-weight: 700;
-  line-height: 1.35;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(217, 164, 65, 0.24), rgba(217, 164, 65, 0.08));
+  color: var(--color-dorado);
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
 }
 .fidelidad-proximo.secundario {
+  text-align: left;
   padding: 0;
   border: 0;
   background: none;
