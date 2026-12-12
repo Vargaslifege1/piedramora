@@ -2279,7 +2279,9 @@ function obtenerCategoriasYSusProductosPorSucursal(sucursalId) {
 
   CARTAS_UNIFICADAS.categorias.forEach(cat => {
     // Las medias (media_de) no tienen tarjeta propia: van como opción en la tarjeta de su entera.
-    const prodsDeEstaCat = productosSucursal.filter(p => p.categoria === cat.id && !p.media_de);
+    // En Mesa, Promos solo lista las que tienen oferta de mesa vigente.
+    const prodsDeEstaCat = productosSucursal.filter(p => p.categoria === cat.id && !p.media_de
+      && !(cartaModalidadSeleccionada === 'mesa' && esCategoriaPromo(p) && !productoTieneOferta(p)));
     if (prodsDeEstaCat.length > 0) {
       categoriasValidas.push({
         ...cat,
@@ -5483,6 +5485,8 @@ document.addEventListener('click', (e) => {
       if (navCat2) navCat2.style.display = 'flex';
       mostrarEtapaCategorias();
       if (cartaListaCategoriasVertical) cartaListaCategoriasVertical.innerHTML = '';
+      // Las categorías visibles dependen de la modalidad.
+      cartaActualData = { categorias: obtenerCategoriasYSusProductosPorSucursal(cartaActualSucursalId) };
       renderCategoriasVertical();
       if (cartaProductosLista) cartaProductosLista.innerHTML = '';
       if (cartaTituloCategoriaActiva) cartaTituloCategoriaActiva.textContent = '';

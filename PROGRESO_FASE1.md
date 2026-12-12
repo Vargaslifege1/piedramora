@@ -57,6 +57,7 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
 
 ## Últimos cambios
 
+- 2026-12-12: Mesa sin Promos vacías de oferta (rama `fix/mesa-sin-promos`, sin mergear; solo `main.js`, sin SQL): en modo mesa la categoría Promos solo lista productos con `mesa_oferta` vigente; si no queda ninguno no hay tarjeta, pestaña ni productos. Las categorías se recalculan al elegir la modalidad. Delivery/takeaway igual. Pendiente: prueba del dueño.
 - 2026-12-12: fix del scroll al bloque de fidelidad en celular (rama `fix/fidelidad-scroll-movil`, mergeada a `main`; solo `main.js`, sin SQL): `fidelidadIrAlBloque` usa `window.scrollTo` porque `scrollIntoView` sumaba el `scroll-padding-top: 250px` global y quedaba corto. Probado por el dueño.
 - 2026-12-12: Maestro Quiroga cerrado (rama `feature/maestro-quiroga-alias`, mergeada a `main` y publicada el 2026-12-12; migraciones 041 y 042 sin aplicar):
   - `"atiendeDesde": "intendente-lascano"` en `data/sucursales.json` + `sucursalOperativaId` en `main.js`: "Ver carta", `?sucursal=`, `#carta-` y "Volver a la carta" abren Lascano.
