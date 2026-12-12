@@ -1562,6 +1562,21 @@ function programarConsultaModalidades() {
   }, 350);
 }
 
+// Dirección y "Cómo llegar" del local donde se retira (solo con Retiro elegido).
+function actualizarRetiroInfo() {
+  const caja = document.getElementById('retiro-info');
+  if (!caja) return;
+  const sucursal = SUCURSALES[cartaActualSucursalId];
+  const visible = !!sucursal && !checkoutEsDelivery();
+  caja.hidden = !visible;
+  if (!visible) return;
+  document.getElementById('retiro-direccion').textContent = sucursal.direccion || '';
+  const enlace = document.getElementById('retiro-como-llegar');
+  const url = PM.urlExternaSegura(sucursal.maps_url, '');
+  enlace.hidden = !url;
+  if (url) enlace.href = url;
+}
+
 function actualizarModalidadesUI() {
   const btnDelivery = document.querySelector('[data-tipo-entrega="delivery"]');
   const btnRetiro = document.querySelector('[data-tipo-entrega="retiro"]');
@@ -1597,6 +1612,7 @@ function actualizarModalidadesUI() {
     aviso.textContent = base ? `${base}${aviso.dataset.cambio || ''}` : '';
     aviso.hidden = !base;
   }
+  actualizarRetiroInfo();
 }
 
 function mostrarErrorModalidad(mensaje) {
@@ -3925,6 +3941,7 @@ document.querySelectorAll('[data-tipo-entrega]').forEach(btn => {
       items: pmItemsCarritoGA()
     });
     limpiarErrorModalidad();
+    actualizarRetiroInfo();
     programarCotizacionEnvio();
   });
 });

@@ -2281,6 +2281,26 @@ box-shadow:0 8px 30px rgba(0,0,0,.35);
   border-color: rgba(255, 255, 255, 0.08);
 }
 
+.retiro-info {
+  margin-top: 10px;
+}
+
+.retiro-info[hidden],
+.retiro-info a[hidden] {
+  display: none;
+}
+
+.retiro-info p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.retiro-info a {
+  display: inline-block;
+  text-decoration: none;
+}
+
 .entrega-aviso {
   margin: 6px 0 0;
   color: var(--color-dorado);
