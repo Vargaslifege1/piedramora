@@ -5048,15 +5048,62 @@ body.confirmacion-abierta {
 }
 
 /* ===== Fidelidad: tarjeta en la carta, premios en el checkout (3D-2) ===== */
-.fidelidad-tarjeta {
-  /* Chip dentro del header; el panel es un popover anclado al header (sticky). */
-  flex: 0 1 auto;
-  min-width: 0;
-  color: var(--color-texto);
+/* Bloque de fidelidad en la página: compacto, entre el hero y las sucursales */
+.fidelidad-bloque {
+  padding: 28px 16px 8px;
+  scroll-margin-top: calc(var(--navbar-alto, 70px) + 12px);
 }
-.fidelidad-tarjeta[hidden] { display: none; }
-/* Chip */
-.fidelidad-barra {
+.fidelidad-bloque[hidden] { display: none; }
+/* Con el bloque arriba, las sucursales quedan más cerca */
+.fidelidad-bloque:not([hidden]) + .sucursales { --suc-pad-top: 44px; padding-top: 44px; }
+.fidelidad-bloque-int {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 16px;
+  background: var(--color-card);
+  border: 1px solid rgba(217, 164, 65, 0.45);
+  border-radius: 14px;
+  color: var(--color-texto);
+  text-align: left;
+  transition: border-color 0.4s ease, box-shadow 0.4s ease;
+}
+/* Destaque breve al llegar desde la carta (sin movimiento) */
+.fidelidad-bloque.fidelidad-destaque .fidelidad-bloque-int {
+  border-color: var(--color-dorado);
+  box-shadow: 0 0 0 2px rgba(217, 164, 65, 0.55), 0 0 22px rgba(217, 164, 65, 0.25);
+}
+.fidelidad-bloque-int > :first-child { margin-top: 0; }
+/* Sellos: 2 filas de 5 en celular; una fila con todos los del ciclo si entra (escritorio) */
+.fidelidad-bloque .fidelidad-sellos { gap: 6px 6px; margin: 2px 0 10px; }
+.fidelidad-bloque .fidelidad-sello { max-width: 40px; font-size: 0.8rem; }
+.fidelidad-bloque .fidelidad-sello.hito { max-width: 44px; }
+@media (min-width: 700px) {
+  .fidelidad-bloque .fidelidad-sellos {
+    grid-template-columns: repeat(var(--fid-todos, var(--fid-cols, 5)), minmax(0, 1fr));
+  }
+}
+/* Invitación */
+.fidelidad-inv-titulo { margin: 0 0 10px; font-size: 1.05rem; line-height: 1.25; letter-spacing: 0.01em; }
+.fidelidad-inv-lineas { list-style: none; margin: 2px 0 12px; padding: 0; display: grid; gap: 3px; }
+.fidelidad-inv-lineas li { font-size: 0.85rem; line-height: 1.35; color: var(--color-texto-suave); }
+.fidelidad-inv-lineas li:first-child { color: var(--color-texto); font-weight: 600; }
+.fidelidad-btn-ancho { width: 100%; }
+/* Formulario compacto, inline */
+.fidelidad-form { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
+.fidelidad-form[hidden],
+.fidelidad-sellos[hidden] { display: none; }
+.fidelidad-form > * { grid-column: 1 / -1; }
+.fidelidad-form > .fidelidad-campo:nth-of-type(1),
+.fidelidad-form > .fidelidad-campo:nth-of-type(2) { grid-column: auto; }
+.fidelidad-form .fidelidad-campo { margin-bottom: 6px; }
+.fidelidad-form .fidelidad-campo label { margin-bottom: 2px; font-size: 0.74rem; }
+.fidelidad-form .fidelidad-campo input { min-height: 38px; padding: 5px 10px; font-size: 0.9rem; }
+.fidelidad-form .fidelidad-aviso { margin: 2px 0 6px; font-size: 0.68rem; line-height: 1.35; }
+.fidelidad-form .fidelidad-check { margin: 4px 0 8px; font-size: 0.78rem; gap: 8px; }
+.fidelidad-form .fidelidad-btn { min-height: 40px; padding: 8px 16px; }
+/* Chip de la carta (sin emoji) */
+.fidelidad-chip {
+  flex: 0 1 auto;
   display: inline-flex;
   align-items: center;
   max-width: 44vw;
@@ -5074,74 +5121,11 @@ body.confirmacion-abierta {
   white-space: nowrap;
   cursor: pointer;
 }
-.fidelidad-barra-texto { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fidelidad-barra[aria-expanded="true"] { background: rgba(217, 164, 65, 0.28); }
-.fidelidad-barra:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: 2px; }
-/* Popover: bajo el header, con scroll interno. En celular ocupa todo el ancho (sheet). */
-.fidelidad-panel {
-  display: none;
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
-  z-index: 7;
-  max-height: 72vh;
-  max-height: 72dvh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  background: var(--color-card);
-  border: 1px solid rgba(217, 164, 65, 0.45);
-  border-top: 0;
-  border-radius: 0 0 16px 16px;
-  box-shadow: 0 24px 40px -12px rgba(0, 0, 0, 0.7);
-}
-.fidelidad-tarjeta.abierta .fidelidad-panel { display: block; }
-.fidelidad-panel-int { position: relative; padding: 14px 16px 16px; }
-.fidelidad-panel-int > :first-child { margin-top: 0; }
-.fidelidad-panel-cerrar {
-  position: absolute;
-  top: 6px;
-  right: 8px;
-  width: 36px;
-  height: 36px;
-  background: transparent;
-  border: 0;
-  color: var(--color-texto-suave);
-  font-size: 1.6rem;
-  line-height: 1;
-  cursor: pointer;
-}
-.fidelidad-panel-cerrar:hover { color: var(--color-texto); }
-/* Invitación (primera vista) */
-.fidelidad-inv-titulo { margin: 0 0 10px; padding-right: 36px; font-size: 1.05rem; line-height: 1.25; letter-spacing: 0.01em; }
-.fidelidad-inv-lineas { list-style: none; margin: 4px 0 12px; padding: 0; display: grid; gap: 4px; }
-.fidelidad-inv-lineas li { font-size: 0.85rem; line-height: 1.35; color: var(--color-texto-suave); }
-.fidelidad-inv-lineas li:first-child { color: var(--color-texto); font-weight: 600; }
-.fidelidad-btn-ancho { width: 100%; }
-.fidelidad-panel .fidelidad-cabecera { padding-right: 40px; }
-/* Formulario compacto dentro del popover */
-.fidelidad-form { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; padding-top: 28px; }
-.fidelidad-form[hidden],
-.fidelidad-sellos[hidden] { display: none; }
-.fidelidad-form > * { grid-column: 1 / -1; }
-.fidelidad-form > .fidelidad-campo:nth-of-type(1),
-.fidelidad-form > .fidelidad-campo:nth-of-type(2) { grid-column: auto; }
-.fidelidad-form .fidelidad-campo { margin-bottom: 6px; }
-.fidelidad-form .fidelidad-campo label { margin-bottom: 2px; font-size: 0.74rem; }
-.fidelidad-form .fidelidad-campo input { min-height: 38px; padding: 5px 10px; font-size: 0.9rem; }
-.fidelidad-form .fidelidad-aviso { margin: 2px 0 6px; font-size: 0.68rem; line-height: 1.35; }
-.fidelidad-form .fidelidad-check { margin: 4px 0 8px; font-size: 0.78rem; gap: 8px; }
-.fidelidad-form .fidelidad-btn { min-height: 40px; padding: 8px 16px; }
-@media (min-width: 700px) {
-  .fidelidad-panel {
-    left: auto;
-    right: 16px;
-    width: 380px;
-    border-top: 1px solid rgba(217, 164, 65, 0.45);
-    border-radius: 14px;
-    margin-top: 6px;
-  }
+.fidelidad-chip[hidden] { display: none; }
+.fidelidad-chip-texto { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fidelidad-chip:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .fidelidad-bloque-int { transition: none; }
 }
 .fidelidad-titulo {
   margin: 0 0 8px;

@@ -6104,6 +6104,8 @@ function fidelidadLlenarSellos(sellos, config, medios) {
   sellos.textContent = '';
   const porEn = new Map(config.niveles.map((n) => [n.en, n]));
   sellos.style.setProperty('--fid-cols', String(fidelidadColumnas(config.ciclo)));
+  // Escritorio: una sola fila si el ciclo es corto.
+  sellos.style.setProperty('--fid-todos', String(config.ciclo <= 12 ? config.ciclo : fidelidadColumnas(config.ciclo)));
   for (let i = 1; i <= config.ciclo; i++) {
     const sello = document.createElement('span');
     const hecho = 2 * i <= medios;
