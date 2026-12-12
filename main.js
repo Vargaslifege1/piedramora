@@ -2039,6 +2039,8 @@ function aplicarModoVisualizacionCarta() {
 
   try { cartelCuponRender(); } catch (e) {}
   actualizarBotonFlotanteWhatsapp();
+  // Al volver desde mesa la modalidad se limpia recién acá: el chip puede reaparecer.
+  try { fidelidadActualizarChip(); } catch (e) {}
 }
 
 let cartaOrigenScrollY = null;
@@ -6015,10 +6017,13 @@ function fidelidadResumenEstado() {
 
 // Chip de la carta: solo con el carrito vacío, fuera de modo mesa, en categorías/productos
 // y con el programa activo para este visitante.
+// También en la pantalla de modalidad, donde todavía no se eligió cómo pedir.
 function fidelidadActualizarChip() {
   const chip = fidelidadEl('fidelidad-chip');
   if (!chip) return;
-  const visible = !!fidelidadConfig && fidelidadEtapaVisible && cartaPermitePedidos()
+  const enModalidad = !!cartaEtapaModalidad && cartaEtapaModalidad.classList.contains('carta-etapa-activa')
+    && !esCartaSoloLectura();
+  const visible = !!fidelidadConfig && (enModalidad || (fidelidadEtapaVisible && cartaPermitePedidos()))
     && CARRITO.length === 0 && fidelidadResumenEstado().estado !== 'inactivo';
   chip.hidden = !visible;
 }
