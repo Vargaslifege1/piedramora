@@ -11,7 +11,7 @@ Historial completo de todas las tareas y análisis: [docs/HISTORIAL.md](docs/HIS
 
 ## Migraciones (`supabase/migrations/`)
 
-Aplicadas en la base real: 000 a 039 (no existen 004 a 009). Sin migraciones pendientes.
+Aplicadas en la base real: 000 a 040 (no existen 004 a 009). Sin migraciones pendientes.
 
 - 038 (aplicada) tema navideño: fila `config_negocio.tema_navidad` = `{"activo": false}`
 - 039 (aplicada) encargos de Navidad: tabla `encargos`, `encargos_estado`, `cotizar_encargo`, `crear_encargo`, cupo opcional por opción (cuenta encargos no cancelados; se carga en el admin), un renglón por producto, fidelidad al entregar y `pm_validar_cupon` (cuenta el encargo como compra previa; pasa a ser la vigente).
@@ -32,15 +32,15 @@ Aplicadas en la base real: 000 a 039 (no existen 004 a 009). Sin migraciones pen
 - 034 (aplicada) `calificar_mesa`: un punto cada 2 días por fecha (hora Argentina) en vez de cada 7 días; devuelve `proximo_punto_desde`
 - 036 (aplicada; SELECT de verificación: 42 filas ok) precios de las 21 pizzas enteras y sus medias según la lista de Oeste (mismos precios en Maestro Quiroga, confirmado por el dueño) y alta de 8 medias exclusivas de Oeste; solo cambia `precios`
 - 037 (aplicada; cartel todavía apagado hasta activarlo desde el admin) cartel de cupón: fila `config_negocio.cartel_cupon` (inactiva) y RPC pública `cartel_cupon_publico()` (solo devuelve código, texto, tipo, valor, primera_compra y compra_minima si el cupón está activo, vigente y con usos)
-- 040 (SIN APLICAR) envío medido siempre desde Int. Lascano: config `envio_sucursal_referencia` = "intendente-lascano", helper interno `pm_envio_sucursal_ref`, `pm_calcular_pedido` = copia de la 021 con solo el bloque de envío cambiado (zona, tramos, distancia y radio desde la referencia; el pedido sigue siendo de la sucursal elegida) y RPC pública `cotizar_envio_pedido` (lo de `cotizar_envio` + `medido_desde`). `cotizar_envio` no cambia: los encargos siguen midiendo desde la sucursal más cercana.
+- 040 (aplicada y verificada el 2026-12-07) envío medido siempre desde Int. Lascano: config `envio_sucursal_referencia` = "intendente-lascano", helper interno `pm_envio_sucursal_ref`, `pm_calcular_pedido` = copia de la 021 con solo el bloque de envío cambiado (zona, tramos, distancia y radio desde la referencia; el pedido sigue siendo de la sucursal elegida) y RPC pública `cotizar_envio_pedido` (lo de `cotizar_envio` + `medido_desde`). `cotizar_envio` no cambia: los encargos siguen midiendo desde la sucursal más cercana.
 - 099 rollback opcional de la carta (no se ejecuta salvo emergencia)
 
-Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `valida_cupon` = 027 (con `p_items`); `pm_calcular_pedido` = 021 (040 cuando se aplique); `sucursal_estado` = 025; `crm_clientes` = 026; `pm_validar_cupon` = 039; `calificar_pedido` = 032; `pm_fidelidad_acreditar` y `mi_progreso_fidelidad` = 031.
+Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `valida_cupon` = 027 (con `p_items`); `pm_calcular_pedido` = 040; `sucursal_estado` = 025; `crm_clientes` = 026; `pm_validar_cupon` = 039; `calificar_pedido` = 032; `pm_fidelidad_acreditar` y `mi_progreso_fidelidad` = 031.
 
 ## Pendientes
 
 - Rediseño del cupón dentro de la carta (hoy: línea roja fina con chip APLICAR; se decidió revisarlo más adelante).
-- Aplicar la 040 (con backup antes), correr su verificación y recién ahí publicar el frontend (`node tools/preparar-dist.mjs`): el `main.js` nuevo llama a `cotizar_envio_pedido`, que no existe hasta aplicar la 040. Decidir si los encargos también miden desde Int. Lascano.
+- Decidir si los encargos también miden desde Int. Lascano.
 - Dueño: revisar en pantalla horarios/excepciones (B), Cancelados (C), orden de la carta (E), cartel de modalidades en tarjetas y mensaje de WhatsApp (A).
 - Dueño: activar el cartel de cupón desde el admin (Cupones → Cartel del sitio) cuando quiera mostrarlo.
 - Opcional: cargar `alias`, `cbu` y `titular` en `data/config.json` (`pagos.transferencia`) para que salgan en el WhatsApp.
@@ -76,7 +76,7 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
   - Limpieza: se borran `fidelidadTextoBarra`, `fidelidadTextoNiveles` y el CSS del acordeón/popover.
   - Cupón dentro de la carta: quedó una línea roja fina con chip APLICAR (listo/aplicado en versión mínima), pero **su rediseño queda pendiente**.
 
-- 2026-12-07: envío medido siempre desde Int. Lascano (migración 040 sin aplicar + `main.js`). El checkout llama a `cotizar_envio_pedido` y muestra "a N cuadras de Int. Lascano" (sale de `medido_desde`). Ojo: el centro y Maestro Quiroga quedan a ~31-35 cuadras de Lascano, así que pasan de $3.000 a $6.000 con los tramos actuales (confirmado por el dueño). Probado en Edge headless con Supabase simulado (las dos sucursales: Ojo de Agua $3.000; sin `medido_desde` dice "de la sucursal"). Sin probar: el SQL de la 040 y el sitio publicado.
+- 2026-12-07: envío medido siempre desde Int. Lascano (migración 040, aplicada y verificada el 2026-12-07, + `main.js`). El checkout llama a `cotizar_envio_pedido` y muestra "a N cuadras de Int. Lascano" (sale de `medido_desde`). Ojo: el centro y Maestro Quiroga quedan a ~31-35 cuadras de Lascano, así que pasan de $3.000 a $6.000 con los tramos actuales (confirmado por el dueño). Probado en Edge headless con Supabase simulado (las dos sucursales: Ojo de Agua $3.000; sin `medido_desde` dice "de la sucursal"). Sin probar al escribirlo: el sitio publicado.
 
 - 2026-12-12: retoque 2 de la píldora (solo front): ahora es un botón de dos partes, a la izquierda "20% OFF" grande y "con el código PIEDRAMORA" debajo (más "en tu primer pedido"/"mín. $X" si aplica), a la derecha el chip blanco "APLICAR ›" (centrado en vertical). ~52 px de alto, brillo suave que cruza cada 4,5 s (sin animación con `prefers-reduced-motion`), hover/active nítidos, `aria-label` completo, se quitó el borde punteado. Texto propio del admin = texto principal único (se parte en 2 líneas si hace falta) con el chip. Estado "listo" (toque o `?cupon=`): una línea "✓ PIEDRAMORA listo · se descuenta al confirmar tu pedido", sin chip ni brillo. `main.js` (`cartelCuponRender`, `cartelCuponTextoPortada` devuelve título+sub), `index.html`, `style.css`; GA4 y carta sin cambios. Ojo: "Usar texto sugerido" del admin guarda el texto viejo de una línea como texto propio (se ve, pero sin el diseño de 2 líneas); lo ideal es dejar el campo vacío. Probado en Edge headless (iframe) 360×640, 390×844 y 1366, con/sin Navidad, inicial, con texto propio y "listo".
 - 2026-12-12: retoque de la píldora del cupón (solo front): ahora es un "ticket" compacto (radio 8px, borde interior punteado blanco, sin sombra), ancho según el texto (máx. 290 px en celular), letra 0.8rem en celular y 0.9rem desde 600 px; en escritorio el texto va en una línea y en celular en 2 líneas con `text-wrap: balance` (el "·" se pega a la palabra anterior, vía `\u00A0` en `cartelCuponRender`, solo en la portada). Más aire: 26 px sobre la píldora y 22 px hasta "Elegir sucursal"; hover/active nítidos. Textos, estados y GA4 sin cambios; la carta no se toca. Probado en Edge headless (iframe) a 360×640, 390×844 y 1366, con/sin Navidad y en estado "listo".
