@@ -5187,9 +5187,28 @@ body.confirmacion-abierta {
 .fidelidad-form .fidelidad-campo { margin-bottom: 6px; }
 .fidelidad-form .fidelidad-campo label { margin-bottom: 2px; font-size: 0.74rem; }
 .fidelidad-form .fidelidad-campo input { min-height: 38px; padding: 5px 10px; font-size: 0.9rem; }
-.fidelidad-form .fidelidad-aviso { margin: 2px 0 6px; font-size: 0.68rem; line-height: 1.35; }
+/* Aclaración de la Ley 25.326: separada del resto y legible */
+.fidelidad-form .fidelidad-aviso {
+  margin: 8px 0 4px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
 .fidelidad-form .fidelidad-check { margin: 4px 0 8px; font-size: 0.78rem; gap: 8px; }
-.fidelidad-form .fidelidad-btn { min-height: 40px; padding: 8px 16px; }
+.fidelidad-form .fidelidad-btn { min-height: 42px; padding: 8px 16px; }
+.fidelidad-form .fidelidad-acciones .fidelidad-btn { flex: 1 1 auto; }
+/* Cancelar con peso: botón con borde */
+.fidelidad-form .fidelidad-btn-link {
+  min-height: 42px;
+  padding: 8px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  border-radius: 8px;
+  color: var(--color-texto);
+  font-weight: 700;
+  text-decoration: none;
+}
+.fidelidad-form .fidelidad-btn-link:hover { border-color: var(--color-texto); background: rgba(255, 255, 255, 0.06); }
 /* Chip de la carta (sin emoji) */
 .fidelidad-chip {
   flex: 0 1 auto;
