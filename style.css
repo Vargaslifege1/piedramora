@@ -5072,6 +5072,10 @@ body.confirmacion-abierta {
 .fidelidad-bloque {
   /* Va debajo de las sucursales (que ya traen 90px de aire abajo): se acerca con margen negativo */
   margin-top: -50px;
+  /* .sucursales es position:relative; z-index:1 y su padding inferior se superpone con este margen negativo:
+     sin esto tapa (y se come los clics de) lo que está arriba del bloque, como el botón "Volver a la carta". */
+  position: relative;
+  z-index: 2;
   padding: 0 16px 40px;
   outline: none;
   scroll-margin-top: calc(var(--navbar-alto, 70px) + 12px);
