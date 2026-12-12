@@ -57,6 +57,7 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
 
 ## Últimos cambios
 
+- 2026-12-12: fix del scroll al bloque de fidelidad en celular (rama `fix/fidelidad-scroll-movil`, mergeada a `main`; solo `main.js`, sin SQL): `fidelidadIrAlBloque` usa `window.scrollTo` porque `scrollIntoView` sumaba el `scroll-padding-top: 250px` global y quedaba corto. Probado por el dueño.
 - 2026-12-12: Maestro Quiroga cerrado (rama `feature/maestro-quiroga-alias`, mergeada a `main` y publicada el 2026-12-12; migraciones 041 y 042 sin aplicar):
   - `"atiendeDesde": "intendente-lascano"` en `data/sucursales.json` + `sucursalOperativaId` en `main.js`: "Ver carta", `?sucursal=`, `#carta-` y "Volver a la carta" abren Lascano.
   - Tarjeta: aviso "Ahora atendemos desde Av. Int. Lascano 2153", sin Maps, sin distancia; conserva WhatsApp, teléfono, Pedix y su foto; PedidosYa abre la ficha de Lascano. Mismo orden de botones y alto en las dos. "Más cerca de vos" no aparece con una sola sucursal ubicable.
