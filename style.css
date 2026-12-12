@@ -5780,35 +5780,54 @@ body.confirmacion-abierta {
 .cartel-cupon-accion:focus-visible,
 .cartel-cupon-cerrar:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: -2px; }
 
-/* Portada: píldora dentro del hero, en el flujo (se va sola al scrollear) */
+/* Portada: cupón estilo ticket dentro del hero, en el flujo (se va sola al scrollear) */
 .cupon-pildora {
   display: flex;
   justify-content: center;
-  margin: 20px auto 0;
+  margin: 26px auto 0;
   padding: 0 14px;
 }
 .cupon-pildora[hidden] { display: none; }
-.cupon-pildora:not([hidden]) + .btn-hero-cta { margin-top: 14px; }
+.cupon-pildora:not([hidden]) + .btn-hero-cta { margin-top: 22px; }
 .cupon-pildora-boton {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   box-sizing: border-box;
-  max-width: min(100%, 420px);
-  min-height: 44px;
-  padding: 10px 20px;
+  width: fit-content;
+  max-width: min(100%, 290px); /* celular: se parte en 2 líneas balanceadas */
+  min-height: 40px;
+  padding: 9px 20px;
   border: none;
-  border-radius: 30px;
+  border-radius: 8px;
   background: var(--color-rojo);
   color: #fff;
   font-family: 'Inter', sans-serif;
-  font-size: 0.9rem;
+  font-size: 0.8rem;
   font-weight: 800;
   line-height: 1.3;
   text-align: center;
-  cursor: pointer;
-  box-shadow: 0 6px 18px -6px var(--color-rojo-glow);
   text-wrap: balance;
+  cursor: pointer;
+  transition: filter 0.2s ease, transform 0.1s ease;
 }
+/* Borde interior punteado (ticket) */
+.cupon-pildora-boton::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1px dashed rgba(255, 255, 255, 0.7);
+  border-radius: 5px;
+  pointer-events: none;
+}
+.cupon-pildora-boton:hover:not(:disabled) { filter: brightness(1.12); }
+.cupon-pildora-boton:active:not(:disabled) { filter: brightness(0.92); transform: translateY(1px); }
 .cupon-pildora-boton:disabled { cursor: default; opacity: 1; }
 .cupon-pildora-boton:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: 3px; }
+@media (min-width: 600px) {
+  .cupon-pildora-boton { font-size: 0.9rem; padding: 9px 24px; max-width: 100%; }
+}
 
 /* Dentro de la carta: en el flujo, no fijo */
 .cartel-cupon.cartel-cupon-en-carta {

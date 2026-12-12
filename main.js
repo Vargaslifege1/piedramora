@@ -7228,7 +7228,8 @@ function cartelCuponRender() {
       caja.classList.toggle('cartel-cupon-ok', estado === 'listo' || estado === 'aplicado');
       const accion = caja.querySelector('[data-cc-accion]');
       if (accion) {
-        accion.textContent = enCarta ? texto : textoPortada;
+        // Portada: el "·" queda pegado a la palabra anterior (no abre la 2ª línea al partirse).
+        accion.textContent = enCarta ? texto : textoPortada.replace(' · ', '\u00A0· ');
         accion.disabled = estado !== 'ofrecer';
       }
     });
