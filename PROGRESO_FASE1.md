@@ -5,7 +5,7 @@ Historial completo de todas las tareas y análisis: [docs/HISTORIAL.md](docs/HIS
 ## Estado actual (2026-12-12)
 
 - Encargos de Navidad en `main` (merge de `feature/encargos-navidad`). Migraciones aplicadas hasta la 040; 041 y 042 escritas sin aplicar.
-- Maestro Quiroga cerró (rama `feature/maestro-quiroga-alias`, sin mergear ni publicar): su tarjeta sigue, pero carta, estado y pedidos son los de Int. Lascano.
+- Maestro Quiroga cerró (mergeado a `main` y publicado el 2026-12-12): su tarjeta sigue, pero carta, estado y pedidos son los de Int. Lascano.
 - Sitio: carta por sucursal, carrito, checkout con `crear_pedido`, cupones (no acumulables con promos, medio de pago con descuento ni premios), fidelidad/premios, pedidos programados, estado Abierto/Cerrado, modalidades por día, mensaje de WhatsApp estilo Pedix, medias pizzas como opción "Entera | Media" en la tarjeta de la pizza, ícono de Instagram en la navbar de la portada.
 - Admin: carta (con orden de categorías/productos), pedidos Kanban con sonido, agotados por sucursal, envíos por tramos, horarios y excepciones, cupones, fidelidad, estadísticas y CRM (dueño). Roles: dueño y encargado por sucursal.
 - Seguridad: precios, descuentos, cupones, premios y estados se resuelven en el servidor (RPC + RLS); el navegador nunca decide dinero ni estados.
@@ -44,7 +44,7 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
 ## Pendientes
 
 - Rediseño del cupón dentro de la carta (hoy: línea roja fina con chip APLICAR; se decidió revisarlo más adelante).
-- Maestro Quiroga: probar la rama, mergear a `main`, publicar y recién ahí aplicar 041 y 042.
+- Maestro Quiroga: aplicar 041 y 042 (con backup); siguen sin aplicar hasta que el dueño lo confirme.
 - Maestro Quiroga, revisar en el admin: pedidos pendientes, usuarios asignados a esa sucursal, cupones limitados a ella y el WhatsApp de Encargos.
 - Guardados en `git stash` (sin commitear): `burguer-comun.webp` modificado y `2 cheese.webp`.
 - Dueño: revisar en pantalla horarios/excepciones (B), Cancelados (C), orden de la carta (E), cartel de modalidades en tarjetas y mensaje de WhatsApp (A).
@@ -57,13 +57,13 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
 
 ## Últimos cambios
 
-- 2026-12-12: Maestro Quiroga cerrado (rama `feature/maestro-quiroga-alias`, sin mergear; migraciones 041 y 042 sin aplicar):
+- 2026-12-12: Maestro Quiroga cerrado (rama `feature/maestro-quiroga-alias`, mergeada a `main` y publicada el 2026-12-12; migraciones 041 y 042 sin aplicar):
   - `"atiendeDesde": "intendente-lascano"` en `data/sucursales.json` + `sucursalOperativaId` en `main.js`: "Ver carta", `?sucursal=`, `#carta-` y "Volver a la carta" abren Lascano.
   - Tarjeta: aviso "Ahora atendemos desde Av. Int. Lascano 2153", sin Maps, sin distancia; conserva WhatsApp, teléfono, Pedix y su foto; PedidosYa abre la ficha de Lascano. Mismo orden de botones y alto en las dos. "Más cerca de vos" no aparece con una sola sucursal ubicable.
   - Checkout: con Retiro, dirección de Lascano y "Cómo llegar".
   - Calificaciones: solo Oeste; `?mesa=maestro-quiroga` abre su formulario.
   - Sin probar en el navegador al escribirlo: calificaciones y las dos migraciones.
-- 2026-12-12: pantalla "¿Cómo querés hacer tu pedido?" (mergeada a `main`, sin push; solo front): Delivery/Takeaway primero y alta, con "Podés programarlo" si está cerrada; Mesa debajo, con su foto, más baja y "Estoy en el local · ver la carta"; chip de fidelidad en el encabezado.
+- 2026-12-12: pantalla "¿Cómo querés hacer tu pedido?" (mergeada a `main` y publicada el 2026-12-12; solo front): Delivery/Takeaway primero y alta, con "Podés programarlo" si está cerrada; Mesa debajo, con su foto, más baja y "Estoy en el local · ver la carta"; chip de fidelidad en el encabezado.
 - 2026-12-12: tarjeta de fidelidad dinámica (rama `feature/tarjeta-fidelidad-dinamica`, mergeada a `main`; solo front, sin SQL; reglas y cálculos intactos):
   - Franja de las sucursales sin sellos: "CHEESEBURGER GRATIS" (nombre desde la config).
   - Vista de entrada para todos (con o sin número guardado): sellos que se encienden de a uno y un solo cartel, en loop (~11 s, tiempos en `FIDELIDAD_MS`), pausado fuera de pantalla. Estática solo con `prefers-reduced-motion`. Botón "Activar mi tarjeta" o "Ver mi progreso".
