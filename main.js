@@ -5766,33 +5766,48 @@ function fidelidadDibujarInvitacion(config) {
   const nombre = fidelidadNombreProductoPremio(gratis);
   if (titulo) titulo.textContent = gratis && nombre ? `Tu ${gratis.en}º pedido: ${nombre} gratis` : 'Sumá pedidos y ganá premios';
   fidelidadDibujarFotoPremio(gratis, nombre);
-  if (sellos) {
-    if (config.ciclo <= 24) {
-      sellos.style.setProperty('--fid-cols', String(fidelidadColumnas(config.ciclo)));
-      fidelidadLlenarSellos(sellos, config, 0);
-    } else {
-      sellos.textContent = '';
-    }
-    sellos.hidden = config.ciclo > 24;
-  }
-  if (lineas) {
-    // Reglas en dos líneas; los valores salen de la config.
-    const reglas = [`Cada pedido desde ${formatearPrecioAR(config.pedidoMinimo)} suma un sello`];
-    config.niveles.filter((n) => n.tipo !== 'producto_gratis').forEach((n) => {
-      reglas.push(`en el ${n.en}º, ${n.valor}% de descuento`);
-    });
-    const dias = Array.from(new Set(config.niveles.map((n) => n.dias).filter((d) => d > 0)));
-    const items = [
-      reglas.join(' · '),
-      `${dias.length === 1 ? `Premios válidos ${dias[0]} días` : 'Premios con vencimiento'} · se reinicia cada ${config.ciclo} pedidos`
-    ];
-    lineas.textContent = '';
-    items.forEach((t) => {
-      const li = document.createElement('li');
-      li.textContent = t;
-      lineas.appendChild(li);
-    });
-  }
+  if (!sellos || !lineas) return;
+
+  // La tarjeta se redibuja seguido (abrir la carta, cambiar de etapa): los sellos y las líneas
+  // solo se rearman si cambió la config, para no reiniciar lo que ya se mostró.
+  const firma = JSON.stringify([config.ciclo, config.pedidoMinimo, config.niveles, nombre]);
+  if (sellos.dataset.firma === firma) return;
+  sellos.dataset.firma = firma;
+
+  if (config.ciclo <= 24) fidelidadLlenarSellos(sellos, config, 0, true);
+  else sellos.textContent = '';
+  sellos.hidden = config.ciclo > 24;
+
+  const dias = Array.from(new Set(config.niveles.map((n) => n.dias).filter((d) => d > 0)));
+  const vigencia = dias.length === 1 ? `premios válidos ${dias[0]} días` : 'premios con vencimiento';
+  const items = [{ texto: `Cada pedido desde ${formatearPrecioAR(config.pedidoMinimo)} suma un sello` }];
+  config.niveles.forEach((n, i) => {
+    const ultimo = i === config.niveles.length - 1;
+    items.push({ en: n.en, texto: `${n.en}º: ${fidelidadTextoPremioNivel(n)}${ultimo ? ` · ${vigencia}` : ''}` });
+  });
+  lineas.textContent = '';
+  items.forEach((item) => {
+    const li = document.createElement('li');
+    li.textContent = item.texto;
+    if (item.en) li.dataset.nivel = String(item.en);
+    lineas.appendChild(li);
+  });
+}
+
+// "30% de descuento" / "Cheeseburger gratis", según la config.
+function fidelidadTextoPremioNivel(nivel) {
+  if (nivel.tipo !== 'producto_gratis') return `${nivel.valor}% de descuento`;
+  return `${fidelidadNombreProductoPremio(nivel) || 'Un producto'} gratis`;
+}
+
+// Tocar el sello de un premio resalta su línea (queda así hasta que se toque otro).
+function fidelidadElegirSello(evento) {
+  const sello = evento.target && evento.target.closest ? evento.target.closest('[data-fid-sello]') : null;
+  if (!sello) return;
+  const en = sello.dataset.fidSello;
+  fidelidadEl('fidelidad-inv-lineas')?.querySelectorAll('li[data-nivel]').forEach((li) => {
+    li.classList.toggle('elegida', li.dataset.nivel === en);
+  });
 }
 
 // Mensajes dentro de la tarjeta: informativo (por defecto), de éxito (esOk) o de error.
@@ -6225,17 +6240,23 @@ function fidelidadFormatearVencimientoHora(valor) {
 }
 
 // Dibuja los sellos del ciclo (vista de progreso e invitación; medios = 0 deja todos vacíos).
-function fidelidadLlenarSellos(sellos, config, medios) {
+function fidelidadLlenarSellos(sellos, config, medios, tocables) {
   sellos.textContent = '';
   const porEn = new Map(config.niveles.map((n) => [n.en, n]));
   sellos.style.setProperty('--fid-cols', String(fidelidadColumnas(config.ciclo)));
   // Escritorio: una sola fila si el ciclo es corto.
   sellos.style.setProperty('--fid-todos', String(config.ciclo <= 12 ? config.ciclo : fidelidadColumnas(config.ciclo)));
   for (let i = 1; i <= config.ciclo; i++) {
-    const sello = document.createElement('span');
     const hecho = 2 * i <= medios;
     const mitad = !hecho && medios === 2 * i - 1; // medio círculo
     const nivel = porEn.get(i);
+    // En la tarjeta de presentación los sellos con premio se pueden tocar.
+    const sello = document.createElement(tocables && nivel ? 'button' : 'span');
+    if (tocables && nivel) {
+      sello.type = 'button';
+      sello.dataset.fidSello = String(i);
+      sello.setAttribute('aria-label', `Pedido ${i}: ${fidelidadTextoPremioNivel(nivel)}`);
+    }
     sello.className = 'fidelidad-sello';
     if (hecho) sello.classList.add('lleno');
     if (mitad) sello.classList.add('medio');
@@ -6630,6 +6651,7 @@ function fidelidadTrasPedido() {
 function fidelidadIniciar() {
   try {
     fidelidadEl('fidelidad-chip')?.addEventListener('click', fidelidadClickChip);
+    fidelidadEl('fidelidad-inv-sellos')?.addEventListener('click', fidelidadElegirSello);
     fidelidadEl('fidelidad-volver')?.addEventListener('click', fidelidadClickVolver);
     // Accesos al bloque (línea de las tarjetas): delegados, sobreviven a re-renders.
     document.addEventListener('click', (e) => {

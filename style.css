@@ -5193,6 +5193,19 @@ body.confirmacion-abierta {
 .fidelidad-inv-lineas { list-style: none; margin: 2px 0 12px; padding: 0; display: grid; gap: 3px; }
 .fidelidad-inv-lineas li { font-size: 0.85rem; line-height: 1.35; color: var(--color-texto-suave); }
 .fidelidad-inv-lineas li:first-child { color: var(--color-texto); font-weight: 600; }
+/* Líneas de premio: se resaltan al llegar la animación a su sello o al tocarlo (sin mover el texto) */
+.fidelidad-inv-lineas li[data-nivel] {
+  padding: 2px 8px;
+  border-left: 2px solid transparent;
+  border-radius: 4px;
+  transition: color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease;
+}
+.fidelidad-inv-lineas li.resaltada { color: var(--color-dorado); border-left-color: var(--color-dorado); }
+.fidelidad-inv-lineas li.elegida { color: var(--color-dorado); border-left-color: var(--color-dorado); background: rgba(217, 164, 65, 0.16); }
+/* Sellos con premio tocables */
+button.fidelidad-sello { padding: 0; background: transparent; font-family: inherit; line-height: 1; cursor: pointer; }
+button.fidelidad-sello:hover { box-shadow: 0 0 0 3px rgba(217, 164, 65, 0.25); }
+button.fidelidad-sello:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: 2px; }
 .fidelidad-btn-ancho { width: 100%; }
 /* Formulario compacto, inline */
 .fidelidad-form { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
