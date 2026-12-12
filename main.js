@@ -334,15 +334,6 @@ function crearBotonesPedido(botones, sucursal) {
     }));
   }
 
-  if (botones.pedix) {
-    piezas.push(crearBoton({
-      href: botones.pedix,
-      icono: ICONOS.pedix,
-      texto: 'Pedir por Pedix',
-      tracking: atributoTracking('pedix', sucursal)
-    }));
-  }
-
   const telefono = String(botones.telefono || '').replace(/[^\d+]/g, '');
   if (telefono) {
     piezas.push(`
@@ -358,6 +349,16 @@ function crearBotonesPedido(botones, sucursal) {
       icono: ICONOS.pedidosya,
       texto: 'Pedir por PedidosYa',
       tracking: atributoTracking('pedidosya', sucursal)
+    }));
+  }
+
+  // Último: es la fila propia de cada tarjeta (las anteriores coinciden entre sucursales).
+  if (botones.pedix) {
+    piezas.push(crearBoton({
+      href: botones.pedix,
+      icono: ICONOS.pedix,
+      texto: 'Pedir por Pedix',
+      tracking: atributoTracking('pedix', sucursal)
     }));
   }
 
@@ -989,7 +990,7 @@ function crearTarjetaSucursal(sucursal) {
       </div>
 
       <div class="sucursal-info">
-        <p class="sucursal-direccion">
+        <p class="sucursal-direccion${esAlias ? ' sucursal-direccion--reservada' : ''}"${esAlias ? ' aria-hidden="true"' : ''}>
           ${ICONO_UBICACION}
           ${direccion}
         </p>

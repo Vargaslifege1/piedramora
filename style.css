@@ -736,6 +736,11 @@ body {
   margin-top: 0;
 }
 
+/* Cerrada: la dirección no se muestra (la dice el aviso) pero guarda la fila, para alinear con las demás */
+.sucursal-direccion--reservada {
+  visibility: hidden;
+}
+
 .sucursal-horario {
   margin-top: 8px;
 }
