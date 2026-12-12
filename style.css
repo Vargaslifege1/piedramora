@@ -5156,6 +5156,7 @@ body.confirmacion-abierta {
   row-gap: 10px;
 }
 .fidelidad-escaparate[hidden] { display: none; }
+#fidelidad-vista-progreso + .fidelidad-escaparate { margin-top: 14px; }
 .fidelidad-inv-foto {
   grid-area: foto;
   width: 100%;

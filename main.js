@@ -5581,6 +5581,7 @@ let fidelidadCache = { telefono: '', progreso: null, progresoEn: 0, premios: nul
 const fidelidadEnCurso = { progreso: null, premios: null };
 let fidelidadVista = 'invitacion'; // invitacion | form | progreso | cargando (cliente guardado, esperando datos)
 let fidelidadOcupada = false;
+let fidelidadProgresoVacio = false; // cliente guardado con 0 sellos y sin premios: ve la presentación
 let fidelidadActualizarBloqueadoHasta = 0;
 
 function fidelidadEl(id) {
@@ -5925,12 +5926,21 @@ function fidelidadMostrarVista(vista) {
   const inv = fidelidadEl('fidelidad-vista-invitacion');
   const form = fidelidadEl('fidelidad-form');
   const prog = fidelidadEl('fidelidad-vista-progreso');
-  if (inv) inv.hidden = vista !== 'invitacion';
+  // Con 0 sellos, la presentación acompaña al progreso (debajo del saludo y las acciones).
+  const conPresentacion = vista === 'progreso' && fidelidadProgresoVacio;
+  if (inv) inv.hidden = vista !== 'invitacion' && !conPresentacion;
   if (form) form.hidden = vista !== 'form';
   if (prog) prog.hidden = vista !== 'progreso';
+  if (inv && prog) {
+    if (conPresentacion) prog.after(inv);
+    else prog.before(inv);
+  }
   // La invitación la ve quien no tiene tarjeta; si hay una guardada (falló la carga), el botón reintenta.
   const ver = fidelidadEl('fidelidad-btn-ver');
-  if (ver && vista === 'invitacion') ver.textContent = fidelidadLeerCliente() ? 'Ver mi progreso' : 'Activar mi tarjeta';
+  if (ver) {
+    ver.hidden = conPresentacion; // ya la tiene activada
+    if (vista === 'invitacion') ver.textContent = fidelidadLeerCliente() ? 'Ver mi progreso' : 'Activar mi tarjeta';
+  }
   fidelidadActualizarBarra();
 }
 
@@ -6393,7 +6403,12 @@ function fidelidadDibujarProgreso(cliente, datos) {
     .filter((p) => p && new Date(p.vencimiento).getTime() > ahora)
     .sort((a, b) => new Date(a.vencimiento).getTime() - new Date(b.vencimiento).getTime());
 
+  // Sin nada ganado todavía, los sellos los muestra la presentación (si ya está armada).
+  fidelidadProgresoVacio = medios === 0 && !vigentes.length && progreso.activo !== false
+    && !!fidelidadEl('fidelidad-inv-sellos')?.dataset.firma && !fidelidadEl('fidelidad-inv-sellos').hidden;
+
   if (sellos) {
+    sellos.hidden = fidelidadProgresoVacio;
     sellos.textContent = '';
     const config = fidelidadConfig;
     if (config && config.ciclo <= 24) {
