@@ -5579,7 +5579,7 @@ const FIDELIDAD_ENFRIAMIENTO_MS = 2 * 60 * 1000;
 let fidelidadCache = { telefono: '', progreso: null, progresoEn: 0, premios: null, premiosEn: 0, progresoFalloHasta: 0, premiosFalloHasta: 0 };
 // Consultas en curso compartidas: { progreso: {tel, promesa}, premios: {tel, promesa} }.
 const fidelidadEnCurso = { progreso: null, premios: null };
-let fidelidadVista = 'invitacion'; // invitacion | form | progreso | cargando (cliente guardado, esperando datos)
+let fidelidadVista = 'invitacion'; // invitacion (entrada) | form | progreso
 let fidelidadOcupada = false;
 let fidelidadActualizarBloqueadoHasta = 0;
 
@@ -5782,7 +5782,7 @@ function fidelidadDibujarInvitacion(config) {
   if (sellos.dataset.firma === firma) return;
   sellos.dataset.firma = firma;
 
-  if (config.ciclo <= 24) fidelidadLlenarSellos(sellos, config, 0, true);
+  if (config.ciclo <= 24) fidelidadLlenarSellos(sellos, config, 0);
   else sellos.textContent = '';
   sellos.hidden = config.ciclo > 24;
 
@@ -5800,11 +5800,11 @@ function fidelidadDibujarInvitacion(config) {
   fidelidadPrepararAnimacion(config);
 }
 
-/* Presentación animada de la tarjeta: los sellos se encienden de a uno (dorado suave, no son
-   sellos ganados) y un solo cartel cuenta los premios. Se repite hasta que el cliente toca la
-   tarjeta; se pausa fuera de pantalla. Con prefers-reduced-motion, directo la vista estática. */
+/* Presentación animada de la vista de entrada (la ven todos): los sellos se encienden de a uno
+   (dorado suave, no son sellos ganados) y un solo cartel cuenta los premios. Se repite en loop y
+   se pausa fuera de pantalla. Con prefers-reduced-motion, directo la vista estática. */
 const FIDELIDAD_MS = { antes: 800, intermedio: 2500, rapido: 350, final: 3000, reinicio: 900 };
-const fidelidadLoop = { config: null, paso: 0, timer: null, observer: null, visible: false, detenido: false };
+const fidelidadLoop = { config: null, paso: 0, timer: null, observer: null, visible: false };
 
 // Frase del cartel: con premio alcanzado, la del nivel; antes, la genérica. Sin innerHTML.
 function fidelidadEscribirCartel(nivel) {
@@ -5841,7 +5841,7 @@ function fidelidadMostrarCartel(conCartel) {
 function fidelidadCorrerPaso() {
   const { config, paso } = fidelidadLoop;
   clearTimeout(fidelidadLoop.timer);
-  if (!config || fidelidadLoop.detenido || !fidelidadLoop.visible) return;
+  if (!config || !fidelidadLoop.visible) return;
   let ms = FIDELIDAD_MS.reinicio;
   if (paso >= config.ciclo) {
     fidelidadEncenderHasta(0);
@@ -5860,14 +5860,10 @@ function fidelidadCorrerPaso() {
   }, ms);
 }
 
-// Vista estática: sellos en dorado suave y las tres líneas; con un nivel, su frase fija.
-function fidelidadVistaEstatica(nivel) {
-  fidelidadLoop.detenido = true;
-  clearTimeout(fidelidadLoop.timer);
-  if (fidelidadLoop.observer) fidelidadLoop.observer.disconnect();
+// Vista estática (solo sin animación): sellos en dorado suave y las tres líneas.
+function fidelidadVistaEstatica() {
   fidelidadEncenderHasta(fidelidadLoop.config ? fidelidadLoop.config.ciclo : 0);
-  if (nivel) fidelidadEscribirCartel(nivel);
-  fidelidadMostrarCartel(!!nivel);
+  fidelidadMostrarCartel(false);
 }
 
 function fidelidadPrepararAnimacion(config) {
@@ -5876,9 +5872,9 @@ function fidelidadPrepararAnimacion(config) {
   if (fidelidadLoop.observer) fidelidadLoop.observer.disconnect();
   Object.assign(fidelidadLoop, { config, paso: 0, visible: false });
   const reducido = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  if (!sellos || sellos.hidden || reducido || fidelidadLoop.detenido
+  if (!sellos || sellos.hidden || reducido
       || typeof window.IntersectionObserver !== 'function') {
-    fidelidadVistaEstatica(null);
+    fidelidadVistaEstatica();
     return;
   }
   fidelidadEncenderHasta(0);
@@ -5894,18 +5890,6 @@ function fidelidadPrepararAnimacion(config) {
     else clearTimeout(fidelidadLoop.timer);
   }, { threshold: [0, 0.5] });
   fidelidadLoop.observer.observe(sellos);
-}
-
-// Cualquier toque en la tarjeta detiene la presentación; en un sello con premio queda su frase.
-function fidelidadClickTarjeta(evento) {
-  if (fidelidadVista === 'progreso') return;
-  const sello = evento.target && evento.target.closest ? evento.target.closest('[data-fid-sello]') : null;
-  if (sello && fidelidadLoop.config) {
-    const nivel = fidelidadLoop.config.niveles.find((n) => String(n.en) === sello.dataset.fidSello);
-    fidelidadVistaEstatica(nivel || null);
-  } else if (!fidelidadLoop.detenido) {
-    fidelidadVistaEstatica(null);
-  }
 }
 
 // Letra chica: mínimo, vigencia y reinicio.
@@ -5955,13 +5939,8 @@ function fidelidadMostrarVista(vista) {
   if (inv) inv.hidden = vista !== 'invitacion';
   if (form) form.hidden = vista !== 'form';
   if (prog) prog.hidden = vista !== 'progreso';
-  // La invitación la ve quien no tiene tarjeta; si hay una guardada (falló la carga), el botón reintenta.
   const ver = fidelidadEl('fidelidad-btn-ver');
-  if (vista === 'invitacion') {
-    const guardado = !!fidelidadLeerCliente();
-    inv?.classList.toggle('reintento', guardado);
-    if (ver) ver.textContent = guardado ? 'Ver mi progreso' : 'Activar mi tarjeta';
-  }
+  if (ver && vista === 'invitacion') ver.textContent = fidelidadLeerCliente() ? 'Ver mi progreso' : 'Activar mi tarjeta';
   fidelidadActualizarBarra();
 }
 
@@ -6078,7 +6057,7 @@ function fidelidadActualizarBarra() {
     fidelidadEl('fidelidad-chip')?.setAttribute('aria-label', `${r.chip}. Ver mi tarjeta`);
     // Con cliente guardado y sin datos frescos, se consultan en segundo plano (con caché de 5 min).
     const cliente = fidelidadLeerCliente();
-    if (!cliente || !fidelidadConfig || fidelidadBarraConsultando || fidelidadVista === 'cargando') return;
+    if (!cliente || !fidelidadConfig || fidelidadBarraConsultando) return;
     if (Date.now() - fidelidadBarraFalloEn < 60000) return;
     const cache = fidelidadCache.telefono === cliente.telefono ? fidelidadCache : null;
     const fresco = cache && cache.progreso && Date.now() - cache.progresoEn <= FIDELIDAD_CACHE_MS
@@ -6210,15 +6189,9 @@ function fidelidadActualizarTarjeta() {
     fidelidadActualizarVolver();
     fidelidadDibujarInvitacion(fidelidadConfig);
 
-    // Si el formulario, el progreso o la carga ya están a la vista, no se pisan.
-    if (fidelidadVista === 'form' || fidelidadVista === 'progreso' || fidelidadVista === 'cargando') return;
-    if (fidelidadLeerCliente()) {
-      // Cliente guardado: directo a su progreso (la consulta usa la caché de 5 min).
-      fidelidadMostrarVista('cargando');
-      fidelidadMostrarProgreso(false);
-    } else {
-      fidelidadMostrarVista('invitacion');
-    }
+    // El formulario y el progreso no se pisan; en cualquier otro caso, la vista de entrada.
+    if (fidelidadVista === 'form' || fidelidadVista === 'progreso') return;
+    fidelidadMostrarVista('invitacion');
   } catch (error) {
     console.warn('Fidelidad: error al dibujar la tarjeta.', error);
   }
@@ -6371,7 +6344,7 @@ function fidelidadFormatearVencimientoHora(valor) {
 }
 
 // Dibuja los sellos del ciclo (vista de progreso e invitación; medios = 0 deja todos vacíos).
-function fidelidadLlenarSellos(sellos, config, medios, tocables) {
+function fidelidadLlenarSellos(sellos, config, medios) {
   sellos.textContent = '';
   const porEn = new Map(config.niveles.map((n) => [n.en, n]));
   sellos.style.setProperty('--fid-cols', String(fidelidadColumnas(config.ciclo)));
@@ -6381,13 +6354,7 @@ function fidelidadLlenarSellos(sellos, config, medios, tocables) {
     const hecho = 2 * i <= medios;
     const mitad = !hecho && medios === 2 * i - 1; // medio círculo
     const nivel = porEn.get(i);
-    // En la tarjeta de presentación los sellos con premio se pueden tocar.
-    const sello = document.createElement(tocables && nivel ? 'button' : 'span');
-    if (tocables && nivel) {
-      sello.type = 'button';
-      sello.dataset.fidSello = String(i);
-      sello.setAttribute('aria-label', `Pedido ${i}: ${fidelidadTextoPremioNivel(nivel)}`);
-    }
+    const sello = document.createElement('span');
     sello.className = 'fidelidad-sello';
     if (hecho) sello.classList.add('lleno');
     if (mitad) sello.classList.add('medio');
@@ -6481,6 +6448,13 @@ function fidelidadDibujarProgreso(cliente, datos) {
   fidelidadActualizarBarra();
 }
 
+// "← Volver" del progreso: vuelve a la vista de entrada.
+function fidelidadVolverAEntrada() {
+  fidelidadConsultaToken++; // una consulta en curso no debe reabrir el progreso
+  fidelidadMostrarEstado('', false);
+  fidelidadMostrarVista('invitacion');
+}
+
 // "Cambiar de número": solo olvida el número en este navegador; no toca el servidor.
 function fidelidadCambiarNumero() {
   if (fidelidadOcupada) return;
@@ -6508,8 +6482,6 @@ async function fidelidadMostrarProgreso(forzar) {
   } catch (error) {
     if (token !== fidelidadConsultaToken) return;
     fidelidadMostrarEstado(FIDELIDAD_MSG_PROGRESO, true);
-    // Si falló la primera carga, se vuelve a la invitación ("Ver mi tarjeta" reintenta).
-    if (fidelidadVista === 'cargando') fidelidadMostrarVista('invitacion');
   }
 }
 
@@ -6553,41 +6525,6 @@ async function fidelidadEnviarFormulario(evento) {
   } finally {
     fidelidadOcupada = false;
     if (boton) boton.disabled = false;
-  }
-}
-
-async function fidelidadBorrarDatos() {
-  if (fidelidadOcupada) return;
-  const cliente = fidelidadLeerCliente();
-  if (!cliente) { fidelidadMostrarVista('invitacion'); return; }
-  let decision = 'cancelar';
-  try {
-    decision = await confirmarAccion({
-      titulo: 'Borrar mis datos',
-      mensaje: 'Esto borra datos en nuestro servidor, no solo en este celular: dejás de recibir promos y, si nunca hiciste un pedido, se elimina tu registro con sus sellos. Tus pedidos anteriores se conservan. ¿Continuar?',
-      textoAceptar: 'Borrar',
-      textoCancelar: 'Cancelar'
-    });
-  } catch (error) {}
-  if (decision !== 'aceptar') return;
-
-  fidelidadOcupada = true;
-  fidelidadMostrarEstado('Borrando tus datos...', false);
-  try {
-    const data = await fidelidadRpc('borrar_mis_datos', { p_telefono: cliente.telefono });
-    if (!data || !data.ok) {
-      fidelidadMostrarEstado((data && data.mensaje) || FIDELIDAD_MSG_ERROR, true);
-      return;
-    }
-    fidelidadOlvidarCliente();
-    fidelidadInvalidarCache();
-    fidelidadMostrarVista('invitacion');
-    fidelidadMostrarEstado('Listo, borramos tus datos.', false, true);
-  } catch (error) {
-    console.warn('Fidelidad: no se pudieron borrar los datos.', error);
-    fidelidadMostrarEstado(FIDELIDAD_MSG_ERROR, true);
-  } finally {
-    fidelidadOcupada = false;
   }
 }
 
@@ -6755,10 +6692,9 @@ function fidelidadTrasPedido() {
   try {
     fidelidadInvalidarCache();
     fidelidadResetCheckout();
-    if (fidelidadLeerCliente()) {
-      fidelidadMostrarProgreso(true);
-    } else if (fidelidadVista === 'progreso') {
-      fidelidadMostrarVista('invitacion');
+    if (fidelidadVista === 'progreso') {
+      if (fidelidadLeerCliente()) fidelidadMostrarProgreso(true);
+      else fidelidadMostrarVista('invitacion');
     }
     fidelidadActualizarTarjeta();
   } catch (error) {
@@ -6769,7 +6705,6 @@ function fidelidadTrasPedido() {
 function fidelidadIniciar() {
   try {
     fidelidadEl('fidelidad-chip')?.addEventListener('click', fidelidadClickChip);
-    document.querySelector('.fidelidad-bloque-int')?.addEventListener('click', fidelidadClickTarjeta);
     fidelidadEl('fidelidad-volver')?.addEventListener('click', fidelidadClickVolver);
     // Accesos al bloque (línea de las tarjetas): delegados, sobreviven a re-renders.
     document.addEventListener('click', (e) => {
@@ -6783,7 +6718,7 @@ function fidelidadIniciar() {
       fidelidadMostrarVista('invitacion');
     });
     fidelidadEl('fidelidad-btn-actualizar')?.addEventListener('click', fidelidadClickActualizar);
-    fidelidadEl('fidelidad-btn-borrar')?.addEventListener('click', fidelidadBorrarDatos);
+    fidelidadEl('fidelidad-btn-volver-entrada')?.addEventListener('click', fidelidadVolverAEntrada);
     fidelidadEl('fidelidad-btn-cambiar')?.addEventListener('click', fidelidadCambiarNumero);
     fidelidadEl('cliente-telefono')?.addEventListener('input', fidelidadProgramarConsultaPremios);
     // La config y el progreso se piden después del primer render, sin bloquear nada.
