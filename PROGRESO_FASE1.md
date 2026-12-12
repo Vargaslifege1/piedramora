@@ -51,12 +51,12 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
 
 ## Últimos cambios
 
-- 2026-12-12: tarjeta de fidelidad dinámica (rama `feature/tarjeta-fidelidad-dinamica`, sin mergear; solo front, sin SQL; reglas y cálculos intactos):
+- 2026-12-12: tarjeta de fidelidad dinámica (rama `feature/tarjeta-fidelidad-dinamica`, mergeada a `main`; solo front, sin SQL; reglas y cálculos intactos):
   - Franja de las sucursales sin sellos: "CHEESEBURGER GRATIS" (nombre desde la config).
   - Vista de entrada para todos (con o sin número guardado): sellos que se encienden de a uno y un solo cartel, en loop (~11 s, tiempos en `FIDELIDAD_MS`), pausado fuera de pantalla. Estática solo con `prefers-reduced-motion`. Botón "Activar mi tarjeta" o "Ver mi progreso".
   - Progreso: foto del premio, una frase (premio vigente o lo que falta según el servidor), sellos con los pedidos reales en rojo, condiciones, "Cambiar de número" (solo navegador), refrescar y "← Volver a la tarjeta". Se quitan "Usar otro número" y "Borrar mis datos" (la RPC `borrar_mis_datos` sigue en el servidor).
   - El formulario dice que el borrado se pide por WhatsApp o Instagram (Ley 25.326): **esos pedidos hay que atenderlos a mano**.
-  - Pendiente: probar en celular y pasarla a `main`.
+  - Teléfonos de ejemplo al azar y no asignables (383 0XX XXXX). Probada en el navegador: OK.
 - 2026-12-12: fix en `main` (`31f37da`): los elementos `.reveal` aparecen una sola vez (las tarjetas de sucursal parpadeaban solas en el borde superior).
 
 - 2026-12-12: fidelidad visual (rama `feature/fidelidad-visual`, solo front, sin SQL; reglas, cálculos y datos intactos):
