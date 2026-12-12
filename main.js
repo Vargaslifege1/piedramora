@@ -993,7 +993,11 @@ function crearTarjetaSucursal(sucursal) {
           <span data-distancia-texto></span>
         </p>
 
-        <button type="button" class="sucursal-fidelidad" data-fidelidad-ir="sucursal" hidden></button>
+        <button type="button" class="sucursal-fidelidad" data-fidelidad-ir="sucursal" hidden>
+          <img class="sucursal-fidelidad-foto" alt="" loading="lazy" decoding="async" hidden>
+          <span class="sucursal-fidelidad-texto"></span>
+          <span class="sucursal-fidelidad-flecha" aria-hidden="true">&rsaquo;</span>
+        </button>
 
         <div class="botones-pedido">
           <button type="button" class="btn-pedido btn-ver-carta" data-accion="ver-carta" data-sucursal-id="${id}">Ver carta</button>
@@ -5728,13 +5732,20 @@ function fidelidadFraseFaltan(faltanMedios, premio) {
   return `¡Estás a solo ${fidelidadTextoPuntos(faltanMedios)} pedidos de tu ${premio}!`;
 }
 
-// Foto del producto del premio: la de la carta según el producto_id de la config.
+// URL de la foto del premio: la de la carta según el producto_id de la config ('' si no hay).
+function fidelidadFotoPremio(nivel) {
+  try {
+    const prod = nivel && nivel.productoId && CARTAS_UNIFICADAS && Array.isArray(CARTAS_UNIFICADAS.productos)
+      ? CARTAS_UNIFICADAS.productos.find((p) => p.id === nivel.productoId) : null;
+    return prod ? PM.urlImagenSegura(prod.foto, '') : '';
+  } catch (e) { return ''; }
+}
+
+// Foto del premio en el bloque de la página.
 function fidelidadDibujarFotoPremio(nivel, nombre) {
   const img = fidelidadEl('fidelidad-inv-foto');
   if (!img) return;
-  const prod = nivel && nivel.productoId && CARTAS_UNIFICADAS && Array.isArray(CARTAS_UNIFICADAS.productos)
-    ? CARTAS_UNIFICADAS.productos.find((p) => p.id === nivel.productoId) : null;
-  const foto = prod ? PM.urlImagenSegura(prod.foto, '') : '';
+  const foto = fidelidadFotoPremio(nivel);
   if (!foto) {
     img.hidden = true;
     img.removeAttribute('src');
@@ -5844,14 +5855,14 @@ function fidelidadResumenEstado() {
   const nombre = fidelidadNombreProductoPremio(gratis);
   const corto = fidelidadNombreCortoPremio(gratis);
   const chipOferta = corto ? `${corto} gratis` : 'Ganá premios';
-  const verTarjeta = '⭐ Ver mi tarjeta';
+  const verTarjeta = 'Ver mi tarjeta';
   const cliente = fidelidadLeerCliente();
 
   if (!cliente) {
     return {
       estado: 'sin-tarjeta',
       chip: chipOferta,
-      linea: gratis && nombre ? `⭐ A tu ${gratis.en}º pedido, ${nombre} gratis` : '⭐ Sumá pedidos y ganá premios'
+      linea: gratis && nombre ? `A tu ${gratis.en}º pedido, ${nombre} gratis` : 'Sumá pedidos y ganá premios'
     };
   }
   const cache = fidelidadCache.telefono === cliente.telefono ? fidelidadCache : null;
@@ -5859,7 +5870,7 @@ function fidelidadResumenEstado() {
 
   const ahora = Date.now();
   if ((cache.premios || []).some((p) => p && new Date(p.vencimiento).getTime() > ahora)) {
-    return { estado: 'premio', chip: 'Tenés premio', linea: '⭐ Tenés un premio · Ver mi tarjeta' };
+    return { estado: 'premio', chip: 'Tenés premio', linea: 'Tenés un premio · Ver mi tarjeta' };
   }
 
   const progreso = cache.progreso;
@@ -5868,7 +5879,7 @@ function fidelidadResumenEstado() {
   if (!(medios > 0)) return { estado: 'sin-sellos', chip: chipOferta, linea: verTarjeta };
   const ciclo = fidelidadConfig.ciclo;
   const llevas = `${fidelidadTextoPuntos(medios)}${ciclo ? `/${ciclo}` : ''}`;
-  return { estado: 'con-sellos', chip: llevas, linea: `⭐ ${llevas} · Ver mi tarjeta` };
+  return { estado: 'con-sellos', chip: llevas, linea: `${llevas} · Ver mi tarjeta` };
 }
 
 // Chip de la carta: solo con el carrito vacío, fuera de modo mesa, en categorías/productos
@@ -5889,9 +5900,21 @@ function fidelidadTextoChip() {
 // Línea chica de cada tarjeta de sucursal (las tarjetas se generan por JS, así que se rellena acá).
 function fidelidadActualizarLineasSucursal() {
   const texto = fidelidadResumenEstado().linea;
+  const foto = fidelidadFotoPremio(fidelidadNivelGratis()); // la misma foto que el bloque
   document.querySelectorAll('[data-fidelidad-ir="sucursal"]').forEach((boton) => {
-    boton.textContent = texto;
     boton.hidden = !texto;
+    const etiqueta = boton.querySelector('.sucursal-fidelidad-texto');
+    if (etiqueta) etiqueta.textContent = texto;
+    const img = boton.querySelector('.sucursal-fidelidad-foto');
+    if (!img) return;
+    if (!foto) {
+      img.hidden = true;
+      img.removeAttribute('src');
+    } else if (img.getAttribute('src') !== foto) {
+      img.onerror = () => { img.hidden = true; };
+      img.src = foto;
+      img.hidden = false;
+    }
   });
 }
 

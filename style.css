@@ -542,25 +542,42 @@ body {
   flex-grow: 1;
 }
 
+/* Franja de fidelidad dentro de la tarjeta: tocable, sin competir con los botones de pedido */
 .sucursal-fidelidad {
-  display: block;
-  margin: 10px 0 0;
-  padding: 4px 0;
-  background: none;
-  border: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  margin: 12px 0 0;
+  padding: 7px 12px 7px 9px;
+  background: rgba(217, 164, 65, 0.09);
+  border: 1px solid rgba(217, 164, 65, 0.4);
+  border-radius: 12px;
   color: var(--color-dorado);
   font: inherit;
-  font-size: 0.82rem;
+  font-size: 0.92rem;
   font-weight: 600;
+  line-height: 1.3;
   text-align: left;
-  text-decoration: underline;
-  text-decoration-color: rgba(217, 164, 65, 0.4);
-  text-underline-offset: 3px;
   cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 .sucursal-fidelidad[hidden] { display: none; }
-.sucursal-fidelidad:hover { text-decoration-color: var(--color-dorado); }
-.sucursal-fidelidad:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: 2px; border-radius: 4px; }
+.sucursal-fidelidad:hover { background: rgba(217, 164, 65, 0.16); border-color: var(--color-dorado); }
+.sucursal-fidelidad:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: 2px; }
+.sucursal-fidelidad-foto {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--color-fondo);
+}
+.sucursal-fidelidad-foto[hidden] { display: none; }
+.sucursal-fidelidad-texto { flex: 1 1 auto; min-width: 0; }
+.sucursal-fidelidad-flecha { flex: 0 0 auto; font-size: 1.4rem; line-height: 1; }
 
 .botones-pedido {
   display: flex;
