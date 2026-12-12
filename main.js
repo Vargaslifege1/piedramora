@@ -334,15 +334,6 @@ function crearBotonesPedido(botones, sucursal) {
     }));
   }
 
-  if (botones.pedix) {
-    piezas.push(crearBoton({
-      href: botones.pedix,
-      icono: ICONOS.pedix,
-      texto: 'Pedir por Pedix',
-      tracking: atributoTracking('pedix', sucursal)
-    }));
-  }
-
   const telefono = String(botones.telefono || '').replace(/[^\d+]/g, '');
   if (telefono) {
     piezas.push(`
@@ -358,6 +349,16 @@ function crearBotonesPedido(botones, sucursal) {
       icono: ICONOS.pedidosya,
       texto: 'Pedir por PedidosYa',
       tracking: atributoTracking('pedidosya', sucursal)
+    }));
+  }
+
+  // Último: es la fila propia de cada tarjeta (las anteriores coinciden entre sucursales).
+  if (botones.pedix) {
+    piezas.push(crearBoton({
+      href: botones.pedix,
+      icono: ICONOS.pedix,
+      texto: 'Pedir por Pedix',
+      tracking: atributoTracking('pedix', sucursal)
     }));
   }
 
@@ -938,11 +939,22 @@ function precargarCartas() {
   cargarCartasEnSegundoPlano();
 }
 
+/* ===== Sucursal operativa ===== */
+// Una sucursal cerrada declara "atiendeDesde" en sucursales.json: conserva su tarjeta,
+// pero carta, estado y pedidos son los de la sucursal que la atiende.
+function sucursalOperativaId(id) {
+  const destino = SUCURSALES[id] && SUCURSALES[id].atiendeDesde;
+  return destino && SUCURSALES[destino] ? destino : id;
+}
+
 /* ===== Tarjetas de Sucursal ===== */
 
 function crearTarjetaSucursal(sucursal) {
-  const lat = Number(sucursal.lat);
-  const lng = Number(sucursal.lng);
+  // Cerrada (atiendeDesde): sin ubicación propia (no compite por cercanía) ni botón de Maps.
+  const operativa = SUCURSALES[sucursalOperativaId(sucursal.id)] || sucursal;
+  const esAlias = operativa !== sucursal;
+  const lat = esAlias ? NaN : Number(sucursal.lat);
+  const lng = esAlias ? NaN : Number(sucursal.lng);
   const mapsFallback = Number.isFinite(lat) && Number.isFinite(lng)
     ? `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`
     : 'https://www.google.com/maps';
@@ -950,8 +962,8 @@ function crearTarjetaSucursal(sucursal) {
   const foto = PM.urlImagenSegura(sucursal.foto, 'assets/logo.webp');
   const id = PM.escaparHtml(sucursal.id);
   const nombre = PM.escaparHtml(sucursal.nombre);
-  const direccion = PM.escaparHtml(sucursal.direccion);
-  const horarioTexto = PM.escaparHtml(sucursal.horarioTexto);
+  const direccion = PM.escaparHtml(operativa.direccion);
+  const horarioTexto = PM.escaparHtml(operativa.horarioTexto);
 
   return `
     <div class="sucursal-card reveal" data-sucursal="${id}" data-lat="${Number.isFinite(lat) ? lat : ''}" data-lng="${Number.isFinite(lng) ? lng : ''}">
@@ -978,7 +990,7 @@ function crearTarjetaSucursal(sucursal) {
       </div>
 
       <div class="sucursal-info">
-        <p class="sucursal-direccion">
+        <p class="sucursal-direccion${esAlias ? ' sucursal-direccion--reservada' : ''}"${esAlias ? ' aria-hidden="true"' : ''}>
           ${ICONO_UBICACION}
           ${direccion}
         </p>
@@ -988,10 +1000,15 @@ function crearTarjetaSucursal(sucursal) {
           ${horarioTexto}
         </p>
 
-        <p class="sucursal-distancia" data-distancia hidden>
-          ${ICONO_UBICACION}
-          <span data-distancia-texto></span>
-        </p>
+        <div class="sucursal-ubicacion">
+          ${esAlias ? `<p class="sucursal-aviso">
+            ${ICONO_UBICACION}
+            <span>Ahora atendemos desde <span class="sucursal-aviso-direccion">${direccion}</span></span>
+          </p>` : `<p class="sucursal-distancia" data-distancia hidden>
+            ${ICONO_UBICACION}
+            <span data-distancia-texto></span>
+          </p>`}
+        </div>
 
         <button type="button" class="sucursal-fidelidad" data-fidelidad-ir="sucursal" hidden>
           <img class="sucursal-fidelidad-foto" alt="" loading="lazy" decoding="async" hidden>
@@ -1002,10 +1019,10 @@ function crearTarjetaSucursal(sucursal) {
         <div class="botones-pedido">
           <button type="button" class="btn-pedido btn-ver-carta" data-accion="ver-carta" data-sucursal-id="${id}">Ver carta</button>
           ${crearBotonesPedido(sucursal.botones, sucursal)}
-          <a href="${PM.escaparHtml(urlMaps)}" target="_blank" rel="noopener noreferrer" class="btn-pedido btn-maps" ${atributoTracking('maps', sucursal)}>
+          ${esAlias ? '' : `<a href="${PM.escaparHtml(urlMaps)}" target="_blank" rel="noopener noreferrer" class="btn-pedido btn-maps" ${atributoTracking('maps', sucursal)}>
             ${ICONOS.maps}
             <span>Abrir en Google Maps</span>
-          </a>
+          </a>`}
         </div>
       </div>
     </div>`;
@@ -1090,9 +1107,9 @@ async function cargarSucursales() {
     if (!respuesta.ok) throw new Error('No se pudo cargar sucursales.json');
     const datos = await respuesta.json();
 
-    contenedor.innerHTML = datos.sucursales.map(crearTarjetaSucursal).join('');
-
     datos.sucursales.forEach((s) => { SUCURSALES[s.id] = s; });
+
+    contenedor.innerHTML = datos.sucursales.map(crearTarjetaSucursal).join('');
 
     inicializarAnimacionesReveal();
     try { fidelidadActualizarLineasSucursal(); fidelidadActualizarVolver(); } catch (e) {}
@@ -1306,7 +1323,8 @@ function refrescarEstados(forzar) {
   if (!forzar && (Date.now() - estadosUltimaCarga) < ESTADO_CACHE_MS) return Promise.resolve();
   estadosPromesa = (async () => {
     try {
-      await Promise.all(Object.keys(SUCURSALES).map(async (id) => {
+      const operativas = Object.keys(SUCURSALES).filter((id) => sucursalOperativaId(id) === id);
+      await Promise.all(operativas.map(async (id) => {
         try {
           const e = await consultarEstadoServidor(id);
           if (e) ESTADOS_SUCURSAL[id] = e;
@@ -1331,7 +1349,7 @@ function actualizarEstados() {
     const badge = tarjeta.querySelector('[data-estado]');
     if (!badge) return;
     const textoEstado = badge.querySelector('[data-estado-texto]');
-    const e = obtenerEstadoSucursal(id);
+    const e = obtenerEstadoSucursal(sucursalOperativaId(id));
 
     textoEstado.textContent = textoEstadoSucursal(e);
     badge.classList.toggle('abierto', e.abierto);
@@ -1554,6 +1572,21 @@ function programarConsultaModalidades() {
   }, 350);
 }
 
+// Dirección y "Cómo llegar" del local donde se retira (solo con Retiro elegido).
+function actualizarRetiroInfo() {
+  const caja = document.getElementById('retiro-info');
+  if (!caja) return;
+  const sucursal = SUCURSALES[cartaActualSucursalId];
+  const visible = !!sucursal && !checkoutEsDelivery();
+  caja.hidden = !visible;
+  if (!visible) return;
+  document.getElementById('retiro-direccion').textContent = sucursal.direccion || '';
+  const enlace = document.getElementById('retiro-como-llegar');
+  const url = PM.urlExternaSegura(sucursal.maps_url, '');
+  enlace.hidden = !url;
+  if (url) enlace.href = url;
+}
+
 function actualizarModalidadesUI() {
   const btnDelivery = document.querySelector('[data-tipo-entrega="delivery"]');
   const btnRetiro = document.querySelector('[data-tipo-entrega="retiro"]');
@@ -1589,6 +1622,7 @@ function actualizarModalidadesUI() {
     aviso.textContent = base ? `${base}${aviso.dataset.cambio || ''}` : '';
     aviso.hidden = !base;
   }
+  actualizarRetiroInfo();
 }
 
 function mostrarErrorModalidad(mensaje) {
@@ -1786,7 +1820,7 @@ function mostrarDistancias(latUsuario, lngUsuario) {
     const lng = parseFloat(tarjeta.dataset.lng);
     const distancia = calcularDistanciaKm(latUsuario, lngUsuario, lat, lng);
     return { tarjeta, distancia };
-  });
+  }).filter(({ distancia }) => Number.isFinite(distancia));
 
   tarjetasConDistancia.forEach(({ tarjeta, distancia }) => {
     const elementoDistancia = tarjeta.querySelector('[data-distancia]');
@@ -1796,6 +1830,9 @@ function mostrarDistancias(latUsuario, lngUsuario) {
     textoDistancia.textContent = `A ${distancia.toFixed(1).replace('.', ',')} km de vos`;
     elementoDistancia.hidden = false;
   });
+
+  // Con una sola sucursal ubicable no hay "más cercana": ni orden, ni etiqueta, ni aviso.
+  if (tarjetasConDistancia.length < 2) return;
 
   tarjetasConDistancia.sort((a, b) => a.distancia - b.distancia);
 
@@ -3916,6 +3953,7 @@ document.querySelectorAll('[data-tipo-entrega]').forEach(btn => {
       items: pmItemsCarritoGA()
     });
     limpiarErrorModalidad();
+    actualizarRetiroInfo();
     programarCotizacionEnvio();
   });
 });
@@ -5289,7 +5327,8 @@ function renderCategoriasVertical() {
   });
 }
 
-async function abrirCartaDosEtapas(sucursalId) {
+async function abrirCartaDosEtapas(idPedido) {
+  const sucursalId = sucursalOperativaId(idPedido);
   const sucursal = SUCURSALES[sucursalId];
   if (!sucursal) return;
 
@@ -5396,6 +5435,12 @@ function abrirDesdeHash() {
     }
   }
   if (!sucursalId || !SUCURSALES[sucursalId]) return;
+  // Link viejo #carta-<cerrada>: se reescribe para no dejarlo en el historial.
+  const operativa = sucursalOperativaId(sucursalId);
+  if (operativa !== sucursalId) {
+    try { history.replaceState(null, '', `#carta-${operativa}`); } catch (e) {}
+    sucursalId = operativa;
+  }
   cargarCartasEnSegundoPlano().then(() => {
     abrirCartaPorSucursal(sucursalId);
   }).catch((e) => console.warn('No se pudo abrir la carta por sucursal.', e));
@@ -6127,7 +6172,7 @@ function fidelidadLeerVolver() {
       window.sessionStorage.removeItem(FIDELIDAD_CLAVE_VOLVER);
       return '';
     }
-    return hayLista ? id : ''; // sin la lista de sucursales todavía no se puede mostrar el nombre
+    return hayLista ? sucursalOperativaId(id) : ''; // sin la lista de sucursales todavía no se puede mostrar el nombre
   } catch (e) { return ''; }
 }
 
@@ -7099,13 +7144,14 @@ async function calificarAbrirDesdeUrl() {
 }
 
 /* ===== Calificación de visita en mesa (033) ===== */
-// QR por sucursal: ?mesa=maestro-quiroga | ?mesa=intendente-lascano. Se identifica
+// QR: ?mesa=intendente-lascano (los de sucursales cerradas abren el de Oeste). Se identifica
 // con el teléfono. El servidor decide si suma el medio punto (1 cada 2 días por
 // fecha, 034) y devuelve el progreso; acá solo se muestra lo que responde.
 const MESA_SUCURSALES = {
-  'maestro-quiroga': 'Maestro Quiroga',
   'intendente-lascano': 'Oeste (Intendente Lascano)'
 };
+// QR y links viejos de sucursales cerradas (fijo: este código puede correr antes de cargar sucursales.json).
+const MESA_CERRADAS = { 'maestro-quiroga': 'intendente-lascano' };
 const mesaEstado = { sucursal: null, clave: null, comida: 0, atencion: 0, ocupado: false };
 
 function mesaMostrarError(texto, campoTelefono) {
@@ -7278,7 +7324,11 @@ function mesaAbrirDesdeUrl() {
     return false;
   }
   const panel = calificarEl('calificar-panel');
-  const id = String(crudo || '').trim().toLowerCase();
+  let id = String(crudo || '').trim().toLowerCase();
+  if (Object.prototype.hasOwnProperty.call(MESA_CERRADAS, id)) {
+    id = MESA_CERRADAS[id];
+    clave = null; // la clave del QR era de la otra sucursal: se califica como web
+  }
   if (Object.prototype.hasOwnProperty.call(MESA_SUCURSALES, id)) {
     mesaPrepararForm(id, clave);
   } else {
@@ -7296,17 +7346,9 @@ function mesaAbrirDesdeUrl() {
 }
 
 /* --- Botón "Calificanos" del header (035) --- */
-function calificanosPaso(paso) {
-  const origen = calificarEl('calificanos-paso-origen');
-  const sucursal = calificarEl('calificanos-paso-sucursal');
-  if (origen) origen.hidden = paso !== 'origen';
-  if (sucursal) sucursal.hidden = paso !== 'sucursal';
-}
-
 function calificanosAbrir() {
   const boton = calificarEl('calificanos-pedido');
   if (boton) boton.disabled = false;
-  calificanosPaso('origen');
   calificarMostrarVista('menu');
   calificarEl('calificar-panel')?.setAttribute('aria-labelledby', 'calificanos-titulo');
   calificarMostrarPanel();
@@ -7343,17 +7385,11 @@ async function calificanosBuscarPedido() {
 
 function calificanosIniciar() {
   calificarEl('btn-calificanos')?.addEventListener('click', calificanosAbrir);
-  calificarEl('calificanos-local')?.addEventListener('click', () => calificanosPaso('sucursal'));
-  calificarEl('calificanos-volver')?.addEventListener('click', () => calificanosPaso('origen'));
+  // Un solo local en funcionamiento: "Comí en el local" abre directo su formulario.
+  calificarEl('calificanos-local')?.addEventListener('click', () => mesaPrepararForm('intendente-lascano', null));
   calificarEl('calificanos-pedido')?.addEventListener('click', () => {
     calificanosBuscarPedido().catch(() => {
       calificarMostrarEstado('error');
-    });
-  });
-  document.querySelectorAll('[data-calificanos-sucursal]').forEach((boton) => {
-    boton.addEventListener('click', () => {
-      const id = boton.dataset.calificanosSucursal;
-      if (Object.prototype.hasOwnProperty.call(MESA_SUCURSALES, id)) mesaPrepararForm(id, null);
     });
   });
 }

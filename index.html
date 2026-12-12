@@ -185,7 +185,7 @@
     <div class="titulo-seccion reveal">
       <span class="eyebrow">Elegí tu sucursal</span>
       <h2 id="titulo-sucursales">¿Desde dónde querés hacer tu pedido?</h2>
-      <p class="menu-nota">Cada sucursal tiene su propio menú.</p>
+      <p class="menu-nota">Todos los pedidos salen de Int. Lascano 2153.</p>
     </div>
 
     <!--
@@ -571,6 +571,10 @@
           </div>
           <p id="entrega-aviso" class="form-ayuda entrega-aviso" role="status" hidden></p>
           <span id="entrega-error" class="form-error" role="alert" hidden></span>
+          <div id="retiro-info" class="retiro-info" hidden>
+            <p>📍 Retirás en <strong id="retiro-direccion"></strong></p>
+            <a id="retiro-como-llegar" class="pedix-btn-manual" href="#" target="_blank" rel="noopener noreferrer">Cómo llegar</a>
+          </div>
         </div>
 
         <div class="form-grupo" id="form-grupo-mesa" hidden>
@@ -796,17 +800,6 @@
           <strong>Hice un pedido</strong>
           <span>Calificá un pedido que ya te entregamos</span>
         </button>
-      </div>
-      <div id="calificanos-paso-sucursal" hidden>
-        <p class="calificar-ayuda calificanos-intro">¿En qué sucursal comiste?</p>
-        <button type="button" class="calificanos-opcion" data-calificanos-sucursal="maestro-quiroga">
-          <strong>Maestro Quiroga</strong>
-        </button>
-        <button type="button" class="calificanos-opcion" data-calificanos-sucursal="intendente-lascano">
-          <strong>Oeste</strong>
-          <span>Intendente Lascano</span>
-        </button>
-        <button type="button" id="calificanos-volver" class="calificanos-volver">&larr; Volver</button>
       </div>
     </div>
 

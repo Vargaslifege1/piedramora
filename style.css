@@ -440,12 +440,15 @@ body {
   letter-spacing: 1px;
 }
 
+/* grid-auto-rows: 1fr = todas las tarjetas igual de altas, lado a lado o apiladas */
 .sucursales-lista {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  grid-auto-rows: 1fr;
   gap: 25px;
-  align-items: stretch;
+  width: 100%;
+  max-width: 865px;
+  margin-inline: auto;
 }
 
 .sucursal-card {
@@ -453,8 +456,9 @@ body {
   border: 1px solid rgba(227, 30, 36, 0.12);
   border-radius: 14px;
   overflow: hidden;
-  flex: 1 1 320px;
+  width: 100%;
   max-width: 420px;
+  justify-self: center;
   display: flex;
   flex-direction: column;
   text-align: left;
@@ -540,6 +544,18 @@ body {
 .sucursal-info {
   padding: 22px;
   flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Lugar de la distancia / aviso: mismo alto en todas (entran dos líneas) y absorbe el sobrante,
+   así la franja de fidelidad y los botones quedan anclados al fondo. */
+.sucursal-ubicacion {
+  display: flex;
+  align-items: flex-start;
+  flex: 1 0 auto;
+  min-height: 48px;
+  margin: 12px 0 0;
 }
 
 /* Franja de fidelidad dentro de la tarjeta: tocable, sin competir con los botones de pedido */
@@ -616,6 +632,14 @@ body {
 
 .btn-pedido span {
   flex: 1;
+}
+
+/* Pantallas angostas: que ningún botón de la tarjeta pase a dos líneas */
+@media (max-width: 380px) {
+  .botones-pedido .btn-pedido {
+    padding-inline: 12px;
+    letter-spacing: 0;
+  }
 }
 
 .btn-pedido:hover {
@@ -712,6 +736,11 @@ body {
   margin-top: 0;
 }
 
+/* Cerrada: la dirección no se muestra (la dice el aviso) pero guarda la fila, para alinear con las demás */
+.sucursal-direccion--reservada {
+  visibility: hidden;
+}
+
 .sucursal-horario {
   margin-top: 8px;
 }
@@ -744,11 +773,11 @@ body {
   fill: var(--color-rojo);
 }
 
-.sucursal-distancia:not([hidden]) {
+.sucursal-distancia:not([hidden]),
+.sucursal-aviso {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin: 12px 0 4px;
   padding: 5px 12px;
   border-radius: 20px;
   background-color: rgba(217, 164, 65, 0.12);
@@ -760,6 +789,20 @@ body {
 
 .sucursal-distancia .icono-info {
   color: var(--color-dorado);
+}
+
+/* Cerrada: aviso en el lugar de la distancia, con borde pleno para que se lea primero */
+.sucursal-aviso {
+  border-color: var(--color-dorado);
+  line-height: 1.35;
+}
+.sucursal-aviso svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+.sucursal-aviso-direccion {
+  white-space: nowrap;
 }
 
 .toast-ubicacion {
@@ -2317,6 +2360,26 @@ box-shadow:0 8px 30px rgba(0,0,0,.35);
 
 .btn-opcion:disabled:hover {
   border-color: rgba(255, 255, 255, 0.08);
+}
+
+.retiro-info {
+  margin-top: 10px;
+}
+
+.retiro-info[hidden],
+.retiro-info a[hidden] {
+  display: none;
+}
+
+.retiro-info p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.retiro-info a {
+  display: inline-block;
+  text-decoration: none;
 }
 
 .entrega-aviso {
@@ -5961,18 +6024,6 @@ body.confirmacion-abierta {
 .calificanos-opcion:hover { border-color: var(--color-dorado); }
 .calificanos-opcion:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: 2px; }
 .calificanos-opcion:disabled { opacity: 0.6; cursor: wait; }
-.calificanos-volver {
-  min-height: 44px;
-  padding: 0 4px;
-  background: none;
-  border: 0;
-  color: var(--color-texto-suave);
-  font-family: 'Inter', sans-serif;
-  font-size: 0.9rem;
-  cursor: pointer;
-}
-.calificanos-volver:hover { color: var(--color-texto); }
-.calificanos-volver:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: 2px; }
 .calificar-contador { text-align: right; }
 
 .calificar-fidelidad {
