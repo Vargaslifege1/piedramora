@@ -5095,6 +5095,22 @@ body.confirmacion-abierta {
   box-shadow: 0 0 0 2px rgba(217, 164, 65, 0.55), 0 0 22px rgba(217, 164, 65, 0.25);
 }
 .fidelidad-bloque-int > :first-child { margin-top: 0; }
+.fidelidad-volver {
+  display: block;
+  margin: 0 0 10px;
+  padding: 4px 0;
+  background: none;
+  border: 0;
+  color: var(--color-dorado);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.fidelidad-volver[hidden] { display: none; }
+.fidelidad-volver:hover { text-decoration: underline; text-underline-offset: 3px; }
+.fidelidad-volver:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: 2px; border-radius: 4px; }
 /* Sellos: 2 filas de 5 en celular; una fila con todos los del ciclo si entra (escritorio) */
 .fidelidad-bloque .fidelidad-sellos { gap: 6px 6px; margin: 2px 0 10px; }
 .fidelidad-bloque .fidelidad-sello { max-width: 40px; font-size: 0.8rem; }

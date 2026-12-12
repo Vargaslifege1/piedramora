@@ -1091,7 +1091,7 @@ async function cargarSucursales() {
     datos.sucursales.forEach((s) => { SUCURSALES[s.id] = s; });
 
     inicializarAnimacionesReveal();
-    try { fidelidadActualizarLineasSucursal(); } catch (e) {}
+    try { fidelidadActualizarLineasSucursal(); fidelidadActualizarVolver(); } catch (e) {}
     actualizarEstados();
     refrescarEstados(true);
     setInterval(() => refrescarEstados(true), 60 * 1000);
@@ -5304,6 +5304,8 @@ async function abrirCartaDosEtapas(sucursalId) {
     resetearDireccionCheckout();
   }
 
+  fidelidadBorrarVolver(); // abrir cualquier carta borra el "volver"
+  try { fidelidadActualizarVolver(); } catch (e) {}
   ultimoFoco = document.activeElement;
   trackearClicCarta('ver_carta', sucursalId, sucursal.nombre, {});
   if (cambiaDeSucursal) pmModalidadElegida = null;
@@ -6041,8 +6043,48 @@ function fidelidadClickChip() {
   setTimeout(ir, 120);
 }
 
-// (paso siguiente) muestra u oculta "← Volver a la carta de ..." según lo guardado.
-function fidelidadActualizarVolver() {}
+const FIDELIDAD_VOLVER_MAX_MS = 30 * 60 * 1000;
+
+// Sucursal guardada si es reciente (máx. 30 min) y existe; si no, devuelve '' (y limpia lo vencido).
+function fidelidadLeerVolver() {
+  try {
+    const crudo = window.sessionStorage.getItem(FIDELIDAD_CLAVE_VOLVER);
+    if (!crudo) return '';
+    const dato = JSON.parse(crudo);
+    const id = dato && typeof dato.id === 'string' ? dato.id : '';
+    const t = Number(dato && dato.t);
+    const hayLista = Object.keys(SUCURSALES || {}).length > 0;
+    const vencido = !Number.isFinite(t) || Date.now() - t > FIDELIDAD_VOLVER_MAX_MS;
+    if (!id || vencido || (hayLista && !SUCURSALES[id])) {
+      window.sessionStorage.removeItem(FIDELIDAD_CLAVE_VOLVER);
+      return '';
+    }
+    return hayLista ? id : ''; // sin la lista de sucursales todavía no se puede mostrar el nombre
+  } catch (e) { return ''; }
+}
+
+function fidelidadBorrarVolver() {
+  try { window.sessionStorage.removeItem(FIDELIDAD_CLAVE_VOLVER); } catch (e) {}
+}
+
+// Muestra "← Volver a la carta de {sucursal}" solo si viene de la carta (dato reciente).
+function fidelidadActualizarVolver() {
+  const boton = fidelidadEl('fidelidad-volver');
+  if (!boton) return;
+  const id = fidelidadLeerVolver();
+  boton.hidden = !id;
+  boton.textContent = id ? `← Volver a la carta de ${SUCURSALES[id].nombre}` : '';
+}
+
+function fidelidadClickVolver() {
+  const id = fidelidadLeerVolver();
+  fidelidadBorrarVolver();
+  fidelidadActualizarVolver();
+  if (!id) return;
+  cargarCartasEnSegundoPlano()
+    .then(() => abrirCartaPorSucursal(id))
+    .catch((e) => console.warn('No se pudo reabrir la carta.', e));
+}
 
 // Lleva al bloque de fidelidad de la página (hero, tarjetas de sucursal y chip de la carta)
 // con scroll suave y un destaque breve. Respeta prefers-reduced-motion.
@@ -6085,6 +6127,7 @@ function fidelidadActualizarTarjeta() {
 
     tarjeta.hidden = false;
     fidelidadActualizarBarra();
+    fidelidadActualizarVolver();
     fidelidadDibujarInvitacion(fidelidadConfig);
 
     // Si el formulario, el progreso o la carga ya están a la vista, no se pisan.
@@ -6653,6 +6696,7 @@ function fidelidadTrasPedido() {
 function fidelidadIniciar() {
   try {
     fidelidadEl('fidelidad-chip')?.addEventListener('click', fidelidadClickChip);
+    fidelidadEl('fidelidad-volver')?.addEventListener('click', fidelidadClickVolver);
     // Accesos al bloque (línea de las tarjetas, hero): delegados, sobreviven a re-renders.
     document.addEventListener('click', (e) => {
       const ir = e.target && e.target.closest ? e.target.closest('[data-fidelidad-ir]') : null;
