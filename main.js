@@ -6206,8 +6206,13 @@ function fidelidadIrAlBloque() {
   const bloque = fidelidadEl('fidelidad-tarjeta');
   if (!bloque || bloque.hidden) return false;
   const reducido = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  try { bloque.scrollIntoView({ behavior: reducido ? 'auto' : 'smooth', block: 'start' }); }
-  catch (e) { bloque.scrollIntoView(); }
+  // Con window.scrollTo y no scrollIntoView: este le suma el scroll-padding-top global (250px)
+  // y en celular el bloque quedaba corto. El título queda 16px debajo del navbar.
+  medirNavbarSucursales();
+  const altoNav = parseFloat(document.documentElement.style.getPropertyValue('--navbar-alto')) || 70;
+  const padArriba = parseFloat(getComputedStyle(bloque).paddingTop) || 0;
+  const destino = Math.max(0, Math.round(bloque.getBoundingClientRect().top + window.scrollY + padArriba - altoNav - 16));
+  window.scrollTo({ top: destino, behavior: reducido ? 'auto' : 'smooth' });
   try { bloque.focus({ preventScroll: true }); } catch (e) {}
   bloque.classList.add('fidelidad-destaque');
   clearTimeout(fidelidadDestaqueTimer);
