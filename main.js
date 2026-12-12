@@ -949,8 +949,11 @@ function sucursalOperativaId(id) {
 /* ===== Tarjetas de Sucursal ===== */
 
 function crearTarjetaSucursal(sucursal) {
-  const lat = Number(sucursal.lat);
-  const lng = Number(sucursal.lng);
+  // Cerrada (atiendeDesde): sin ubicación propia (no compite por cercanía) ni botón de Maps.
+  const operativa = SUCURSALES[sucursalOperativaId(sucursal.id)] || sucursal;
+  const esAlias = operativa !== sucursal;
+  const lat = esAlias ? NaN : Number(sucursal.lat);
+  const lng = esAlias ? NaN : Number(sucursal.lng);
   const mapsFallback = Number.isFinite(lat) && Number.isFinite(lng)
     ? `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`
     : 'https://www.google.com/maps';
@@ -958,8 +961,8 @@ function crearTarjetaSucursal(sucursal) {
   const foto = PM.urlImagenSegura(sucursal.foto, 'assets/logo.webp');
   const id = PM.escaparHtml(sucursal.id);
   const nombre = PM.escaparHtml(sucursal.nombre);
-  const direccion = PM.escaparHtml(sucursal.direccion);
-  const horarioTexto = PM.escaparHtml(sucursal.horarioTexto);
+  const direccion = PM.escaparHtml(esAlias ? `Pedidos y retiro en ${operativa.direccion}` : sucursal.direccion);
+  const horarioTexto = PM.escaparHtml(operativa.horarioTexto);
 
   return `
     <div class="sucursal-card reveal" data-sucursal="${id}" data-lat="${Number.isFinite(lat) ? lat : ''}" data-lng="${Number.isFinite(lng) ? lng : ''}">
@@ -1010,10 +1013,10 @@ function crearTarjetaSucursal(sucursal) {
         <div class="botones-pedido">
           <button type="button" class="btn-pedido btn-ver-carta" data-accion="ver-carta" data-sucursal-id="${id}">Ver carta</button>
           ${crearBotonesPedido(sucursal.botones, sucursal)}
-          <a href="${PM.escaparHtml(urlMaps)}" target="_blank" rel="noopener noreferrer" class="btn-pedido btn-maps" ${atributoTracking('maps', sucursal)}>
+          ${esAlias ? '' : `<a href="${PM.escaparHtml(urlMaps)}" target="_blank" rel="noopener noreferrer" class="btn-pedido btn-maps" ${atributoTracking('maps', sucursal)}>
             ${ICONOS.maps}
             <span>Abrir en Google Maps</span>
-          </a>
+          </a>`}
         </div>
       </div>
     </div>`;
@@ -1098,9 +1101,9 @@ async function cargarSucursales() {
     if (!respuesta.ok) throw new Error('No se pudo cargar sucursales.json');
     const datos = await respuesta.json();
 
-    contenedor.innerHTML = datos.sucursales.map(crearTarjetaSucursal).join('');
-
     datos.sucursales.forEach((s) => { SUCURSALES[s.id] = s; });
+
+    contenedor.innerHTML = datos.sucursales.map(crearTarjetaSucursal).join('');
 
     inicializarAnimacionesReveal();
     try { fidelidadActualizarLineasSucursal(); fidelidadActualizarVolver(); } catch (e) {}
@@ -1791,7 +1794,7 @@ function mostrarDistancias(latUsuario, lngUsuario) {
     const lng = parseFloat(tarjeta.dataset.lng);
     const distancia = calcularDistanciaKm(latUsuario, lngUsuario, lat, lng);
     return { tarjeta, distancia };
-  });
+  }).filter(({ distancia }) => Number.isFinite(distancia));
 
   tarjetasConDistancia.forEach(({ tarjeta, distancia }) => {
     const elementoDistancia = tarjeta.querySelector('[data-distancia]');
@@ -1801,6 +1804,9 @@ function mostrarDistancias(latUsuario, lngUsuario) {
     textoDistancia.textContent = `A ${distancia.toFixed(1).replace('.', ',')} km de vos`;
     elementoDistancia.hidden = false;
   });
+
+  // Con una sola sucursal ubicable no hay "más cercana": ni orden, ni etiqueta, ni aviso.
+  if (tarjetasConDistancia.length < 2) return;
 
   tarjetasConDistancia.sort((a, b) => a.distancia - b.distancia);
 
