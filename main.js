@@ -988,7 +988,7 @@ function crearTarjetaSucursal(sucursal) {
   return `
     <div class="sucursal-card reveal" data-sucursal="${id}" data-lat="${Number.isFinite(lat) ? lat : ''}" data-lng="${Number.isFinite(lng) ? lng : ''}">
       <div class="sucursal-foto-wrap">
-        <img src="${PM.escaparHtml(foto)}" alt="Sucursal ${nombre}" class="sucursal-foto" loading="lazy" decoding="async">
+        <img src="${PM.escaparHtml(foto)}" alt="Sucursal ${nombre}" class="sucursal-foto" width="400" height="320" loading="lazy" decoding="async">
         <div class="sucursal-foto-degradado"></div>
         <div class="sucursal-etiquetas">
           <p class="sucursal-modalidad" data-modalidad-hoy role="status" hidden>
@@ -1031,7 +1031,7 @@ function crearTarjetaSucursal(sucursal) {
         </div>
 
         <button type="button" class="sucursal-fidelidad" data-fidelidad-ir="sucursal" hidden>
-          <img class="sucursal-fidelidad-foto" alt="" loading="lazy" decoding="async" hidden>
+          <img class="sucursal-fidelidad-foto" width="34" height="34" alt="" loading="lazy" decoding="async" hidden>
           <span class="sucursal-fidelidad-texto"></span>
           <span class="sucursal-fidelidad-flecha" aria-hidden="true">&rsaquo;</span>
         </button>
@@ -1912,13 +1912,15 @@ function pedirUbicacion() {
 
 const navbar = document.querySelector('.navbar');
 if (navbar) {
+  let navbarTick = false; // una sola actualización por cuadro
   window.addEventListener('scroll', () => {
-    if (window.scrollY > 40) {
-      navbar.classList.add('scrolled');
-    } else {
-      navbar.classList.remove('scrolled');
-    }
-  });
+    if (navbarTick) return;
+    navbarTick = true;
+    requestAnimationFrame(() => {
+      navbarTick = false;
+      navbar.classList.toggle('scrolled', window.scrollY > 40);
+    });
+  }, { passive: true });
 }
 
 // Scroll a sucursales: descuenta cartel del cupón y navbar. Con encargos de Navidad frena en
@@ -3100,6 +3102,8 @@ function renderProductosCategoria(categoria) {
     fotoWrap.className = 'carta-producto-foto-wrap-nuevo';
     const img = document.createElement('img');
     img.className = 'carta-producto-foto-nuevo';
+    img.width = 110;
+    img.height = 110;
     img.src = obtenerRutaImagenProducto(prodEntera);
     img.alt = prodEntera.nombre || 'Producto';
     img.loading = 'lazy';
