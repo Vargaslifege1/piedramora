@@ -1135,7 +1135,8 @@ async function cargarSucursales() {
     try { fidelidadActualizarLineasSucursal(); fidelidadActualizarVolver(); } catch (e) {}
     actualizarEstados();
     refrescarEstados(true);
-    setInterval(() => refrescarEstados(true), 60 * 1000);
+    // Con la pestaña oculta no se consulta; al volver lo actualiza visibilitychange.
+    setInterval(() => { if (!document.hidden) refrescarEstados(true); }, 60 * 1000);
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) refrescarEstados(false);
     });
