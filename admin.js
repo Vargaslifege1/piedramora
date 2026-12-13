@@ -5,6 +5,8 @@
   const RUTA_CARTA_LOCAL = 'data/cartas.json';
   const BUCKET_IMAGENES = 'carta-imagenes';
   const TAMANO_MAXIMO_IMAGEN = 5 * 1024 * 1024;
+  const LADO_MAXIMO_IMAGEN = 800; // lado largo al subir (la foto más grande se ve a ~250 px)
+  const CALIDAD_IMAGEN = 0.78;
   const TIPOS_IMAGEN = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif'];
   const CLAVE_PREF_SONIDO = 'piedraMoraAdminSonido';
   const CLAVE_PREF_VOLUMEN = 'piedraMoraAdminVolumen';
@@ -1549,20 +1551,70 @@
     return coincidencia ? coincidencia[1].replace('jpeg', 'jpg') : 'webp';
   }
 
+  function canvasABlob(canvas, tipo) {
+    return new Promise(resolve => canvas.toBlob(resolve, tipo, CALIDAD_IMAGEN));
+  }
+
+  function tieneTransparencia(contexto, ancho, alto) {
+    const pixeles = contexto.getImageData(0, 0, ancho, alto).data;
+    for (let i = 3; i < pixeles.length; i += 4) {
+      if (pixeles[i] < 255) return true;
+    }
+    return false;
+  }
+
+  // Achica y convierte a WebP (JPEG si el navegador no genera WebP, como Safari).
+  // Ante la duda devuelve el original: GIF, falla, transparencia sin WebP o si no pesa menos.
+  async function optimizarImagen(archivo) {
+    if (String(archivo.type || '').toLowerCase() === 'image/gif' || /\.gif$/i.test(archivo.name || '')) return archivo;
+
+    let url = '';
+    try {
+      url = URL.createObjectURL(archivo);
+      const imagen = new Image(); // <img> ya aplica la rotación EXIF de las fotos de celular
+      imagen.src = url;
+      await imagen.decode();
+
+      const escala = Math.min(1, LADO_MAXIMO_IMAGEN / Math.max(imagen.naturalWidth, imagen.naturalHeight));
+      const ancho = Math.max(1, Math.round(imagen.naturalWidth * escala));
+      const alto = Math.max(1, Math.round(imagen.naturalHeight * escala));
+      const canvas = document.createElement('canvas');
+      canvas.width = ancho;
+      canvas.height = alto;
+      const contexto = canvas.getContext('2d');
+      contexto.imageSmoothingQuality = 'high';
+      contexto.drawImage(imagen, 0, 0, ancho, alto);
+
+      let blob = await canvasABlob(canvas, 'image/webp');
+      if (!blob || blob.type !== 'image/webp') {
+        if (tieneTransparencia(contexto, ancho, alto)) return archivo;
+        blob = await canvasABlob(canvas, 'image/jpeg');
+        if (!blob || blob.type !== 'image/jpeg') return archivo;
+      }
+      return blob.size < archivo.size ? blob : archivo;
+    } catch (error) {
+      console.warn('No se pudo achicar la imagen; se sube el original.', error);
+      return archivo;
+    } finally {
+      if (url) URL.revokeObjectURL(url);
+    }
+  }
+
   async function subirImagen(archivo, carpeta) {
     if (!cliente) throw new Error('Supabase no está disponible.');
-    validarArchivoImagen(archivo);
+    validarArchivoImagen(archivo); // los 5 MB se miden sobre el original
+    const final = await optimizarImagen(archivo);
 
-    const extension = extensionImagen(archivo);
+    const extension = extensionImagen(final);
     const nombre = `${Date.now()}-${Math.random().toString(36).slice(2, 9)}.${extension}`;
     const ruta = `${carpeta}/${nombre}`;
 
     const { error } = await cliente.storage
       .from(BUCKET_IMAGENES)
-      .upload(ruta, archivo, {
-        cacheControl: '3600',
+      .upload(ruta, final, {
+        cacheControl: '31536000', // 1 año: cada subida tiene nombre nuevo
         upsert: false,
-        contentType: archivo.type || undefined
+        contentType: final.type || undefined
       });
 
     if (error) throw new Error(error.message || 'No se pudo subir la imagen.');
