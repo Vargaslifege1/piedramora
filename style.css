@@ -986,13 +986,10 @@ body {
 
 .navbar{
 
+/* padding y backdrop-filter cambian de una: animarlos cuesta en celular */
 transition:
 
-padding .45s cubic-bezier(.22,1,.36,1),
-
 background-color .45s,
-
-backdrop-filter .45s,
 
 box-shadow .45s;
 
@@ -1076,8 +1073,6 @@ box-shadow:0 8px 30px rgba(0,0,0,.35);
   padding: 10px 16px;
   background: linear-gradient(180deg, rgba(10,10,10,0.98) 0%, rgba(10,10,10,0.94) 100%);
   border-bottom: 1px solid rgba(227, 30, 36, 0.25);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
 }
 
 .carta-header-brand {
