@@ -3288,6 +3288,7 @@ function abrirModalCheckout() {
   recalcularPreciosCarrito();
   renderizarListaCheckout();
   programarCotizacionEnvio();
+  precargarMapaCheckout();
   refrescarDescuentosPagoCheckout();
   try { fidelidadProgramarConsultaPremios(); } catch (e) {}
   actualizarVistaEstadoCarta();
@@ -3973,6 +3974,7 @@ document.querySelectorAll('[data-tipo-entrega]').forEach(btn => {
       wrapDir.style.display = objetivo.dataset.tipoEntrega === 'delivery' ? 'block' : 'none';
     }
     if (objetivo.dataset.tipoEntrega !== 'delivery') limpiarErrorDireccion();
+    precargarMapaCheckout();
     pmModalidadElegida = objetivo.dataset.tipoEntrega === 'delivery' ? 'delivery' : 'retiro';
     pmTrackUnaVez(`add_payment_info|${pmModalidadElegida}`, 'add_payment_info', {
       currency: 'ARS',
@@ -4300,17 +4302,31 @@ function confirmarDireccionPedix(obj) {
   requestAnimationFrame(() => inicializarMiniMapa(lat, lng));
 }
 
+// Se adelanta la descarga del mapa cuando el checkout es con delivery.
+function precargarMapaCheckout() {
+  if (cartaModalidadSeleccionada === 'mesa' || !checkoutEsDelivery()) return;
+  PM.cargarLeaflet().catch(() => {}); // si falla, avisa la caja que lo pida
+}
+
 function inicializarMiniMapa(lat, lng) {
   const container = document.getElementById('pedix-mini-mapa');
-  if (!container || typeof L === 'undefined') return;
+  if (!container) return;
 
   if (miniMapaLeaflet) {
     miniMapaLeaflet.remove();
     miniMapaLeaflet = null;
   }
-
+  miniMapaMarker = null;
+  container.onclick = null;
   container.innerHTML = '';
 
+  PM.conMapa(container, {
+    error: 'No pudimos cargar el mapa. Tu dirección quedó guardada: podés enviar el pedido igual.',
+    listo: () => crearMiniMapa(container, lat, lng)
+  });
+}
+
+function crearMiniMapa(container, lat, lng) {
   miniMapaLeaflet = L.map('pedix-mini-mapa', {
     center: [lat, lng],
     zoom: 16,
@@ -4362,6 +4378,7 @@ function resetearDireccionCheckout() {
     estado.textContent = 'Buscá y seleccioná tu dirección; si no aparece, podés ajustar el punto exacto desde el mapa.';
     estado.classList.remove('pedix-estado-error', 'pedix-estado-ok');
   }
+  PM.cancelarMapa(document.getElementById('pedix-mini-mapa'));
   if (miniMapaLeaflet) {
     miniMapaLeaflet.remove();
     miniMapaLeaflet = null;
@@ -4380,6 +4397,14 @@ document.getElementById('btn-ubicacion-manual')?.addEventListener('click', () =>
   mapaModoManual = true;
   abrirMapaFullscreen();
 });
+
+// "Listo" no confirma nada mientras carga; si falló, pasa a "Cerrar" para no quedar trabado.
+function estadoBotonMapa(texto, deshabilitado) {
+  const boton = document.getElementById('btn-confirmar-mapa-fullscreen');
+  if (!boton) return;
+  boton.textContent = texto;
+  boton.disabled = deshabilitado;
+}
 
 function abrirMapaFullscreen() {
   const modal = document.getElementById('modal-mapa-fullscreen');
@@ -4403,29 +4428,48 @@ function abrirMapaFullscreen() {
       fullMapaLeaflet.remove();
       fullMapaLeaflet = null;
     }
+    fullMapaMarker = null; // que "Listo" no use el punto de un mapa anterior
+    estadoBotonMapa('Listo', false);
 
-    if (typeof L === 'undefined') {
-      fullMapaInicializando = false;
-      return;
-    }
-
-    fullMapaLeaflet = L.map('mapa-fullscreen-leaflet').setView([centro.lat, centro.lng], 17);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; OpenStreetMap'
-    }).addTo(fullMapaLeaflet);
-
-    fullMapaMarker = L.marker([centro.lat, centro.lng], { draggable: true }).addTo(fullMapaLeaflet);
-
-    fullMapaLeaflet.on('click', (e) => {
-      fullMapaMarker.setLatLng(e.latlng);
+    PM.conMapa(document.getElementById('mapa-fullscreen-leaflet'), {
+      error: 'No pudimos cargar el mapa. Reintentá, o cerrá y buscá tu dirección por nombre.',
+      alEsperar: () => {
+        fullMapaInicializando = true;
+        estadoBotonMapa('Listo', true);
+      },
+      alFallar: () => {
+        fullMapaInicializando = false;
+        estadoBotonMapa('Cerrar', false);
+      },
+      listo: () => {
+        if (modal.hidden) {
+          fullMapaInicializando = false;
+          return;
+        }
+        estadoBotonMapa('Listo', false);
+        crearMapaFullscreen(centro);
+      }
     });
-
-    setTimeout(() => {
-      if (fullMapaLeaflet) fullMapaLeaflet.invalidateSize();
-      fullMapaInicializando = false;
-    }, 60);
   });
+}
+
+function crearMapaFullscreen(centro) {
+  fullMapaLeaflet = L.map('mapa-fullscreen-leaflet').setView([centro.lat, centro.lng], 17);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap'
+  }).addTo(fullMapaLeaflet);
+
+  fullMapaMarker = L.marker([centro.lat, centro.lng], { draggable: true }).addTo(fullMapaLeaflet);
+
+  fullMapaLeaflet.on('click', (e) => {
+    fullMapaMarker.setLatLng(e.latlng);
+  });
+
+  setTimeout(() => {
+    if (fullMapaLeaflet) fullMapaLeaflet.invalidateSize();
+    fullMapaInicializando = false;
+  }, 60);
 }
 
 document.getElementById('btn-confirmar-mapa-fullscreen')?.addEventListener('click', () => {
@@ -4454,6 +4498,8 @@ document.getElementById('btn-confirmar-mapa-fullscreen')?.addEventListener('clic
       if (miniMapaLeaflet && miniMapaMarker) {
         miniMapaLeaflet.setView([pos.lat, pos.lng], 16);
         miniMapaMarker.setLatLng([pos.lat, pos.lng]);
+      } else {
+        inicializarMiniMapa(pos.lat, pos.lng); // no había cargado
       }
     }
   }
