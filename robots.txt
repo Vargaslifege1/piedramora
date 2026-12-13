@@ -5,4 +5,4 @@ Disallow: /admin.html
 Disallow: /admin.js
 Disallow: /admin.css
 
-Sitemap: https://piedramora.com.ar/sitemap.xml
+Sitemap: https://piedramora.lichivargas2005.workers.dev/sitemap.xml

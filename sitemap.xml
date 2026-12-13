@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<!-- TODO(dominio): reemplazar https://piedramora.com.ar/ por la URL final (ej. https://usuario.github.io/piedramora/). -->
+<!-- TODO(dominio): URL provisoria. Cuando https://piedramora.ar esté activo, reemplazarla acá, en robots.txt y en index.html. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 
 <url>
-<loc>https://piedramora.com.ar/</loc>
+<loc>https://piedramora.lichivargas2005.workers.dev/</loc>
 <lastmod>2026-07-13</lastmod>
 <changefreq>weekly</changefreq>
 <priority>1.0</priority>
