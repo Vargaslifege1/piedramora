@@ -854,8 +854,28 @@ function iniciarSuscripcionNube() {
     });
 }
 
+// Huella de lo que se ve: datos + lo que cambia solo con el reloj (oferta vigente, agotado del día).
+let firmaCartaPintada = '';
+
+function firmaCarta(datos) {
+  return JSON.stringify([
+    cartaActualSucursalId,
+    cartaModalidadSeleccionada,
+    datos,
+    ((datos && datos.productos) || []).map(p => [PM.ofertaVigente(p), PM.productoEstaAgotado(p)])
+  ]);
+}
+
 function aplicarCartaRemota(datos) {
   const nuevosDatos = normalizarDatosCarta(datos);
+
+  // Sin cambios respecto de lo pintado: no se redibuja (el cupón se sigue revalidando).
+  if (cartaActualSucursalId && firmaCarta(nuevosDatos) === firmaCartaPintada) {
+    const panel = document.getElementById('checkout-panel');
+    if (panel && !panel.hidden) programarRevalidarCupon();
+    return;
+  }
+
   const categoriaActivaId = (cartaActualData && categoriaActivaIndex >= 0 && cartaActualData.categorias[categoriaActivaIndex])
     ? cartaActualData.categorias[categoriaActivaIndex].id
     : null;
@@ -1115,7 +1135,8 @@ async function cargarSucursales() {
     try { fidelidadActualizarLineasSucursal(); fidelidadActualizarVolver(); } catch (e) {}
     actualizarEstados();
     refrescarEstados(true);
-    setInterval(() => refrescarEstados(true), 60 * 1000);
+    // Con la pestaña oculta no se consulta; al volver lo actualiza visibilitychange.
+    setInterval(() => { if (!document.hidden) refrescarEstados(true); }, 60 * 1000);
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) refrescarEstados(false);
     });
@@ -5282,6 +5303,7 @@ function obtenerTipoOfertaCategoria(cat) {
 function renderCategoriasVertical() {
   if (!cartaListaCategoriasVertical) return;
   cartaListaCategoriasVertical.innerHTML = '';
+  firmaCartaPintada = firmaCarta(CARTAS_UNIFICADAS); // todo pintado completo pasa por acá
 
   if (!cartaActualData || !cartaActualData.categorias || cartaActualData.categorias.length === 0) {
     return;
