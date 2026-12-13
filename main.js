@@ -3305,6 +3305,10 @@ function abrirModalCheckout() {
     overlay.classList.add('visible');
     panel.classList.add('abierto');
     try { panel.focus({ preventScroll: true }); } catch (e) {}
+    // Dirección ya elegida pero sin mini mapa (se cerró mientras cargaba).
+    if (direccionSeleccionadaObjeto && !miniMapaLeaflet) {
+      inicializarMiniMapa(direccionSeleccionadaObjeto.lat, direccionSeleccionadaObjeto.lng);
+    }
   });
 }
 
@@ -4322,7 +4326,11 @@ function inicializarMiniMapa(lat, lng) {
 
   PM.conMapa(container, {
     error: 'No pudimos cargar el mapa. Tu dirección quedó guardada: podés enviar el pedido igual.',
-    listo: () => crearMiniMapa(container, lat, lng)
+    listo: () => {
+      // Si se cerró el checkout mientras cargaba, se arma al volver a abrirlo.
+      if (!document.getElementById('checkout-panel')?.classList.contains('abierto')) return;
+      crearMiniMapa(container, lat, lng);
+    }
   });
 }
 
@@ -4440,6 +4448,11 @@ function abrirMapaFullscreen() {
       alFallar: () => {
         fullMapaInicializando = false;
         estadoBotonMapa('Cerrar', false);
+      },
+      cerrar: () => {
+        modal.hidden = true;
+        mapaModoManual = false;
+        fullMapaInicializando = false;
       },
       listo: () => {
         if (modal.hidden) {

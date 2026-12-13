@@ -67,7 +67,7 @@
     if (previo) previo.remove();
   }
 
-  function ponerEstado(caja, texto, alReintentar) {
+  function ponerEstado(caja, texto, etiqueta, alTocar) {
     quitarEstado(caja);
     if (window.getComputedStyle(caja).position === 'static') caja.style.position = 'relative';
     var estado = document.createElement('div');
@@ -77,11 +77,11 @@
     var p = document.createElement('p');
     p.textContent = texto;
     estado.appendChild(p);
-    if (alReintentar) {
+    if (alTocar) {
       var boton = document.createElement('button');
       boton.type = 'button';
-      boton.textContent = 'Reintentar';
-      boton.addEventListener('click', alReintentar);
+      boton.textContent = etiqueta;
+      boton.addEventListener('click', alTocar);
       estado.appendChild(boton);
     }
     caja.appendChild(estado);
@@ -93,20 +93,24 @@
     quitarEstado(caja);
   };
 
-  // opciones: { error: texto, listo: fn, alEsperar?: fn, alFallar?: fn }
+  // opciones: { error: texto, listo: fn, alEsperar?: fn, alFallar?: fn, cerrar?: fn }
+  // "cerrar": para cajas a pantalla completa, da una salida mientras carga.
   PM.conMapa = function (caja, opciones) {
     PM.cancelarMapa(caja); // manda el último pedido
     if (leafletListo()) { opciones.listo(); return; } // sin demora, como siempre
     var intento = caja._pmIntento;
     if (opciones.alEsperar) opciones.alEsperar();
-    ponerEstado(caja, 'Cargando el mapa…');
+    ponerEstado(caja, 'Cargando el mapa…', 'Cerrar', opciones.cerrar && function () {
+      PM.cancelarMapa(caja);
+      opciones.cerrar();
+    });
     PM.cargarLeaflet().then(function () {
       if (caja._pmIntento !== intento) return;
       quitarEstado(caja);
       opciones.listo();
     }, function () {
       if (caja._pmIntento !== intento) return;
-      ponerEstado(caja, opciones.error, function () { PM.conMapa(caja, opciones); });
+      ponerEstado(caja, opciones.error, 'Reintentar', function () { PM.conMapa(caja, opciones); });
       if (opciones.alFallar) opciones.alFallar();
     });
   };
