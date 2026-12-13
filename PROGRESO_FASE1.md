@@ -58,7 +58,7 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
 
 ## Últimos cambios
 
-- 2026-12-13: rendimiento en celular (rama `perf/auditoria-movil`, sin SQL, sin push ni merge; falta que el dueño lo pruebe):
+- 2026-12-13: rendimiento en celular (rama `perf/auditoria-movil`, mergeada a `main` y pusheada; sin SQL; probado por el dueño):
   - Mejora 1: imágenes del repo achicadas y recomprimidas (4,3 MB a 1,7 MB), mismos nombres y rutas; logo a 480 px (32 KB). `burguer-comun.webp` no se tocó (versión en `git stash`). Con la caché de `/assets` (30 días), quien ya visitó puede seguir viendo las anteriores.
   - Mejora 4: la carta no se redibuja si no cambió lo que se ve (datos, oferta vigente, agotado del día); el cupón se sigue revalidando con el checkout abierto.
   - Mejora 9: el estado de las sucursales no se consulta con la pestaña oculta; al volver se actualiza.
