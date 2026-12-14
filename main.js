@@ -93,6 +93,14 @@ function esCategoriaPromo(prod) {
   return obtenerCategoriaId(prod) === 'promo';
 }
 
+// Producto de la categoría Promos fuera de fecha: 'programada' | 'terminada'; null si se puede vender.
+// Los de otras categorías nunca se ocultan (con la oferta vencida van a precio normal).
+function promoFueraDeFecha(prod) {
+  if (!esCategoriaPromo(prod)) return null;
+  const estado = PM.estadoPromo(prod);
+  return estado === 'vigente' ? null : estado;
+}
+
 function categoriaRequiereSoloPan(prod) {
   return CATEGORIAS_SOLO_PAN.has(obtenerCategoriaId(prod));
 }
@@ -2303,7 +2311,9 @@ function obtenerCategoriasYSusProductosPorSucursal(sucursalId) {
   CARTAS_UNIFICADAS.categorias.forEach(cat => {
     // Las medias (media_de) no tienen tarjeta propia: van como opción en la tarjeta de su entera.
     // En Mesa, Promos solo lista las que tienen oferta de mesa vigente.
+    // Las promos programadas o terminadas no se muestran.
     const prodsDeEstaCat = productosSucursal.filter(p => p.categoria === cat.id && !p.media_de
+      && !promoFueraDeFecha(p)
       && !(cartaModalidadSeleccionada === 'mesa' && esCategoriaPromo(p) && !productoTieneOferta(p)));
     if (prodsDeEstaCat.length > 0) {
       categoriasValidas.push({
@@ -2452,6 +2462,12 @@ function recalcularPreciosCarrito() {
     if (PM.productoEstaAgotado(prod, hoy)) {
       item.noDisponible = true;
       item.motivoNoDisponible = 'Producto agotado';
+    }
+
+    const fueraDeFecha = promoFueraDeFecha(prod);
+    if (fueraDeFecha) {
+      item.noDisponible = true;
+      item.motivoNoDisponible = fueraDeFecha === 'terminada' ? 'La promo terminó' : 'La promo todavía no empezó';
     }
 
     item.nombre = prod.nombre || item.nombre;

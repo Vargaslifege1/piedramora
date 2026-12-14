@@ -59,7 +59,12 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
 
 ## Últimos cambios
 
-- 2026-12-14: contraste AA en el bloque de fidelidad (rama `fix/contraste-fidelidad`, sin push; solo CSS, sin SQL): eyebrow `#ee3338` (4,72; antes 4,09) y texto de `#fidelidad-btn-ver` `#fff` (4,69; antes 4,29), con y sin tema navideño. Medido en Edge headless. Probar: PageSpeed después de publicar. Los demás eyebrows y botones rojos siguen con los colores anteriores.
+- 2026-12-14: estado de las promos (rama `feature/promos-estado`, sin mergear ni push; sin SQL):
+  - Admin: cada producto de Promos muestra Vigente, Programada o Terminada; campo "Empieza el" (opcional, 00:00) en "Hasta una fecha"; guardar ya no borra `oferta_desde`.
+  - Carta: las promos programadas o terminadas no se muestran y quedan bloqueadas en el carrito. Sin fechas (incluye "del día" y "de la semana"), siempre visibles. Los productos de otras categorías no se ocultan.
+  - Regla única en `PM.estadoPromo`; pruebas en `node tools/probar-promos.mjs`. Probado además en Edge sin ventana con datos de prueba y Supabase falseado; falta probarlo el dueño con los datos reales.
+  - Pendiente opcional (migración 043, no escrita): el servidor todavía acepta una promo terminada y la cobra a precio normal.
+- 2026-12-14: contraste AA en el bloque de fidelidad (rama `fix/contraste-fidelidad`, mergeada a `main` y pusheada; solo CSS, sin SQL): eyebrow `#ee3338` (4,72; antes 4,09) y texto de `#fidelidad-btn-ver` `#fff` (4,69; antes 4,29), con y sin tema navideño. Medido en Edge headless. Probar: PageSpeed después de publicar. Los demás eyebrows y botones rojos siguen con los colores anteriores.
 - 2026-12-13: rendimiento, ronda 2 (rama `perf/ronda-2`, mergeada a `main` y pusheada; sin SQL; probado por el dueño):
   - Mejora 10: `width`/`height` en las imágenes y scroll del navbar pasivo con `requestAnimationFrame`. Medida también con pruebas automáticas.
   - Mejora 7: sin blur en el header de la carta y el navbar ya no anima `padding` ni `backdrop-filter` (el cambio de 10 px ahora es de golpe).

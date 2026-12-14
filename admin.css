@@ -739,6 +739,25 @@ p {
   color: #b9b9b9;
 }
 
+.admin-prod-badges {
+  display: contents;
+}
+
+.admin-badge-estado-vigente {
+  background: rgba(61, 220, 132, 0.14);
+  color: var(--admin-verde);
+}
+
+.admin-badge-estado-programada {
+  background: rgba(255, 183, 3, 0.14);
+  color: var(--admin-ambar);
+}
+
+.admin-badge-estado-terminada {
+  background: rgba(120, 120, 120, 0.2);
+  color: #b9b9b9;
+}
+
 .admin-prod-oferta-fechas {
   margin: 4px 0 0;
   color: #ffc247;
