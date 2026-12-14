@@ -395,22 +395,71 @@
     return valido(producto.delivery_oferta) || valido(producto.mesa_oferta);
   }
 
+  const ETIQUETAS_ESTADO_PROMO = { vigente: 'Vigente', programada: 'Programada', terminada: 'Terminada' };
+
+  function esProductoPromo(producto) {
+    return !!producto && producto.categoria === 'promo';
+  }
+
+  // En Promos siempre hay estado y texto; en el resto, solo si tiene precio de oferta.
   function estadoOfertaProducto(producto) {
-    if (!precioOfertaValido(producto)) {
-      return { tiene: false, vencida: false, texto: '' };
+    const tiene = precioOfertaValido(producto);
+    const promo = esProductoPromo(producto);
+    const estado = PM.estadoPromo(producto);
+    const vencida = estado === 'terminada';
+    if (!tiene && !promo) return { tiene, promo, estado, vencida: false, texto: '' };
+
+    const desde = PM.fechaOfertaCorta(producto.oferta_desde);
+    const hasta = PM.fechaOfertaCorta(producto.oferta_hasta);
+    let texto = '';
+
+    if (estado === 'programada') {
+      texto = `Empieza el ${desde}${hasta ? ` y termina el ${hasta}` : ''}`;
+      if (promo) texto += ' · todavía no se ve en la carta';
+    } else if (vencida) {
+      texto = promo ? `Terminó el ${hasta} · no se ve en la carta` : `Vencida (${hasta})`;
+    } else if (hasta) {
+      texto = desde ? `Del ${desde} al ${hasta}` : `Hasta el ${hasta}`;
+    } else if (promo) {
+      texto = tiene && tipoOfertaProducto(producto) === 'fecha'
+        ? 'Falta la fecha de fin'
+        : 'Sin fecha de fin: se muestra siempre';
     }
 
+    return { tiene, promo, estado, vencida, texto };
+  }
+
+  function htmlBadgesOferta(producto) {
+    const info = estadoOfertaProducto(producto);
+    const badge = (clase, texto) => `<span class="admin-badge admin-badge-${clase}">${texto}</span>`;
     const tipo = tipoOfertaProducto(producto);
-    const hasta = PM.parseFechaOferta(producto.oferta_hasta);
+    const badgeTipo = info.tiene ? badge(tipo, etiquetaTipoOferta(tipo)) : '';
 
-    if (tipo === 'fecha' && hasta !== null) {
-      if (Date.now() > hasta) {
-        return { tiene: true, vencida: true, texto: `Vencida (${PM.fechaOfertaCorta(producto.oferta_hasta)})` };
-      }
-      return { tiene: true, vencida: false, texto: `Hasta el ${PM.fechaOfertaCorta(producto.oferta_hasta)}` };
+    if (info.promo) return badge(`estado-${info.estado}`, ETIQUETAS_ESTADO_PROMO[info.estado]) + badgeTipo;
+    if (!info.tiene) return '';
+    if (info.vencida) return badge('oferta-vencida', 'OFERTA VENCIDA');
+    if (info.estado === 'programada') return badge('estado-programada', 'OFERTA PROGRAMADA');
+    return badgeTipo;
+  }
+
+  // Promos: cuántas hay en cada estado. Resto: cuántas ofertas vigentes.
+  function resumenOfertasCategoria(id, productos) {
+    if (id !== 'promo') {
+      const ofertas = contarOfertas(productos);
+      return ofertas > 0 ? `${ofertas} en oferta` : '';
     }
+    return [['vigente', 'vigente'], ['programada', 'programada'], ['terminada', 'terminada']]
+      .map(([estado, palabra]) => {
+        const n = productos.filter(prod => PM.estadoPromo(prod) === estado).length;
+        return n > 0 ? `${n} ${palabra}${n === 1 ? '' : 's'}` : '';
+      })
+      .filter(Boolean)
+      .join(' · ');
+  }
 
-    return { tiene: true, vencida: false, texto: '' };
+  function textoMetaCategoria(id, productos) {
+    const resumen = resumenOfertasCategoria(id, productos);
+    return `${productos.length} producto${productos.length === 1 ? '' : 's'}${resumen ? ` · ${resumen}` : ''}`;
   }
 
   function isoDesdeFechaInput(valor) {
@@ -1096,7 +1145,7 @@
     el.listaCategorias.innerHTML = carta.categorias.map(cat => {
       if (!cat || !cat.id) return '';
       const productos = productosDeCategoria(cat.id);
-      const ofertas = contarOfertas(productos);
+      const resumen = resumenOfertasCategoria(cat.id, productos);
       const activa = cat.id === categoriaActivaId;
 
       return `
@@ -1108,7 +1157,7 @@
               <span class="admin-cat-nombre">${escaparHtml(cat.nombre || cat.id)}</span>
               <span class="admin-cat-meta">${productos.length} producto${productos.length === 1 ? '' : 's'}</span>
             </span>
-            ${ofertas > 0 ? `<span class="admin-cat-ofertas">${ofertas} en oferta</span>` : ''}
+            ${resumen ? `<span class="admin-cat-ofertas">${resumen}</span>` : ''}
           </button>
           <button type="button" class="admin-cat-editar" data-accion="editar-categoria" data-id="${escaparHtml(cat.id)}">Editar</button>
         </article>
@@ -1147,7 +1196,6 @@
     el.detalle.hidden = false;
 
     const productos = productosDeCategoria(cat.id);
-    const ofertas = contarOfertas(productos);
 
     if (el.detalleFoto) {
       el.detalleFoto.dataset.fallback = '';
@@ -1155,7 +1203,7 @@
     }
     if (el.detalleNombre) el.detalleNombre.textContent = cat.nombre || cat.id;
     if (el.detalleMeta) {
-      el.detalleMeta.textContent = `${productos.length} producto${productos.length === 1 ? '' : 's'}${ofertas > 0 ? ` · ${ofertas} en oferta` : ''}`;
+      el.detalleMeta.textContent = textoMetaCategoria(cat.id, productos);
     }
 
     renderizarProductos(productos);
@@ -1182,18 +1230,14 @@
       const abierto = productosExpandidos.has(id);
       const tipo = tipoOfertaProducto(producto);
       const oferta = estadoOfertaProducto(producto);
+      const ofertaBadge = htmlBadgesOferta(producto);
       const precios = producto.precios || {};
       const agotado = PM.productoEstaAgotado(producto);
       const agotadoPermanente = producto.agotado_hasta_nuevo_aviso === true;
-      const ofertaBadge = oferta.tiene
-        ? (oferta.vencida
-          ? '<span class="admin-badge admin-badge-oferta-vencida">OFERTA VENCIDA</span>'
-          : `<span class="admin-badge admin-badge-${tipo}">${etiquetaTipoOferta(tipo)}</span>`)
-        : '';
       const agotadoBadge = agotado
         ? `<span class="admin-badge admin-badge-agotado">${agotadoPermanente ? 'AGOTADO PERMANENTE' : 'AGOTADO HOY'}</span>`
         : '';
-      const ofertaFechas = oferta.tiene && oferta.texto
+      const ofertaFechas = oferta.texto
         ? `<p class="admin-prod-desc admin-prod-oferta-fechas">${escaparHtml(oferta.texto)}</p>`
         : '';
 
@@ -1204,7 +1248,7 @@
             <div class="admin-prod-info">
               <div class="admin-prod-titulo-fila">
                 <h3 class="admin-prod-nombre">${escaparHtml(producto.nombre || id)}</h3>
-                ${ofertaBadge}
+                <span class="admin-prod-badges">${ofertaBadge}</span>
                 ${agotadoBadge}
               </div>
               <p class="admin-prod-desc">${escaparHtml(producto.descripcion || 'Sin descripción')}</p>
@@ -1325,9 +1369,19 @@
     if (!info) return;
 
     const estado = estadoOfertaProducto(producto);
+    card.dataset.oferta = estado.tiene ? (estado.vencida ? 'vencida' : 'activa') : 'ninguna';
+
+    const badges = info.querySelector('.admin-prod-badges');
+    if (badges) badges.innerHTML = htmlBadgesOferta(producto);
+
+    renderizarCategorias();
+    if (el.detalleMeta && producto.categoria === categoriaActivaId) {
+      el.detalleMeta.textContent = textoMetaCategoria(categoriaActivaId, productosDeCategoria(categoriaActivaId));
+    }
+
     let parrafo = info.querySelector('.admin-prod-oferta-fechas');
 
-    if (!estado.tiene || !estado.texto) {
+    if (!estado.texto) {
       if (parrafo) parrafo.remove();
       return;
     }
@@ -1422,8 +1476,6 @@
       const valor = isoDesdeFechaInput(control.value);
       if (valor) producto.oferta_hasta = valor;
       else delete producto.oferta_hasta;
-      const estado = estadoOfertaProducto(producto);
-      contenedor.dataset.oferta = estado.tiene ? (estado.vencida ? 'vencida' : 'activa') : 'ninguna';
       actualizarResumenOferta(contenedor, producto);
       marcarCambios();
       return;
