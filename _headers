@@ -12,6 +12,11 @@
 /assets/*
   Cache-Control: public, max-age=2592000
 
+# Fuentes (versión en el nombre): un año. El "!" saca la regla de /assets/* para que no se sumen.
+/assets/fonts/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
 # Datos: siempre revalidar. HTML/JS/CSS quedan con el caché por defecto del hosting
 # (Netlify/Cloudflare ya revalidan); estos archivos no llevan hash en el nombre.
 /data/*
