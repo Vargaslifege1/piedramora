@@ -79,6 +79,17 @@
     return true;
   }
 
+  // 'programada' | 'terminada' | 'vigente', solo por fechas. Sin fechas: vigente siempre.
+  // Mismos límites que ofertaVigente (y el servidor): "desde" y "hasta" incluidos.
+  function estadoPromo(producto, ahoraMs) {
+    const ahora = Number.isFinite(ahoraMs) ? ahoraMs : Date.now();
+    if (ofertaVigente(producto, ahora)) return 'vigente';
+
+    const hasta = parseFechaOferta(producto && producto.oferta_hasta);
+    if (hasta !== null && ahora > hasta) return 'terminada';
+    return producto ? 'programada' : 'vigente';
+  }
+
   function fechaOfertaCorta(valor) {
     const ms = parseFechaOferta(valor);
     if (ms === null) return '';
@@ -245,6 +256,7 @@
   PM.normalizarAgotado = normalizarAgotado;
   PM.parseFechaOferta = parseFechaOferta;
   PM.ofertaVigente = ofertaVigente;
+  PM.estadoPromo = estadoPromo;
   PM.fechaOfertaCorta = fechaOfertaCorta;
   PM.fechaOfertaLarga = fechaOfertaLarga;
   PM.horaOfertaCorta = horaOfertaCorta;
