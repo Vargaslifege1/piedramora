@@ -59,6 +59,7 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
 
 ## Últimos cambios
 
+- 2026-12-14: contraste AA en el bloque de fidelidad (rama `fix/contraste-fidelidad`, sin push; solo CSS, sin SQL): eyebrow `#ee3338` (4,72; antes 4,09) y texto de `#fidelidad-btn-ver` `#fff` (4,69; antes 4,29), con y sin tema navideño. Medido en Edge headless. Probar: PageSpeed después de publicar. Los demás eyebrows y botones rojos siguen con los colores anteriores.
 - 2026-12-13: rendimiento, ronda 2 (rama `perf/ronda-2`, mergeada a `main` y pusheada; sin SQL; probado por el dueño):
   - Mejora 10: `width`/`height` en las imágenes y scroll del navbar pasivo con `requestAnimationFrame`. Medida también con pruebas automáticas.
   - Mejora 7: sin blur en el header de la carta y el navbar ya no anima `padding` ni `backdrop-filter` (el cambio de 10 px ahora es de golpe).
