@@ -63,9 +63,9 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
 
 - 2026-12-14: cupón siempre visible (rama `feature/cupon-siempre`, sin mergear ni pushear; migración 043 escrita y sin aplicar; sin SQL ejecutado):
   - Portada: el cartel sale siempre que el cupón esté activo en el admin, aunque en ese navegador se haya cerrado, usado o rechazado (lo frena el servidor). Se oculta con cartel o cupón inactivo, fuera de fecha, sin usos totales, sin respuesta del servidor, `usos_por_cliente` = 0 o en modo mesa.
-  - Píldora más ancha (hasta 420 px) y línea chica debajo según `usos_por_cliente` (1: "Un solo uso por cliente · se aplica al pedir"; más: "Hasta N usos…"; vacío o sin la 043: sin línea). Estado listo: "✓ CÓDIGO listo · se valida al pedir"; aplicado: "✓ CÓDIGO aplicado".
+  - Píldora más ancha (hasta 420 px) y línea chica debajo según `usos_por_cliente` (1: "Un solo uso por cliente · se aplica al pedir"; más: "Hasta N usos…"; vacío o sin la 043: sin línea). Activado (tras tocar APLICAR): dentro de la píldora "✓ Cupón CÓDIGO activado / Se valida al hacer tu pedido", sin línea debajo; aplicado: "✓ Cupón CÓDIGO aplicado".
   - Checkout: "Ya usaste este cupón. Tu pedido se envía sin el descuento."
-  - El cupón de adentro de la carta no cambia (la × ya no oculta el de la portada). Rediseño todavía pendiente.
+  - Cupón de la carta: activado/aplicado dicen "✓ CÓDIGO activado · 20% OFF" / "… aplicado …" (el resto igual; la × ya no oculta el de la portada). Rediseño todavía pendiente.
   - GA: los eventos `cartel_cupon_*` no cambiaron, pero `cartel_cupon_visto` va a subir desde la publicación porque el cartel lo ve más gente. No comparar ese número (ni las tasas sobre él) contra semanas anteriores.
   - Probado en Chrome sin ventana con Supabase simulado (360, 412 y 1280 px, con y sin tema navideño). "Elegir sucursal" entra en 360x640. La 043 no se probó contra una base. Falta celular real.
 - 2026-12-14: rendimiento, ronda 3 (rama `perf/ronda-3`, mergeada a `main` y publicada el 14/12; sin SQL ni JS ni CSS):

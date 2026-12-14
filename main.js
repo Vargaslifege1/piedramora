@@ -7706,8 +7706,8 @@ function cartelCuponRender() {
     const cfg = cartelCupon.cfg;
     let texto = '';
     if (estado === 'ofrecer') texto = cfg.texto || cartelCuponTextoDefecto(cfg);
-    else if (estado === 'listo') texto = `✓ ${cfg.codigo} listo`;
-    else if (estado === 'aplicado') texto = `✓ ${cfg.codigo} aplicado`;
+    else if (estado === 'listo') texto = `✓ ${cfg.codigo} activado · ${cartelCuponResumen(cfg)}`;
+    else if (estado === 'aplicado') texto = `✓ ${cfg.codigo} aplicado · ${cartelCuponResumen(cfg)}`;
     // Portada: título, sub, aria y nota de usos. Texto del admin = título único; vacío = 2 líneas.
     const estadoPortada = cartelCuponEstadoPortada();
     const portada = { titulo: '', sub: '', aria: '', propio: false, nota: '' };
@@ -7720,9 +7720,10 @@ function cartelCuponRender() {
       }
       portada.nota = cartelCuponNotaUsos(cfg);
     } else if (estadoPortada === 'listo') {
-      portada.titulo = `✓ ${cfg.codigo} listo · se valida al pedir`;
+      portada.titulo = `✓ Cupón ${cfg.codigo} activado`;
+      portada.sub = 'Se valida al hacer tu pedido';
     } else if (estadoPortada === 'aplicado') {
-      portada.titulo = `✓ ${cfg.codigo} aplicado`;
+      portada.titulo = `✓ Cupón ${cfg.codigo} aplicado`;
     }
 
     document.querySelectorAll('[data-cartel-cupon]').forEach((caja) => {
