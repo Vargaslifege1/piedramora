@@ -59,7 +59,7 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
 
 ## Últimos cambios
 
-- 2026-12-14: rendimiento, ronda 3 (rama `perf/ronda-3`, sin mergear ni pushear; sin SQL ni JS ni CSS):
+- 2026-12-14: rendimiento, ronda 3 (rama `perf/ronda-3`, mergeada a `main` y publicada el 14/12; sin SQL ni JS ni CSS):
   - Fuentes propias: Inter (400/600/700) y Anton (400), subconjunto latino, en `assets/fonts/` con licencia OFL, con preload y `font-display: swap`; `@font-face` inline en `index.html`. No queda nada de Google Fonts. Caché de un año en `_headers` (probada con `wrangler dev`). El admin no cambia: nunca cargó Google Fonts.
   - Verificado en Chrome sin ventana (360, 412 y 1280 px, con y sin tema navideño; portada, modalidad, categorías y productos): 0 diferencias de medidas; símbolos iguales que antes. Falta probar en celular real y publicado.
   - Medido en local emulando un celular lento (no es PageSpeed): LCP 1,69 a 1,42 s; fuentes listas 2,48 a 1,35 s; primer dibujo (FCP) 0,84 a 1,14 s (el preload compite con el CSS; se aceptó).
