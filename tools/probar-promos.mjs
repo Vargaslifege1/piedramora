@@ -1,5 +1,7 @@
 // Pruebas del estado de las promos (vigente / programada / terminada). Uso: node tools/probar-promos.mjs
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 import { dirname, resolve } from 'node:path';
 
 globalThis.window = globalThis;
@@ -39,6 +41,43 @@ probar('fechas vacías o ilegibles: vigente',
   estado({ oferta_desde: '', oferta_hasta: 'mañana' }, '2026-12-15T12:00:00-03:00'), 'vigente');
 probar('solo desde, ya empezó: vigente',
   estado({ oferta_desde: rango.oferta_desde }, '2027-01-01T00:00:00-03:00'), 'vigente');
+
+// Saca funciones reales de admin.js / main.js (por nombre) para probarlas sin navegador.
+function cargarFunciones(archivo, nombres, contexto) {
+  const fuente = readFileSync(resolve(raiz, archivo), 'utf8').replace(/\r\n/g, '\n');
+  const codigo = nombres.map((nombre) => {
+    const hallado = fuente.match(new RegExp(`^( *)function ${nombre}\\([\\s\\S]*?\\n\\1}$`, 'm'));
+    if (!hallado) throw new Error(`No está ${nombre} en ${archivo}`);
+    return hallado[0];
+  }).join('\n');
+  const ctx = vm.createContext({ PM, ...contexto });
+  vm.runInContext(codigo, ctx);
+  return ctx;
+}
+
+/* ===== Admin: al guardar no se pierden las fechas ===== */
+function guardar(extra) {
+  const producto = {
+    id: 'promo_x', categoria: 'promo', nombre: 'X', foto: 'a.webp', sucursales: ['maestro-quiroga'],
+    precios: { delivery: 1000, mesa: 1200 }, delivery_oferta: 800, agotado: false, ...extra
+  };
+  const ctx = cargarFunciones('admin.js', ['tipoOfertaProducto', 'precioOfertaValido', 'normalizarCartaParaGuardar'], {
+    carta: { categorias: [], productos: [producto] },
+    TIPOS_OFERTA: ['dia', 'semana', 'fecha'],
+    SUCURSALES_POR_DEFECTO: ['maestro-quiroga'],
+    esRutaImagenSegura: () => true,
+    rutaImagenCategoria: () => 'a.webp',
+    categoriaPorId: () => null
+  });
+  ctx.normalizarCartaParaGuardar();
+  return [producto.oferta_desde, producto.oferta_hasta];
+}
+
+probar('guardar conserva desde y hasta', guardar({ tipoOferta: 'fecha', ...rango }), [rango.oferta_desde, rango.oferta_hasta]);
+probar('guardar una oferta ya cargada (solo hasta, con su hora) no la cambia',
+  guardar({ tipoOferta: 'fecha', oferta_hasta: '2026-12-20T20:30:00-03:00' }), [undefined, '2026-12-20T20:30:00-03:00']);
+probar('guardar "del día" sin fechas no agrega fechas', guardar({ tipoOferta: 'dia' }), [undefined, undefined]);
+probar('guardar "de la semana" sin fechas no agrega fechas', guardar({ tipoOferta: 'semana' }), [undefined, undefined]);
 
 if (fallos > 0) {
   console.error(`\n${fallos} caso(s) fallaron.`);

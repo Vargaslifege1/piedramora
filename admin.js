@@ -64,6 +64,8 @@
     productoDeliveryOferta: document.getElementById('producto-delivery-oferta'),
     productoMesaOferta: document.getElementById('producto-mesa-oferta'),
     productoTipoOferta: document.getElementById('producto-tipo-oferta'),
+    productoOfertaDesdeCampo: document.getElementById('producto-oferta-desde-campo'),
+    productoOfertaDesde: document.getElementById('producto-oferta-desde'),
     productoOfertaFechaCampo: document.getElementById('producto-oferta-fecha-campo'),
     productoOfertaHasta: document.getElementById('producto-oferta-hasta'),
     productoAgotado: document.getElementById('producto-agotado'),
@@ -462,10 +464,11 @@
     return `${productos.length} producto${productos.length === 1 ? '' : 's'}${resumen ? ` · ${resumen}` : ''}`;
   }
 
-  function isoDesdeFechaInput(valor) {
+  // El fin de una oferta es a las 23:59; el inicio ("Empieza el") a las 00:00.
+  function isoDesdeFechaInput(valor, hora = '23:59') {
     const texto = String(valor || '').trim();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(texto)) return '';
-    return `${texto}T23:59:00-03:00`;
+    return `${texto}T${hora}:00-03:00`;
   }
 
   function fechaInputDesdeIso(valorIso) {
@@ -1325,6 +1328,11 @@
               </label>
 
               <label class="admin-campo admin-campo-oferta-fecha"${tipo === 'fecha' ? '' : ' hidden'}>
+                <span>Empieza el (opcional)</span>
+                <input type="date" data-campo-producto="oferta_desde_fecha" value="${escaparHtml(fechaInputDesdeIso(producto.oferta_desde))}">
+              </label>
+
+              <label class="admin-campo admin-campo-oferta-fecha"${tipo === 'fecha' ? '' : ' hidden'}>
                 <span>Termina el</span>
                 <input type="date" data-campo-producto="oferta_hasta_fecha" value="${escaparHtml(fechaInputDesdeIso(producto.oferta_hasta))}">
               </label>
@@ -1462,9 +1470,7 @@
       actualizarResumenPrecios(contenedor, producto);
     } else if (campo === 'tipoOferta') {
       producto.tipoOferta = TIPOS_OFERTA.includes(control.value) ? control.value : 'dia';
-      if (producto.tipoOferta === 'fecha') {
-        delete producto.oferta_desde;
-      } else {
+      if (producto.tipoOferta !== 'fecha') {
         delete producto.oferta_desde;
         delete producto.oferta_hasta;
       }
@@ -1472,10 +1478,12 @@
       renderizarCategorias();
       renderizarDetalleCategoria();
       return;
-    } else if (campo === 'oferta_hasta_fecha') {
-      const valor = isoDesdeFechaInput(control.value);
-      if (valor) producto.oferta_hasta = valor;
-      else delete producto.oferta_hasta;
+    } else if (campo === 'oferta_desde_fecha' || campo === 'oferta_hasta_fecha') {
+      const esDesde = campo === 'oferta_desde_fecha';
+      const destino = esDesde ? 'oferta_desde' : 'oferta_hasta';
+      const valor = isoDesdeFechaInput(control.value, esDesde ? '00:00' : '23:59');
+      if (valor) producto[destino] = valor;
+      else delete producto[destino];
       actualizarResumenOferta(contenedor, producto);
       marcarCambios();
       return;
@@ -1754,6 +1762,8 @@
     if (el.productoTipoOferta) el.productoTipoOferta.value = 'dia';
     if (el.productoOfertaHasta) el.productoOfertaHasta.value = '';
     if (el.productoOfertaFechaCampo) el.productoOfertaFechaCampo.hidden = true;
+    if (el.productoOfertaDesde) el.productoOfertaDesde.value = '';
+    if (el.productoOfertaDesdeCampo) el.productoOfertaDesdeCampo.hidden = true;
     if (el.productoFotoFile) el.productoFotoFile.value = '';
     if (el.productoFotoPreview) {
       el.productoFotoPreview.dataset.fallback = '';
@@ -1864,6 +1874,10 @@
       ? isoDesdeFechaInput(el.productoOfertaHasta.value)
       : '';
 
+    const ofertaDesde = tipoOfertaNueva === 'fecha' && el.productoOfertaDesde
+      ? isoDesdeFechaInput(el.productoOfertaDesde.value, '00:00')
+      : '';
+
     if (!nombre) {
       mostrarEstado(el.productoEstado, 'Escribí un nombre para el producto.', 'error');
       return;
@@ -1930,9 +1944,15 @@
         return;
       }
 
+      if (ofertaDesde && ofertaHasta && ofertaDesde >= ofertaHasta) {
+        mostrarEstado(el.productoEstado, 'El fin de la oferta debe ser posterior al inicio.', 'error');
+        return;
+      }
+
       producto.delivery_oferta = deliveryOferta;
       if (hayMesaOferta) producto.mesa_oferta = mesaOferta;
       producto.tipoOferta = tipoOfertaNueva;
+      if (ofertaDesde) producto.oferta_desde = ofertaDesde;
       if (tipoOfertaNueva === 'fecha') producto.oferta_hasta = ofertaHasta;
     }
 
@@ -2210,11 +2230,12 @@
         delete producto.oferta_desde;
         delete producto.oferta_hasta;
       } else if (tipoOfertaProducto(producto) === 'fecha') {
-        delete producto.oferta_desde;
-        const valorInput = PM.fechaOfertaParaInput(producto.oferta_hasta);
-        const iso = valorInput ? PM.inputOfertaAIso(valorInput) : '';
-        if (iso) producto.oferta_hasta = iso;
-        else delete producto.oferta_hasta;
+        ['oferta_desde', 'oferta_hasta'].forEach((campo) => {
+          const valorInput = PM.fechaOfertaParaInput(producto[campo]);
+          const iso = valorInput ? PM.inputOfertaAIso(valorInput) : '';
+          if (iso) producto[campo] = iso;
+          else delete producto[campo];
+        });
       } else {
         delete producto.oferta_desde;
         delete producto.oferta_hasta;
@@ -7889,6 +7910,8 @@
         const esFecha = el.productoTipoOferta.value === 'fecha';
         if (el.productoOfertaFechaCampo) el.productoOfertaFechaCampo.hidden = !esFecha;
         if (!esFecha && el.productoOfertaHasta) el.productoOfertaHasta.value = '';
+        if (el.productoOfertaDesdeCampo) el.productoOfertaDesdeCampo.hidden = !esFecha;
+        if (!esFecha && el.productoOfertaDesde) el.productoOfertaDesde.value = '';
       });
     }
 
