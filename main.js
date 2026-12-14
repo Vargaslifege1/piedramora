@@ -251,6 +251,11 @@ function pmMotivoCupon(mensaje) {
   return 'otro';
 }
 
+// "Ya usaste" avisa además que el pedido sale sin descuento (el cartel se muestra igual).
+function mensajeCuponRechazado(mensaje) {
+  return pmMotivoCupon(mensaje) === 'ya_usado' ? `${mensaje} Tu pedido se envía sin el descuento.` : mensaje;
+}
+
 function pmMotivoRechazoServidor(error) {
   const mensaje = String((error && error.message) || '');
   if (/fuera de la zona/i.test(mensaje)) return 'fuera_de_zona';
@@ -3824,7 +3829,7 @@ async function validarCuponActual(codigoForzado) {
     } else {
       cuponAplicado = null;
       mostrarLineaCupon(false);
-      mostrarEstadoCupon((data && data.mensaje) || 'El cupón no es válido.', 'error');
+      mostrarEstadoCupon(mensajeCuponRechazado((data && data.mensaje) || 'El cupón no es válido.'), 'error');
       pmTrack('apply_coupon_error', { coupon: pmCodigoCupon(codigo), motivo: pmMotivoCupon(data && data.mensaje) });
       cartelCuponTrasValidar(codigo, false, data);
     }
@@ -5087,7 +5092,9 @@ document.getElementById('checkout-form')?.addEventListener('submit', async (e) =
           const mensajeCupon = String(error.message || 'El cupón ya no es válido.');
           pmTrackErrorCheckout('cupon_rechazado', { coupon: pmCodigoCupon(codigoCuponConfirmado), motivo_cupon: pmMotivoCupon(mensajeCupon) });
           quitarCuponAplicado();
-          mostrarEstadoCupon(`${mensajeCupon} Tu pedido se envía sin el cupón.`, 'error');
+          mostrarEstadoCupon(pmMotivoCupon(mensajeCupon) === 'ya_usado'
+            ? mensajeCuponRechazado(mensajeCupon)
+            : `${mensajeCupon} Tu pedido se envía sin el cupón.`, 'error');
           codigoCuponConfirmado = null;
 
           try {
