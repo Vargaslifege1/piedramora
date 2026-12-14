@@ -1148,7 +1148,8 @@
     el.listaCategorias.innerHTML = carta.categorias.map(cat => {
       if (!cat || !cat.id) return '';
       const productos = productosDeCategoria(cat.id);
-      const resumen = resumenOfertasCategoria(cat.id, productos);
+      // En la tarjeta entra un solo dato; el desglose completo va en el encabezado de la categoría.
+      const resumen = resumenOfertasCategoria(cat.id, productos).split(' · ')[0];
       const activa = cat.id === categoriaActivaId;
 
       return `
