@@ -5368,6 +5368,9 @@ body.confirmacion-abierta {
   .fidelidad-bloque .fidelidad-sello { transition: none; }
 }
 .fidelidad-btn-ancho { width: 100%; }
+/* Contraste AA (4.5:1) solo para estos dos, con y sin tema navideño */
+#fidelidad-tarjeta .eyebrow { color: #ee3338; }
+#fidelidad-btn-ver { color: #fff; }
 /* Formulario compacto, inline */
 .fidelidad-form { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
 .fidelidad-form[hidden],
