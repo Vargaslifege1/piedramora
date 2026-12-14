@@ -79,6 +79,68 @@ probar('guardar una oferta ya cargada (solo hasta, con su hora) no la cambia',
 probar('guardar "del día" sin fechas no agrega fechas', guardar({ tipoOferta: 'dia' }), [undefined, undefined]);
 probar('guardar "de la semana" sin fechas no agrega fechas', guardar({ tipoOferta: 'semana' }), [undefined, undefined]);
 
+/* ===== Carta y carrito (funciones reales de main.js, con reloj simulado) ===== */
+const RealDate = Date;
+const relojEn = (iso) => { Date.now = () => RealDate.parse(iso); };
+
+const prod = (id, categoria, extra = {}) => ({
+  id, categoria, nombre: id, sucursales: ['s1'], precios: { delivery: 1000, mesa: 1200 }, ...extra
+});
+const oferta = { delivery_oferta: 800, mesa_oferta: 900, tipoOferta: 'fecha' };
+const carta = {
+  categorias: [{ id: 'promo' }, { id: 'burger' }],
+  productos: [
+    prod('p_vence', 'promo', { ...oferta, ...rango }),
+    prod('p_programada', 'promo', { ...oferta, oferta_desde: '2026-12-25T00:00:00-03:00', oferta_hasta: '2026-12-30T23:59:00-03:00' }),
+    prod('p_sin_fechas', 'promo', { delivery_oferta: 800, tipoOferta: 'semana' }),
+    prod('p_sin_oferta', 'promo'),
+    prod('b_vence', 'burger', { ...oferta, ...rango })
+  ]
+};
+
+const app = cargarFunciones('main.js', [
+  'obtenerCategoriaId', 'esCategoriaPromo', 'promoFueraDeFecha', 'obtenerCategoriasYSusProductosPorSucursal',
+  'obtenerPrecioRegularProducto', 'obtenerPrecioOfertaProducto', 'productoTieneOferta',
+  'obtenerPrecioProducto', 'recalcularPreciosCarrito'
+], {
+  CARTAS_UNIFICADAS: carta, CARRITO: [], cartaModalidadSeleccionada: 'delivery_takeaway',
+  cartaActualSucursalId: 's1', obtenerVariacionesModal: () => null
+});
+
+const visibles = () => app.obtenerCategoriasYSusProductosPorSucursal('s1').flatMap(c => c.productos.map(p => p.id));
+const linea = (id) => ({ productoBaseId: id, cantidad: 1, adicionalesLista: [] });
+
+relojEn('2026-12-20T23:59:00-03:00');
+probar('carta antes de vencer: vigentes y sin fechas, sin la programada', visibles(),
+  ['p_vence', 'p_sin_fechas', 'p_sin_oferta', 'b_vence']);
+app.CARRITO = [linea('p_vence'), linea('b_vence'), linea('p_sin_fechas')];
+app.recalcularPreciosCarrito();
+probar('carrito antes de vencer: todo disponible a precio de oferta',
+  app.CARRITO.map(i => [i.noDisponible, i.precio]), [[false, 800], [false, 800], [false, 800]]);
+
+relojEn('2026-12-21T00:00:00-03:00');
+probar('carta al vencer: sale la promo, el producto normal queda', visibles(),
+  ['p_sin_fechas', 'p_sin_oferta', 'b_vence']);
+app.recalcularPreciosCarrito();
+probar('carrito al vencer: la promo queda no disponible; el normal pasa a precio regular',
+  app.CARRITO.map(i => [i.noDisponible, i.motivoNoDisponible, i.precio]),
+  [[true, 'La promo terminó', 1000], [false, '', 1000], [false, '', 800]]);
+
+relojEn('2026-12-24T23:59:59-03:00');
+probar('programada: todavía no se ve', visibles().includes('p_programada'), false);
+app.CARRITO = [linea('p_programada')];
+app.recalcularPreciosCarrito();
+probar('carrito con una programada: no disponible', app.CARRITO[0].motivoNoDisponible, 'La promo todavía no empezó');
+relojEn('2026-12-25T00:00:00-03:00');
+probar('programada: aparece a las 00:00', visibles().includes('p_programada'), true);
+
+relojEn('2027-06-01T00:00:00-03:00');
+probar('meses después, las promos sin fechas siguen', visibles(), ['p_sin_fechas', 'p_sin_oferta', 'b_vence']);
+app.cartaModalidadSeleccionada = 'mesa';
+relojEn('2026-12-15T12:00:00-03:00');
+probar('mesa: en Promos solo las que tienen oferta de mesa (como antes)', visibles(), ['p_vence', 'b_vence']);
+Date.now = RealDate.now;
+
 if (fallos > 0) {
   console.error(`\n${fallos} caso(s) fallaron.`);
   process.exit(1);
