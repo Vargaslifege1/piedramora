@@ -43,7 +43,6 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
 
 ## Pendientes
 
-- Rama `perf/ronda-2`, antes de mergear (dueño): probar el navbar al hacer scroll, subir una foto desde el admin y probar los mapas en el celular (checkout y encargos con Delivery).
 - Después de publicar la ronda 2: volver a subir desde el admin las 14 fotos de Storage para que queden livianas.
 - LCP en celular (pendiente a propósito, decidido el 2026-12-13): con el tema de Navidad activo, en la primera visita el logo del hero crece de 150 a 214 px cuando llega la respuesta del servidor y Chrome toma ese salto como LCP. No se corrige porque el tema es temporal; revisar si vuelve a activarse o si el LCP sigue alto sin el tema.
 - Rediseño del cupón dentro de la carta (hoy: línea roja fina con chip APLICAR; se decidió revisarlo más adelante).
@@ -60,11 +59,11 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
 
 ## Últimos cambios
 
-- 2026-12-13: rendimiento, ronda 2 (rama `perf/ronda-2`, SIN mergear ni pushear; sin SQL):
-  - Mejora 10: `width`/`height` en las imágenes y scroll del navbar pasivo con `requestAnimationFrame`. Probada solo con mediciones automáticas; falta la prueba manual del navbar.
-  - Mejora 7: sin blur en el header de la carta y el navbar ya no anima `padding` ni `backdrop-filter` (el cambio de 10 px ahora es de golpe). Probada solo con mediciones automáticas; falta la prueba manual del navbar.
-  - Mejora 2: el admin achica las fotos antes de subirlas (800 px, WebP o JPEG; GIF y las que no mejoran van originales) y las sube con caché de 1 año. Probada solo con mediciones automáticas en Chrome y sin Supabase real; falta la prueba manual de subida de fotos. Las ya subidas no cambian.
-  - Mejora 5: Leaflet se carga a pedido (`js/core/mapa.js`, con SRI, 10 s de límite, "Cargando el mapa…" y "Reintentar"); al entrar al sitio no se pide nada a unpkg. Probada en Chrome sin ventana (celular emulado y escritorio, Supabase falseado); espera la prueba del dueño en el celular. Si se revierte checkout o encargos, revertir también "dejar de bajar Leaflet al entrar".
+- 2026-12-13: rendimiento, ronda 2 (rama `perf/ronda-2`, mergeada a `main` y pusheada; sin SQL; probado por el dueño):
+  - Mejora 10: `width`/`height` en las imágenes y scroll del navbar pasivo con `requestAnimationFrame`. Medida también con pruebas automáticas.
+  - Mejora 7: sin blur en el header de la carta y el navbar ya no anima `padding` ni `backdrop-filter` (el cambio de 10 px ahora es de golpe).
+  - Mejora 2: el admin achica las fotos antes de subirlas (800 px, WebP o JPEG; GIF y las que no mejoran van originales) y las sube con caché de 1 año. Las pruebas automáticas fueron en Chrome y sin Supabase real. Las ya subidas no cambian.
+  - Mejora 5: Leaflet se carga a pedido (`js/core/mapa.js`, con SRI, 10 s de límite, "Cargando el mapa…" y "Reintentar"); al entrar al sitio no se pide nada a unpkg. Probada en Chrome sin ventana (celular emulado y escritorio, Supabase falseado). Si se revierte checkout o encargos, revertir también "dejar de bajar Leaflet al entrar".
 - 2026-12-13: rendimiento en celular (rama `perf/auditoria-movil`, mergeada a `main` y pusheada; sin SQL; probado por el dueño):
   - Mejora 1: imágenes del repo achicadas y recomprimidas (4,3 MB a 1,7 MB), mismos nombres y rutas; logo a 480 px (32 KB). `burguer-comun.webp` no se tocó (versión en `git stash`). Con la caché de `/assets` (30 días), quien ya visitó puede seguir viendo las anteriores.
   - Mejora 4: la carta no se redibuja si no cambió lo que se ve (datos, oferta vigente, agotado del día); el cupón se sigue revalidando con el checkout abierto.
