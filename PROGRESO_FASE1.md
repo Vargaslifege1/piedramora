@@ -43,6 +43,8 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
 
 ## Pendientes
 
+- Aplicar la migración 043 (antes: guardar la definición viva con `pg_get_functiondef`, ver el encabezado; el plan Free no tiene backup automático). Sin ella no sale la línea de usos.
+- Admin → Cupones: confirmar que PIEDRAMORA tenga "Usos por cliente = 1".
 - Después de publicar la ronda 2: volver a subir desde el admin las 14 fotos de Storage para que queden livianas.
 - LCP en celular (pendiente a propósito, decidido el 2026-12-13): con el tema de Navidad activo, en la primera visita el logo del hero crece de 150 a 214 px cuando llega la respuesta del servidor y Chrome toma ese salto como LCP. No se corrige porque el tema es temporal; revisar si vuelve a activarse o si el LCP sigue alto sin el tema.
 - Rediseño del cupón dentro de la carta (hoy: línea roja fina con chip APLICAR; se decidió revisarlo más adelante).
@@ -59,6 +61,13 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
 
 ## Últimos cambios
 
+- 2026-12-14: cupón siempre visible (rama `feature/cupon-siempre`, sin mergear ni pushear; migración 043 escrita y sin aplicar; sin SQL ejecutado):
+  - Portada: el cartel sale siempre que el cupón esté activo en el admin, aunque en ese navegador se haya cerrado, usado o rechazado (lo frena el servidor). Se oculta con cartel o cupón inactivo, fuera de fecha, sin usos totales, sin respuesta del servidor, `usos_por_cliente` = 0 o en modo mesa.
+  - Píldora más ancha (hasta 420 px) y línea chica debajo según `usos_por_cliente` (1: "Un solo uso por cliente · se aplica al pedir"; más: "Hasta N usos…"; vacío o sin la 043: sin línea). Estado listo: "✓ CÓDIGO listo · se valida al pedir"; aplicado: "✓ CÓDIGO aplicado".
+  - Checkout: "Ya usaste este cupón. Tu pedido se envía sin el descuento."
+  - El cupón de adentro de la carta no cambia (la × ya no oculta el de la portada). Rediseño todavía pendiente.
+  - GA: los eventos `cartel_cupon_*` no cambiaron, pero `cartel_cupon_visto` va a subir desde la publicación porque el cartel lo ve más gente. No comparar ese número (ni las tasas sobre él) contra semanas anteriores.
+  - Probado en Chrome sin ventana con Supabase simulado (360, 412 y 1280 px, con y sin tema navideño). "Elegir sucursal" entra en 360x640. La 043 no se probó contra una base. Falta celular real.
 - 2026-12-14: rendimiento, ronda 3 (rama `perf/ronda-3`, mergeada a `main` y publicada el 14/12; sin SQL ni JS ni CSS):
   - Fuentes propias: Inter (400/600/700) y Anton (400), subconjunto latino, en `assets/fonts/` con licencia OFL, con preload y `font-display: swap`; `@font-face` inline en `index.html`. No queda nada de Google Fonts. Caché de un año en `_headers` (probada con `wrangler dev`). El admin no cambia: nunca cargó Google Fonts.
   - Verificado en Chrome sin ventana (360, 412 y 1280 px, con y sin tema navideño; portada, modalidad, categorías y productos): 0 diferencias de medidas; símbolos iguales que antes. Falta probar en celular real y publicado.
@@ -69,7 +78,7 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
   - Admin: cada producto de Promos muestra Vigente, Programada o Terminada; campo "Empieza el" (opcional, 00:00) en "Hasta una fecha"; guardar ya no borra `oferta_desde`.
   - Carta: las promos programadas o terminadas no se muestran y quedan bloqueadas en el carrito. Sin fechas (incluye "del día" y "de la semana"), siempre visibles. Los productos de otras categorías no se ocultan.
   - Regla única en `PM.estadoPromo`; pruebas en `node tools/probar-promos.mjs`. Probado además en Edge sin ventana con datos de prueba y Supabase falseado; probado por el dueño.
-  - Pendiente opcional (migración 043, no escrita): el servidor todavía acepta una promo terminada y la cobra a precio normal.
+  - Pendiente opcional (migración 044, no escrita): el servidor todavía acepta una promo terminada y la cobra a precio normal.
 - 2026-12-14: contraste AA en el bloque de fidelidad (rama `fix/contraste-fidelidad`, mergeada a `main` y pusheada; solo CSS, sin SQL): eyebrow `#ee3338` (4,72; antes 4,09) y texto de `#fidelidad-btn-ver` `#fff` (4,69; antes 4,29), con y sin tema navideño. Medido en Edge headless. Probar: PageSpeed después de publicar. Los demás eyebrows y botones rojos siguen con los colores anteriores.
 - 2026-12-13: rendimiento, ronda 2 (rama `perf/ronda-2`, mergeada a `main` y pusheada; sin SQL; probado por el dueño):
   - Mejora 10: `width`/`height` en las imágenes y scroll del navbar pasivo con `requestAnimationFrame`. Medida también con pruebas automáticas.
