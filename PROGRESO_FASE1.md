@@ -43,6 +43,7 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
 
 ## Pendientes
 
+- Después de publicar la ronda 2: volver a subir desde el admin las 14 fotos de Storage para que queden livianas.
 - LCP en celular (pendiente a propósito, decidido el 2026-12-13): con el tema de Navidad activo, en la primera visita el logo del hero crece de 150 a 214 px cuando llega la respuesta del servidor y Chrome toma ese salto como LCP. No se corrige porque el tema es temporal; revisar si vuelve a activarse o si el LCP sigue alto sin el tema.
 - Rediseño del cupón dentro de la carta (hoy: línea roja fina con chip APLICAR; se decidió revisarlo más adelante).
 - Maestro Quiroga: aplicar 041 y 042 (con backup); siguen sin aplicar hasta que el dueño lo confirme.
@@ -58,12 +59,17 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
 
 ## Últimos cambios
 
+- 2026-12-13: rendimiento, ronda 2 (rama `perf/ronda-2`, mergeada a `main` y pusheada; sin SQL; probado por el dueño):
+  - Mejora 10: `width`/`height` en las imágenes y scroll del navbar pasivo con `requestAnimationFrame`. Medida también con pruebas automáticas.
+  - Mejora 7: sin blur en el header de la carta y el navbar ya no anima `padding` ni `backdrop-filter` (el cambio de 10 px ahora es de golpe).
+  - Mejora 2: el admin achica las fotos antes de subirlas (800 px, WebP o JPEG; GIF y las que no mejoran van originales) y las sube con caché de 1 año. Las pruebas automáticas fueron en Chrome y sin Supabase real. Las ya subidas no cambian.
+  - Mejora 5: Leaflet se carga a pedido (`js/core/mapa.js`, con SRI, 10 s de límite, "Cargando el mapa…" y "Reintentar"); al entrar al sitio no se pide nada a unpkg. Probada en Chrome sin ventana (celular emulado y escritorio, Supabase falseado). Si se revierte checkout o encargos, revertir también "dejar de bajar Leaflet al entrar".
 - 2026-12-13: rendimiento en celular (rama `perf/auditoria-movil`, mergeada a `main` y pusheada; sin SQL; probado por el dueño):
   - Mejora 1: imágenes del repo achicadas y recomprimidas (4,3 MB a 1,7 MB), mismos nombres y rutas; logo a 480 px (32 KB). `burguer-comun.webp` no se tocó (versión en `git stash`). Con la caché de `/assets` (30 días), quien ya visitó puede seguir viendo las anteriores.
   - Mejora 4: la carta no se redibuja si no cambió lo que se ve (datos, oferta vigente, agotado del día); el cupón se sigue revalidando con el checkout abierto.
   - Mejora 9: el estado de las sucursales no se consulta con la pestaña oculta; al volver se actualiza.
   - LCP (medido en Chrome local emulando un celular lento; no es PageSpeed): el elemento es el logo del hero (la foto de fondo ocupa toda la pantalla y no cuenta). Con las imágenes nuevas bajó de 4,15 a 3,03 s; `fetchpriority` y quitar la animación no cambiaron nada. Lo que resta es el salto del logo con el tema de Navidad (ver Pendientes).
-  - Sin aplicar de la auditoría: achicar las fotos que sube el admin (y volver a subir las 14 de Storage), Leaflet diferido, animaciones de oferta, blur del header y Google Analytics diferido.
+  - Sin aplicar de la auditoría (después de la ronda 2): volver a subir las 14 fotos de Storage, animaciones de oferta y Google Analytics diferido.
 - 2026-12-12: Mesa sin Promos vacías de oferta (rama `fix/mesa-sin-promos`, mergeada a `main` y pusheada; solo `main.js`, sin SQL): en modo mesa la categoría Promos solo lista productos con `mesa_oferta` vigente; si no queda ninguno no hay tarjeta, pestaña ni productos. Las categorías se recalculan al elegir la modalidad. Delivery/takeaway igual. Probado por el dueño.
 - 2026-12-12: fix del scroll al bloque de fidelidad en celular (rama `fix/fidelidad-scroll-movil`, mergeada a `main`; solo `main.js`, sin SQL): `fidelidadIrAlBloque` usa `window.scrollTo` porque `scrollIntoView` sumaba el `scroll-padding-top: 250px` global y quedaba corto. Probado por el dueño.
 - 2026-12-12: Maestro Quiroga cerrado (rama `feature/maestro-quiroga-alias`, mergeada a `main` y publicada el 2026-12-12; migraciones 041 y 042 sin aplicar):

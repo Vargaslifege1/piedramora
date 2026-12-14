@@ -273,16 +273,26 @@
     $('encargos-mapa-confirmar').disabled = false;
   }
 
+  // Leaflet se baja recién acá; si ya está, todo pasa en el momento.
   function prepararMapa() {
-    if (typeof L === 'undefined') return;
-    if (!mapa) {
+    PM.conMapa($('encargos-mapa'), {
+      error: 'No pudimos cargar el mapa. Reintentá o tocá «Usar mi ubicación».',
+      listo: crearMapa
+    });
+  }
+
+  function crearMapa() {
+    if (panel.hidden || $('encargos-delivery').hidden) return; // se cerró mientras cargaba
+    const nuevo = !mapa;
+    if (nuevo) {
       mapa = L.map('encargos-mapa', { scrollWheelZoom: false }).setView(CENTRO_CIUDAD, 13);
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19, attribution: '&copy; OpenStreetMap'
       }).addTo(mapa);
       mapa.on('click', (e) => { if (mapaCompleto) elegir(redondear(e.latlng.lat, e.latlng.lng)); });
+      pintarMarcador(punto); // "Usar mi ubicación" pudo marcarlo antes de que existiera el mapa
     }
-    requestAnimationFrame(() => mapa.invalidateSize());
+    requestAnimationFrame(() => (nuevo && punto ? centrarMapa() : mapa.invalidateSize()));
   }
 
   function centrarMapa() {

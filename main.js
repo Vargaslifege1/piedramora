@@ -988,7 +988,7 @@ function crearTarjetaSucursal(sucursal) {
   return `
     <div class="sucursal-card reveal" data-sucursal="${id}" data-lat="${Number.isFinite(lat) ? lat : ''}" data-lng="${Number.isFinite(lng) ? lng : ''}">
       <div class="sucursal-foto-wrap">
-        <img src="${PM.escaparHtml(foto)}" alt="Sucursal ${nombre}" class="sucursal-foto" loading="lazy" decoding="async">
+        <img src="${PM.escaparHtml(foto)}" alt="Sucursal ${nombre}" class="sucursal-foto" width="400" height="320" loading="lazy" decoding="async">
         <div class="sucursal-foto-degradado"></div>
         <div class="sucursal-etiquetas">
           <p class="sucursal-modalidad" data-modalidad-hoy role="status" hidden>
@@ -1031,7 +1031,7 @@ function crearTarjetaSucursal(sucursal) {
         </div>
 
         <button type="button" class="sucursal-fidelidad" data-fidelidad-ir="sucursal" hidden>
-          <img class="sucursal-fidelidad-foto" alt="" loading="lazy" decoding="async" hidden>
+          <img class="sucursal-fidelidad-foto" width="34" height="34" alt="" loading="lazy" decoding="async" hidden>
           <span class="sucursal-fidelidad-texto"></span>
           <span class="sucursal-fidelidad-flecha" aria-hidden="true">&rsaquo;</span>
         </button>
@@ -1912,13 +1912,15 @@ function pedirUbicacion() {
 
 const navbar = document.querySelector('.navbar');
 if (navbar) {
+  let navbarTick = false; // una sola actualización por cuadro
   window.addEventListener('scroll', () => {
-    if (window.scrollY > 40) {
-      navbar.classList.add('scrolled');
-    } else {
-      navbar.classList.remove('scrolled');
-    }
-  });
+    if (navbarTick) return;
+    navbarTick = true;
+    requestAnimationFrame(() => {
+      navbarTick = false;
+      navbar.classList.toggle('scrolled', window.scrollY > 40);
+    });
+  }, { passive: true });
 }
 
 // Scroll a sucursales: descuenta cartel del cupón y navbar. Con encargos de Navidad frena en
@@ -3100,6 +3102,8 @@ function renderProductosCategoria(categoria) {
     fotoWrap.className = 'carta-producto-foto-wrap-nuevo';
     const img = document.createElement('img');
     img.className = 'carta-producto-foto-nuevo';
+    img.width = 110;
+    img.height = 110;
     img.src = obtenerRutaImagenProducto(prodEntera);
     img.alt = prodEntera.nombre || 'Producto';
     img.loading = 'lazy';
@@ -3284,6 +3288,7 @@ function abrirModalCheckout() {
   recalcularPreciosCarrito();
   renderizarListaCheckout();
   programarCotizacionEnvio();
+  precargarMapaCheckout();
   refrescarDescuentosPagoCheckout();
   try { fidelidadProgramarConsultaPremios(); } catch (e) {}
   actualizarVistaEstadoCarta();
@@ -3300,6 +3305,10 @@ function abrirModalCheckout() {
     overlay.classList.add('visible');
     panel.classList.add('abierto');
     try { panel.focus({ preventScroll: true }); } catch (e) {}
+    // Dirección ya elegida pero sin mini mapa (se cerró mientras cargaba).
+    if (direccionSeleccionadaObjeto && !miniMapaLeaflet) {
+      inicializarMiniMapa(direccionSeleccionadaObjeto.lat, direccionSeleccionadaObjeto.lng);
+    }
   });
 }
 
@@ -3969,6 +3978,7 @@ document.querySelectorAll('[data-tipo-entrega]').forEach(btn => {
       wrapDir.style.display = objetivo.dataset.tipoEntrega === 'delivery' ? 'block' : 'none';
     }
     if (objetivo.dataset.tipoEntrega !== 'delivery') limpiarErrorDireccion();
+    precargarMapaCheckout();
     pmModalidadElegida = objetivo.dataset.tipoEntrega === 'delivery' ? 'delivery' : 'retiro';
     pmTrackUnaVez(`add_payment_info|${pmModalidadElegida}`, 'add_payment_info', {
       currency: 'ARS',
@@ -4296,17 +4306,35 @@ function confirmarDireccionPedix(obj) {
   requestAnimationFrame(() => inicializarMiniMapa(lat, lng));
 }
 
+// Se adelanta la descarga del mapa cuando el checkout es con delivery.
+function precargarMapaCheckout() {
+  if (cartaModalidadSeleccionada === 'mesa' || !checkoutEsDelivery()) return;
+  PM.cargarLeaflet().catch(() => {}); // si falla, avisa la caja que lo pida
+}
+
 function inicializarMiniMapa(lat, lng) {
   const container = document.getElementById('pedix-mini-mapa');
-  if (!container || typeof L === 'undefined') return;
+  if (!container) return;
 
   if (miniMapaLeaflet) {
     miniMapaLeaflet.remove();
     miniMapaLeaflet = null;
   }
-
+  miniMapaMarker = null;
+  container.onclick = null;
   container.innerHTML = '';
 
+  PM.conMapa(container, {
+    error: 'No pudimos cargar el mapa. Tu dirección quedó guardada: podés enviar el pedido igual.',
+    listo: () => {
+      // Si se cerró el checkout mientras cargaba, se arma al volver a abrirlo.
+      if (!document.getElementById('checkout-panel')?.classList.contains('abierto')) return;
+      crearMiniMapa(container, lat, lng);
+    }
+  });
+}
+
+function crearMiniMapa(container, lat, lng) {
   miniMapaLeaflet = L.map('pedix-mini-mapa', {
     center: [lat, lng],
     zoom: 16,
@@ -4358,6 +4386,7 @@ function resetearDireccionCheckout() {
     estado.textContent = 'Buscá y seleccioná tu dirección; si no aparece, podés ajustar el punto exacto desde el mapa.';
     estado.classList.remove('pedix-estado-error', 'pedix-estado-ok');
   }
+  PM.cancelarMapa(document.getElementById('pedix-mini-mapa'));
   if (miniMapaLeaflet) {
     miniMapaLeaflet.remove();
     miniMapaLeaflet = null;
@@ -4376,6 +4405,14 @@ document.getElementById('btn-ubicacion-manual')?.addEventListener('click', () =>
   mapaModoManual = true;
   abrirMapaFullscreen();
 });
+
+// "Listo" no confirma nada mientras carga; si falló, pasa a "Cerrar" para no quedar trabado.
+function estadoBotonMapa(texto, deshabilitado) {
+  const boton = document.getElementById('btn-confirmar-mapa-fullscreen');
+  if (!boton) return;
+  boton.textContent = texto;
+  boton.disabled = deshabilitado;
+}
 
 function abrirMapaFullscreen() {
   const modal = document.getElementById('modal-mapa-fullscreen');
@@ -4399,29 +4436,53 @@ function abrirMapaFullscreen() {
       fullMapaLeaflet.remove();
       fullMapaLeaflet = null;
     }
+    fullMapaMarker = null; // que "Listo" no use el punto de un mapa anterior
+    estadoBotonMapa('Listo', false);
 
-    if (typeof L === 'undefined') {
-      fullMapaInicializando = false;
-      return;
-    }
-
-    fullMapaLeaflet = L.map('mapa-fullscreen-leaflet').setView([centro.lat, centro.lng], 17);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; OpenStreetMap'
-    }).addTo(fullMapaLeaflet);
-
-    fullMapaMarker = L.marker([centro.lat, centro.lng], { draggable: true }).addTo(fullMapaLeaflet);
-
-    fullMapaLeaflet.on('click', (e) => {
-      fullMapaMarker.setLatLng(e.latlng);
+    PM.conMapa(document.getElementById('mapa-fullscreen-leaflet'), {
+      error: 'No pudimos cargar el mapa. Reintentá, o cerrá y buscá tu dirección por nombre.',
+      alEsperar: () => {
+        fullMapaInicializando = true;
+        estadoBotonMapa('Listo', true);
+      },
+      alFallar: () => {
+        fullMapaInicializando = false;
+        estadoBotonMapa('Cerrar', false);
+      },
+      cerrar: () => {
+        modal.hidden = true;
+        mapaModoManual = false;
+        fullMapaInicializando = false;
+      },
+      listo: () => {
+        if (modal.hidden) {
+          fullMapaInicializando = false;
+          return;
+        }
+        estadoBotonMapa('Listo', false);
+        crearMapaFullscreen(centro);
+      }
     });
-
-    setTimeout(() => {
-      if (fullMapaLeaflet) fullMapaLeaflet.invalidateSize();
-      fullMapaInicializando = false;
-    }, 60);
   });
+}
+
+function crearMapaFullscreen(centro) {
+  fullMapaLeaflet = L.map('mapa-fullscreen-leaflet').setView([centro.lat, centro.lng], 17);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap'
+  }).addTo(fullMapaLeaflet);
+
+  fullMapaMarker = L.marker([centro.lat, centro.lng], { draggable: true }).addTo(fullMapaLeaflet);
+
+  fullMapaLeaflet.on('click', (e) => {
+    fullMapaMarker.setLatLng(e.latlng);
+  });
+
+  setTimeout(() => {
+    if (fullMapaLeaflet) fullMapaLeaflet.invalidateSize();
+    fullMapaInicializando = false;
+  }, 60);
 }
 
 document.getElementById('btn-confirmar-mapa-fullscreen')?.addEventListener('click', () => {
@@ -4450,6 +4511,8 @@ document.getElementById('btn-confirmar-mapa-fullscreen')?.addEventListener('clic
       if (miniMapaLeaflet && miniMapaMarker) {
         miniMapaLeaflet.setView([pos.lat, pos.lng], 16);
         miniMapaMarker.setLatLng([pos.lat, pos.lng]);
+      } else {
+        inicializarMiniMapa(pos.lat, pos.lng); // no había cargado
       }
     }
   }

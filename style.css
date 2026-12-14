@@ -986,13 +986,10 @@ body {
 
 .navbar{
 
+/* padding y backdrop-filter cambian de una: animarlos cuesta en celular */
 transition:
 
-padding .45s cubic-bezier(.22,1,.36,1),
-
 background-color .45s,
-
-backdrop-filter .45s,
 
 box-shadow .45s;
 
@@ -1076,8 +1073,6 @@ box-shadow:0 8px 30px rgba(0,0,0,.35);
   padding: 10px 16px;
   background: linear-gradient(180deg, rgba(10,10,10,0.98) 0%, rgba(10,10,10,0.94) 100%);
   border-bottom: 1px solid rgba(227, 30, 36, 0.25);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
 }
 
 .carta-header-brand {
@@ -3650,6 +3645,11 @@ box-shadow:0 8px 30px rgba(0,0,0,.35);
   font-size: 1.1rem;
 }
 
+.btn-mapa-listo:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .btn-mapa-listo {
   background: #27ae60;
   color: #fff;
@@ -4413,6 +4413,36 @@ box-shadow:0 8px 30px rgba(0,0,0,.35);
 .leaflet-container {
   font-family: 'Inter', sans-serif;
   background: #101010;
+}
+
+/* Cargando / no se pudo cargar el mapa (js/core/mapa.js) */
+.pm-mapa-estado {
+  position: absolute;
+  inset: 0;
+  z-index: 1001; /* por encima del botón que abre el mapa en encargos */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px;
+  text-align: center;
+  background: #101010;
+  border-radius: inherit;
+  color: #f5f5f0;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+.pm-mapa-estado button {
+  min-height: 44px;
+  padding: 0 18px;
+  background: transparent;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 10px;
+  font: 600 0.85rem 'Inter', sans-serif;
+  cursor: pointer;
 }
 
 @media (max-width: 640px) {
