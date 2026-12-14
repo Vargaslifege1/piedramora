@@ -251,6 +251,11 @@ function pmMotivoCupon(mensaje) {
   return 'otro';
 }
 
+// "Ya usaste" avisa además que el pedido sale sin descuento (el cartel se muestra igual).
+function mensajeCuponRechazado(mensaje) {
+  return pmMotivoCupon(mensaje) === 'ya_usado' ? `${mensaje} Tu pedido se envía sin el descuento.` : mensaje;
+}
+
 function pmMotivoRechazoServidor(error) {
   const mensaje = String((error && error.message) || '');
   if (/fuera de la zona/i.test(mensaje)) return 'fuera_de_zona';
@@ -3824,7 +3829,7 @@ async function validarCuponActual(codigoForzado) {
     } else {
       cuponAplicado = null;
       mostrarLineaCupon(false);
-      mostrarEstadoCupon((data && data.mensaje) || 'El cupón no es válido.', 'error');
+      mostrarEstadoCupon(mensajeCuponRechazado((data && data.mensaje) || 'El cupón no es válido.'), 'error');
       pmTrack('apply_coupon_error', { coupon: pmCodigoCupon(codigo), motivo: pmMotivoCupon(data && data.mensaje) });
       cartelCuponTrasValidar(codigo, false, data);
     }
@@ -5087,7 +5092,9 @@ document.getElementById('checkout-form')?.addEventListener('submit', async (e) =
           const mensajeCupon = String(error.message || 'El cupón ya no es válido.');
           pmTrackErrorCheckout('cupon_rechazado', { coupon: pmCodigoCupon(codigoCuponConfirmado), motivo_cupon: pmMotivoCupon(mensajeCupon) });
           quitarCuponAplicado();
-          mostrarEstadoCupon(`${mensajeCupon} Tu pedido se envía sin el cupón.`, 'error');
+          mostrarEstadoCupon(pmMotivoCupon(mensajeCupon) === 'ya_usado'
+            ? mensajeCuponRechazado(mensajeCupon)
+            : `${mensajeCupon} Tu pedido se envía sin el cupón.`, 'error');
           codigoCuponConfirmado = null;
 
           try {
@@ -7664,11 +7671,29 @@ function cartelCuponTextoPortada(cfg) {
   return { titulo: cartelCuponResumen(cfg), sub };
 }
 
-// Estado visible: null (oculto) | 'ofrecer' | 'listo' | 'aplicado'
+// Línea chica del cartel de portada, según usos_por_cliente del cupón (043).
+// Sin límite, o sin la 043 aplicada (null), no hay línea.
+function cartelCuponNotaUsos(cfg) {
+  const n = cfg.usos_por_cliente;
+  if (!(n >= 1)) return '';
+  const usos = n === 1 ? 'Un solo uso' : `Hasta ${n} usos`;
+  return `${usos} por cliente · se aplica al pedir`;
+}
+
+// Estado del cartel de portada: null (oculto) | 'ofrecer' | 'listo' | 'aplicado'.
+// Se muestra siempre que el cupón esté activo; si ya lo usó, lo rechaza el servidor.
+function cartelCuponEstadoPortada() {
+  // usos_por_cliente = 0: nadie podría usarlo.
+  if (cartelCupon.esMesa || !cartelCupon.cfg || cartelCupon.cfg.usos_por_cliente === 0) return null;
+  const pend = cartelCupon.pendiente && cartelCupon.pendiente.codigo === cartelCupon.cfg.codigo;
+  if (pend && cartelCupon.aplicado) return 'aplicado';
+  return pend ? 'listo' : 'ofrecer';
+}
+
+// Estado del cartel de la carta: además, cerrado, rechazado o usado en este navegador lo oculta.
 function cartelCuponEstado() {
   if (cartelCupon.esMesa || !cartelCupon.cfg) return null;
   const codigo = cartelCupon.cfg.codigo;
-  // Cerrado, rechazado o usado en este navegador: no vuelve a aparecer.
   if (Object.prototype.hasOwnProperty.call(cartelCuponLeerOcultos(), codigo)) return null;
   const pend = cartelCupon.pendiente && cartelCupon.pendiente.codigo === codigo;
   if (pend && cartelCupon.aplicado) return 'aplicado';
@@ -7681,20 +7706,24 @@ function cartelCuponRender() {
     const cfg = cartelCupon.cfg;
     let texto = '';
     if (estado === 'ofrecer') texto = cfg.texto || cartelCuponTextoDefecto(cfg);
-    else if (estado === 'listo') texto = `✓ ${cfg.codigo} listo`;
-    else if (estado === 'aplicado') texto = `✓ ${cfg.codigo} aplicado`;
-    // Portada: texto propio. Cuando el servidor ya validó ('aplicado') se oculta.
-    // Portada: título, sub y aria. Texto del admin = título único; vacío = 2 líneas.
-    const portada = { titulo: '', sub: '', aria: '', propio: false };
-    if (estado === 'ofrecer') {
+    else if (estado === 'listo') texto = `✓ ${cfg.codigo} activado · ${cartelCuponResumen(cfg)}`;
+    else if (estado === 'aplicado') texto = `✓ ${cfg.codigo} aplicado · ${cartelCuponResumen(cfg)}`;
+    // Portada: título, sub, aria y nota de usos. Texto del admin = título único; vacío = 2 líneas.
+    const estadoPortada = cartelCuponEstadoPortada();
+    const portada = { titulo: '', sub: '', aria: '', propio: false, nota: '' };
+    if (estadoPortada === 'ofrecer') {
       if (cfg.texto) {
         portada.titulo = cfg.texto; portada.propio = true; portada.aria = `${cfg.texto}. Aplicar cupón`;
       } else {
         const d = cartelCuponTextoPortada(cfg);
         portada.titulo = d.titulo; portada.sub = d.sub; portada.aria = `${d.titulo} ${d.sub}. Aplicar cupón`;
       }
-    } else if (estado === 'listo') {
-      portada.titulo = `✓ ${cfg.codigo} listo · se descuenta al confirmar tu pedido`;
+      portada.nota = cartelCuponNotaUsos(cfg);
+    } else if (estadoPortada === 'listo') {
+      portada.titulo = `✓ Cupón ${cfg.codigo} activado`;
+      portada.sub = 'Se valida al hacer tu pedido';
+    } else if (estadoPortada === 'aplicado') {
+      portada.titulo = `✓ Cupón ${cfg.codigo} aplicado`;
     }
 
     document.querySelectorAll('[data-cartel-cupon]').forEach((caja) => {
@@ -7702,9 +7731,10 @@ function cartelCuponRender() {
       // En la carta no se muestra en modo mesa (solo lectura, sin pedidos).
       const mostrar = enCarta
         ? !!estado && !esCartaSoloLectura()
-        : estado === 'ofrecer' || estado === 'listo';
+        : !!estadoPortada;
+      const estadoCaja = enCarta ? estado : estadoPortada;
       caja.hidden = !mostrar;
-      caja.classList.toggle('cartel-cupon-ok', estado === 'listo' || estado === 'aplicado');
+      caja.classList.toggle('cartel-cupon-ok', estadoCaja === 'listo' || estadoCaja === 'aplicado');
       const accion = caja.querySelector('[data-cc-accion]');
       if (accion && enCarta) {
         // Carta: una sola línea. Ofrecer = línea roja con chip APLICAR; listo/aplicado = versión mínima.
@@ -7723,12 +7753,17 @@ function cartelCuponRender() {
         accion.querySelector('[data-cc-sub]').textContent = portada.sub;
         if (portada.aria) accion.setAttribute('aria-label', portada.aria);
         else accion.removeAttribute('aria-label');
-        accion.disabled = estado !== 'ofrecer';
-        caja.classList.toggle('cupon-pildora-listo', estado === 'listo');
+        accion.disabled = estadoPortada !== 'ofrecer';
+        const nota = caja.querySelector('[data-cc-nota]');
+        if (nota) {
+          nota.textContent = portada.nota;
+          nota.hidden = !portada.nota;
+        }
+        caja.classList.toggle('cupon-pildora-listo', estadoPortada === 'listo' || estadoPortada === 'aplicado');
         caja.classList.toggle('cupon-pildora-propio', portada.propio);
       }
     });
-    if (estado) pmTrackUnaVez(`cartel_cupon_visto|${cfg.codigo}`, 'cartel_cupon_visto', { coupon: pmCodigoCupon(cfg.codigo) });
+    if (estado || estadoPortada) pmTrackUnaVez(`cartel_cupon_visto|${cfg.codigo}`, 'cartel_cupon_visto', { coupon: pmCodigoCupon(cfg.codigo) });
   } catch (e) {
     console.warn('Cartel de cupón: no se pudo mostrar.', e);
   }
@@ -7736,7 +7771,7 @@ function cartelCuponRender() {
 
 function cartelCuponTocarAplicar() {
   const cfg = cartelCupon.cfg;
-  if (!cfg || cartelCuponEstado() !== 'ofrecer') return;
+  if (!cfg || cartelCuponEstadoPortada() !== 'ofrecer') return;
   pmTrack('cartel_cupon_click_aplicar', { coupon: pmCodigoCupon(cfg.codigo), origen: 'cartel' });
   cartelCuponGuardarPendiente({ codigo: cfg.codigo, origen: 'cartel' });
   cartelCuponRender();
@@ -7876,7 +7911,9 @@ async function cartelCuponIniciar() {
       tipo: data.tipo,
       valor: Number(data.valor) || 0,
       primera_compra: data.primera_compra === true,
-      compra_minima: Number(data.compra_minima) || 0
+      compra_minima: Number(data.compra_minima) || 0,
+      // Sin la 043 la clave no viene: queda null y no se muestra la nota.
+      usos_por_cliente: Number.isInteger(data.usos_por_cliente) ? data.usos_por_cliente : null
     };
     cartelCuponRender();
   } catch (error) {
