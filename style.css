@@ -661,43 +661,6 @@ body {
 /* Tarjeta en modo directo: "Cómo llegar" de texto y canales chicos en una fila.
    Sin GPS no hay distancia: no se reserva su lugar. */
 .portada-directa .sucursal-ubicacion { display: none; }
-.sucursal-como-llegar {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  min-height: 44px;
-  margin-top: 6px;
-  color: var(--color-dorado);
-  font-size: 0.9rem;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.sucursal-como-llegar:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: 2px; }
-.botones-pedido.botones-canales {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 6px;
-  margin-top: 8px;
-}
-.botones-pedido.botones-canales .btn-pedido {
-  flex-direction: column;
-  justify-content: center;
-  gap: 5px;
-  min-width: 0;
-  min-height: 56px;
-  padding: 8px 2px;
-  border-color: rgba(255, 255, 255, 0.18);
-  border-radius: 10px;
-  font-size: 0.66rem;
-  letter-spacing: 0;
-  line-height: 1.2;
-  text-align: center;
-  text-transform: none;
-}
-.botones-pedido.botones-canales .btn-pedido span { flex: none; white-space: nowrap; }
-
 .btn-maps {
   border-color: rgba(217, 164, 65, 0.6);
   color: var(--color-dorado);
@@ -6274,14 +6237,6 @@ body.confirmacion-abierta {
   font-size: clamp(0.9rem, 3vw, 1.05rem);
 }
 
-/* Pantallas bajas (celulares chicos): menos aire arriba y logo más chico para que "Pedí acá"
-   se vea sin scrollear aun con el cupón y el saludo de Navidad. */
-@media (max-height: 700px) {
-  .portada-directa .hero { padding: 76px 0 20px; }
-  .portada-directa .logo-grande { width: min(220px, 55vw, 24vh); }
-  .tema-navidad.portada-directa .hero-overlay { margin-top: 16px; }
-}
-
 .portada-estado {
   max-width: min(340px, calc(100vw - 40px));
   margin: 14px auto 0;
@@ -6290,26 +6245,14 @@ body.confirmacion-abierta {
   line-height: 1.45;
   text-wrap: balance;
 }
-.franja-mudanza {
-  width: fit-content;
-  max-width: calc(100vw - 28px);
-  box-sizing: border-box;
-  margin: 14px auto 0;
-  padding: 7px 14px;
-  border: 1px solid var(--color-dorado);
-  border-radius: 999px;
-  background: var(--color-card);
-  color: var(--color-dorado);
-  font-size: 0.74rem;
-  font-weight: 600;
-  line-height: 1.35;
-  text-wrap: balance;
-}
 .portada-directa .btn-hero-cta {
   justify-content: center;
   box-sizing: border-box;
-  min-height: 48px;
+  min-height: 52px;
+  padding: 12px 36px;
+  font-size: 0.9rem;
 }
+.portada-directa .scroll-indicator { display: none; }
 .cupon-pildora-boton {
   position: relative;
   overflow: hidden;
@@ -6471,3 +6414,92 @@ body.confirmacion-abierta {
   font-size: 0.74rem;
 }
 body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
+
+/* ===== Primera pantalla en modo directo: contacto a la vista ===== */
+/* Botones chicos + "dirección · Cómo llegar" (los arma main.js). El alto queda reservado para que
+   nada se mueva cuando llegan los datos; con 2 o más sucursales no se muestra (cada tarjeta trae lo suyo). */
+.portada-contacto { display: none; }
+.portada-directa .portada-contacto { display: block; min-height: 72px; margin-top: 10px; }
+.portada-contacto[hidden] { display: none !important; }
+.portada-canales {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+  width: min(420px, calc(100vw - 28px));
+  margin: 0 auto;
+  position: relative;
+  z-index: 1;
+}
+.portada-canales .btn-pedido {
+  flex-direction: row;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 2px;
+  border-color: rgba(255, 255, 255, 0.28);
+  border-radius: 10px;
+  font-size: 0.7rem;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+.portada-canales .btn-pedido .icono-btn { width: 14px; height: 14px; }
+.portada-canales .btn-pedido span { flex: none; }
+.portada-direccion {
+  max-width: min(360px, calc(100vw - 20px));
+  margin: 8px auto 0;
+  color: var(--color-texto);
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: balance;
+  text-shadow: 0 1px 4px #000;
+}
+/* El área de toque llega a 44 px sin sumar alto a la línea (los botones quedan por encima). */
+.portada-direccion a {
+  display: inline-block;
+  margin: -14px -6px;
+  padding: 14px 6px;
+  color: var(--color-dorado);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.portada-direccion a:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: -2px; }
+
+/* Pantallas de poco alto (celulares y notebooks): menos aire y logo más chico, para que "Pedí acá"
+   y todo el contacto se vean sin scrollear, también con Navidad y el cupón ofrecido. */
+@media (max-height: 940px) {
+  .portada-directa .hero { padding: 70px 0 10px; }
+  .portada-directa .hero .logo-grande { width: min(220px, 55vw, 16vh); }
+  .tema-navidad.portada-directa .hero-overlay { margin-top: 4px; }
+  .portada-directa .hero-title { font-size: min(10vw, clamp(2.3rem, 6vh, 5.5rem)); }
+  .portada-directa .hero-etiqueta { margin-bottom: 6px; }
+  .portada-directa .hero-lema { margin-top: 4px; }
+  .portada-directa .hero-subtitle { margin-top: 2px; }
+  .tema-navidad.portada-directa .hero-subtitle::after { margin-top: 4px; }
+  .portada-directa .cupon-pildora { margin-top: 10px; }
+  .portada-directa .cupon-pildora:not([hidden]) + .btn-hero-cta,
+  .portada-directa .btn-hero-cta { margin-top: 10px; }
+  .portada-directa .portada-estado { margin-top: 10px; }
+}
+
+/* Cupón ofrecido en una línea en celular: "20% OFF  Código X  [APLICAR ›]" (si no entra, el código baja) */
+@media (max-width: 600px) {
+  .portada-directa .cupon-pildora:not(.cupon-pildora-listo):not(.cupon-pildora-propio) .cupon-pildora-boton {
+    min-height: 44px;
+    padding: 4px 6px 4px 12px;
+    gap: 8px;
+  }
+  .portada-directa .cupon-pildora:not(.cupon-pildora-listo):not(.cupon-pildora-propio) .cupon-pildora-cuerpo {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 6px;
+  }
+  .portada-directa .cupon-pildora:not(.cupon-pildora-listo):not(.cupon-pildora-propio) .cupon-pildora-titulo { font-size: 1.05rem; }
+  .portada-directa .cupon-pildora:not(.cupon-pildora-listo):not(.cupon-pildora-propio) .cupon-pildora-sub { margin-top: 0; font-size: 0.72rem; }
+  .portada-directa .cupon-pildora:not(.cupon-pildora-listo):not(.cupon-pildora-propio) .cupon-pildora-chip { padding: 8px 10px; font-size: 0.72rem; }
+  .portada-directa .cupon-pildora-nota { margin-top: 3px; font-size: 0.7rem; }
+}

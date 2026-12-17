@@ -999,19 +999,15 @@ function crearTarjetaSucursal(sucursal) {
   const nombre = PM.escaparHtml(sucursal.nombre);
   const direccion = PM.escaparHtml(operativa.direccion);
   const horarioTexto = PM.escaparHtml(operativa.horarioTexto);
-  // Modo directo: el pedido arranca en "Pedí acá"; la tarjeta queda con "Cómo llegar" y los canales.
+  // Modo directo: el pedido arranca en "Pedí acá" y el contacto está en la primera pantalla.
   const directa = sucursal.id === portadaDirectaId;
-  const linkMaps = esAlias ? '' : `<a href="${PM.escaparHtml(urlMaps)}" target="_blank" rel="noopener noreferrer" class="${directa ? 'sucursal-como-llegar' : 'btn-pedido btn-maps'}" ${atributoTracking('maps', sucursal)}>
-            ${directa ? '' : ICONOS.maps}
-            <span>${directa ? 'Cómo llegar' : 'Abrir en Google Maps'}</span>
-          </a>`;
-  const acciones = directa
-    ? `${linkMaps}
-        <div class="botones-pedido botones-canales">${crearBotonesPedido(sucursal.botones, sucursal, true)}</div>`
-    : `<div class="botones-pedido">
+  const acciones = directa ? '' : `<div class="botones-pedido">
           <button type="button" class="btn-pedido btn-ver-carta" data-accion="ver-carta" data-sucursal-id="${id}">Ver carta</button>
           ${crearBotonesPedido(sucursal.botones, sucursal)}
-          ${linkMaps}
+          ${esAlias ? '' : `<a href="${PM.escaparHtml(urlMaps)}" target="_blank" rel="noopener noreferrer" class="btn-pedido btn-maps" ${atributoTracking('maps', sucursal)}>
+            ${ICONOS.maps}
+            <span>Abrir en Google Maps</span>
+          </a>`}
         </div>`;
 
   return `
@@ -1192,9 +1188,29 @@ function aplicarModoPortada(visibles) {
 // Último día (inclusive, hora de Argentina) en que se ve "Ahora atendemos en…". Cambiar acá.
 const FRANJA_MUDANZA_HASTA = '2027-01-31';
 
+// El "Ahora atendemos en" es un prefijo de la línea de dirección: vence solo, sin dejar hueco.
 function actualizarFranjaMudanza() {
-  const el = document.getElementById('franja-mudanza');
-  if (el) el.hidden = !portadaDirectaId || claveDiaAR(new Date()) > FRANJA_MUDANZA_HASTA;
+  const el = document.querySelector('#portada-contacto [data-franja]');
+  if (el) el.hidden = claveDiaAR(new Date()) > FRANJA_MUDANZA_HASTA;
+}
+
+// Contacto de la primera pantalla (modo directo): canales chicos + "dirección · Cómo llegar".
+// Sale de sucursales.json, igual que la tarjeta; el alto lo reserva el CSS.
+function dibujarContactoPortada(sucursal) {
+  const caja = document.getElementById('portada-contacto');
+  if (!caja || !sucursal) return;
+  const operativa = SUCURSALES[sucursalOperativaId(sucursal.id)] || sucursal;
+  const lat = Number(sucursal.lat);
+  const lng = Number(sucursal.lng);
+  const mapsFallback = Number.isFinite(lat) && Number.isFinite(lng)
+    ? `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`
+    : 'https://www.google.com/maps';
+  const urlMaps = PM.urlExternaSegura(sucursal.maps_url, mapsFallback);
+  caja.innerHTML = `
+    <div class="botones-pedido portada-canales">${crearBotonesPedido(sucursal.botones, sucursal, true)}</div>
+    <p class="portada-direccion"><span data-franja>Ahora atendemos en </span>${PM.escaparHtml(operativa.direccion)} · <a href="${PM.escaparHtml(urlMaps)}" target="_blank" rel="noopener noreferrer" ${atributoTracking('maps', sucursal)}>Cómo llegar</a></p>`;
+  caja.hidden = false;
+  actualizarFranjaMudanza();
 }
 
 let pediAcaEnCurso = false;
@@ -1227,7 +1243,7 @@ async function cargarSucursales() {
     let visibles = datos.sucursales.filter((s) => s.visible !== false);
     if (!visibles.length) visibles = datos.sucursales;
     aplicarModoPortada(visibles);
-    actualizarFranjaMudanza();
+    if (portadaDirectaId) dibujarContactoPortada(SUCURSALES[portadaDirectaId]);
     contenedor.innerHTML = visibles.map(crearTarjetaSucursal).join('');
 
     inicializarAnimacionesReveal();
@@ -1247,6 +1263,7 @@ async function cargarSucursales() {
     }, 50);
   } catch (error) {
     window.PMArranque?.mostrarError(); // no pisa las tarjetas si ya se dibujaron
+    document.getElementById('portada-contacto')?.setAttribute('hidden', ''); // sin datos no se reserva el lugar
     console.error(error);
   }
 }
@@ -7812,9 +7829,9 @@ function cartelCuponTextoDefecto(cfg) {
 }
 
 // Píldora del landing (texto por defecto en 2 partes; admin.js: cartelCuponTextoPortada)
-// título grande "20% OFF" y debajo "con el código X" (+ aclaraciones si las hay).
+// título grande "20% OFF" y debajo "Código X" (+ aclaraciones si las hay).
 function cartelCuponTextoPortada(cfg) {
-  let sub = cfg.primera_compra ? `en tu primer pedido · código ${cfg.codigo}` : `con el código ${cfg.codigo}`;
+  let sub = cfg.primera_compra ? `en tu primer pedido · código ${cfg.codigo}` : `Código ${cfg.codigo}`;
   if (Number(cfg.compra_minima) > 0) sub += ` · mín. ${cartelCuponFormatoMonto(cfg.compra_minima)}`;
   return { titulo: cartelCuponResumen(cfg), sub };
 }
