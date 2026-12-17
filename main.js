@@ -1131,14 +1131,38 @@ function abrirDesdeURL() {
   return true;
 }
 
+const ESPERAS_REINTENTO_MS = [1000, 3000];
+const esperar = (ms) => new Promise((resolver) => setTimeout(resolver, ms));
+
+// sucursales.json con tope de 6 s por intento; reintenta ante error de red, timeout o 5xx (un 4xx no).
+async function leerSucursalesJson() {
+  for (let intento = 0; ; intento++) {
+    const control = new AbortController();
+    const tope = setTimeout(() => control.abort(), 6000);
+    let reintentable = true;
+    try {
+      const respuesta = await fetch('data/sucursales.json', { signal: control.signal });
+      if (!respuesta.ok) {
+        reintentable = respuesta.status >= 500;
+        throw new Error(`No se pudo cargar sucursales.json (${respuesta.status})`);
+      }
+      return await respuesta.json();
+    } catch (error) {
+      if (error instanceof SyntaxError) reintentable = false;
+      if (!reintentable || intento >= ESPERAS_REINTENTO_MS.length) throw error;
+    } finally {
+      clearTimeout(tope);
+    }
+    await esperar(ESPERAS_REINTENTO_MS[intento]);
+  }
+}
+
 async function cargarSucursales() {
   const contenedor = document.getElementById('sucursales-lista');
   if (!contenedor) return;
 
   try {
-    const respuesta = await fetch('data/sucursales.json');
-    if (!respuesta.ok) throw new Error('No se pudo cargar sucursales.json');
-    const datos = await respuesta.json();
+    const datos = await leerSucursalesJson();
 
     datos.sucursales.forEach((s) => { SUCURSALES[s.id] = s; });
 
@@ -1147,7 +1171,7 @@ async function cargarSucursales() {
     inicializarAnimacionesReveal();
     try { fidelidadActualizarLineasSucursal(); fidelidadActualizarVolver(); } catch (e) {}
     actualizarEstados();
-    refrescarEstados(true);
+    refrescarEstadosInicial();
     // Con la pestaña oculta no se consulta; al volver lo actualiza visibilitychange.
     setInterval(() => { if (!document.hidden) refrescarEstados(true); }, 60 * 1000);
     document.addEventListener('visibilitychange', () => {
@@ -1160,7 +1184,7 @@ async function cargarSucursales() {
       if (!abrirDesdeURL()) abrirDesdeHash();
     }, 50);
   } catch (error) {
-    contenedor.innerHTML = '<p style="color:#a8a8a8;text-align:center;">No se pudieron cargar las sucursales. Probá recargar la página.</p>';
+    window.PMArranque?.mostrarError(); // no pisa las tarjetas si ya se dibujaron
     console.error(error);
   }
 }
@@ -1375,6 +1399,18 @@ function refrescarEstados(forzar) {
   return estadosPromesa;
 }
 
+// Primera consulta de estado, con reintentos. Aparte de refrescarEstados para no demorar el checkout, que la espera.
+async function refrescarEstadosInicial() {
+  await refrescarEstados(true);
+  for (const ms of ESPERAS_REINTENTO_MS) {
+    const falta = Object.keys(SUCURSALES)
+      .some((id) => sucursalOperativaId(id) === id && !ESTADOS_SUCURSAL[id]);
+    if (!falta) return;
+    await esperar(ms);
+    await refrescarEstados(true);
+  }
+}
+
 function actualizarEstados() {
   document.querySelectorAll('.sucursal-card').forEach((tarjeta) => {
     const id = tarjeta.dataset.sucursal;
@@ -1385,6 +1421,8 @@ function actualizarEstados() {
     const textoEstado = badge.querySelector('[data-estado-texto]');
     const e = obtenerEstadoSucursal(sucursalOperativaId(id));
 
+    // Sin respuesta del servidor no se muestra: el horario local no sabe de cierres cargados en el admin.
+    badge.style.visibility = e.origen === 'servidor' ? '' : 'hidden';
     textoEstado.textContent = textoEstadoSucursal(e);
     badge.classList.toggle('abierto', e.abierto);
     badge.classList.toggle('cerrado', !e.abierto);
@@ -1421,7 +1459,7 @@ function actualizarVistaEstadoCarta() {
   const estadoEl = document.getElementById('carta-estado');
   if (estadoEl) {
     estadoEl.textContent = textoEstadoChip(e);
-    estadoEl.hidden = false;
+    estadoEl.hidden = e.origen !== 'servidor';
     estadoEl.classList.toggle('abierto', e.abierto);
     estadoEl.classList.toggle('cerrado', !e.abierto);
   }
