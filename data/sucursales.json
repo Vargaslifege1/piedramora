@@ -3,6 +3,7 @@
  {
       "id": "maestro-quiroga",
       "atiendeDesde": "intendente-lascano",
+      "visible": false,
       "nombre": "Maestro Quiroga",
       "tituloCarta": "Maestro Quiroga 86",
       "requiereModalidad": false,
@@ -34,7 +35,7 @@
       "requiereModalidad": true,
       "direccion": "Av. Int. Lascano 2153",
       "maps_url": "https://maps.app.goo.gl/bPhLymQoPjmVJHoB8",
-      "foto": "assets/sucursal-intendente-lascano.webp",
+      "foto": "assets/fachada-local.webp",
       "lat": -28.4677229,
       "lng": -65.8149113,
 
@@ -49,7 +50,7 @@
       "botones": {
         "whatsapp": "5493834464777",
         "telefono": "+5493834464777",
-        "pedix": null,
+        "pedix": "https://pedix.app/piedramora",
         "pedidosya": "https://www.pedidosya.com.ar/restaurantes/san-fernando-del-valle-de-catamarca/piedra-mora-pizzas-y-lomos-f16ea148-4a7e-47a8-bd9f-40367250521e-menu"
       }
     }

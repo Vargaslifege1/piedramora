@@ -1157,6 +1157,45 @@ async function leerSucursalesJson() {
   }
 }
 
+/* ===== Portada: modo directo (1 sucursal visible) o selector (2 o más) =====
+   El HTML viene en modo directo, que es el de hoy; acá se ajusta según sucursales.json. */
+let portadaDirectaId = null;   // id de la única sucursal visible, o null
+let sucursalesPromesa = null;
+
+function aplicarModoPortada(visibles) {
+  const directo = visibles.length === 1;
+  portadaDirectaId = directo ? visibles[0].id : null;
+  document.body.classList.toggle('portada-directa', directo);
+  if (directo) return;
+  const poner = (id, texto) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = texto;
+  };
+  poner('hero-bajada', 'Elegí tu sucursal y hacé tu pedido en segundos.');
+  poner('titulo-sucursales', '¿Desde dónde querés hacer tu pedido?');
+  const eyebrow = document.getElementById('sucursales-eyebrow');
+  if (eyebrow) eyebrow.hidden = false;
+  const boton = document.querySelector('[data-pedi-aca]');
+  if (boton) boton.textContent = '↓ Elegir sucursal';
+}
+
+let pediAcaEnCurso = false;
+async function pediAca() {
+  if (pediAcaEnCurso) return; // doble toque mientras carga
+  pediAcaEnCurso = true;
+  try {
+    await sucursalesPromesa;
+    if (!portadaDirectaId) { desplazarASucursales(); return; } // selector, o no cargó el JSON
+    await cargarCartasEnSegundoPlano();
+    await abrirCartaPorSucursal(portadaDirectaId);
+  } catch (error) {
+    console.warn('No se pudo abrir el pedido.', error);
+    desplazarASucursales();
+  } finally {
+    pediAcaEnCurso = false;
+  }
+}
+
 async function cargarSucursales() {
   const contenedor = document.getElementById('sucursales-lista');
   if (!contenedor) return;
@@ -1166,7 +1205,11 @@ async function cargarSucursales() {
 
     datos.sucursales.forEach((s) => { SUCURSALES[s.id] = s; });
 
-    contenedor.innerHTML = datos.sucursales.map(crearTarjetaSucursal).join('');
+    // "visible": false la saca de la portada; sigue en SUCURSALES para sus links y QR.
+    let visibles = datos.sucursales.filter((s) => s.visible !== false);
+    if (!visibles.length) visibles = datos.sucursales;
+    aplicarModoPortada(visibles);
+    contenedor.innerHTML = visibles.map(crearTarjetaSucursal).join('');
 
     inicializarAnimacionesReveal();
     try { fidelidadActualizarLineasSucursal(); fidelidadActualizarVolver(); } catch (e) {}
@@ -1177,7 +1220,7 @@ async function cargarSucursales() {
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) refrescarEstados(false);
     });
-    pedirUbicacion();
+    if (!portadaDirectaId) pedirUbicacion(); // con un solo local no hay "más cercana"
 
     cargarCartasEnSegundoPlano();
     setTimeout(() => {
@@ -2052,6 +2095,11 @@ medirNavbarSucursales();
 
 // Vinculación automática para botones o enlaces que llevan a sucursales
 document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-pedi-aca]') && document.body.classList.contains('portada-directa')) {
+    e.preventDefault();
+    pediAca();
+    return;
+  }
   const enlaceSucursales = e.target.closest('a[href="#sucursales"], .btn-elegir-sucursal');
   if (enlaceSucursales) {
     desplazarASucursales(e);
@@ -7985,4 +8033,4 @@ calificarIniciar();
 /* ===== Inicio ===== */
 aplicarConfiguracionMarca();
 cargarConfiguracionApp();
-cargarSucursales();
+sucursalesPromesa = cargarSucursales();

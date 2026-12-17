@@ -6196,6 +6196,19 @@ body.confirmacion-abierta {
 }
 .cupon-pildora[hidden] { display: none; }
 .cupon-pildora:not([hidden]) + .btn-hero-cta { margin-top: 22px; }
+
+/* Modo directo: el hero crece con lo que se le suma debajo del botón (con 100vh fijo se cortaba) */
+.portada-directa .hero {
+  height: auto;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 80px 0 56px;
+}
+.portada-directa .btn-hero-cta {
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 48px;
+}
 .cupon-pildora-boton {
   position: relative;
   overflow: hidden;

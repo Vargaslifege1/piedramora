@@ -144,7 +144,7 @@
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
 </head>
 
-<body>
+<body class="portada-directa">
   <!-- Tema navideño (038): clase antes de dibujar, con el último valor conocido (sin parpadeo) -->
   <script>
     try {
@@ -187,7 +187,7 @@
     <div class="hero-overlay">
       <span class="pm-logo pm-logo-hero"><img src="assets/logo.webp" alt="Piedra Mora" class="logo-grande" width="220" height="220" data-marca-alt=""></span>
       <h1 class="hero-title" data-marca data-marca-mayusculas>PIEDRA MORA</h1>
-      <p class="hero-subtitle">Elegí tu sucursal y hacé tu pedido en segundos.</p>
+      <p class="hero-subtitle" id="hero-bajada">Pizzas, burgers y lomitos en Catamarca.</p>
       <!-- Cupón (037; lo maneja main.js, solo si el servidor dice que está activo): píldora del hero, sin ×, en el flujo -->
       <div id="cartel-cupon" class="cupon-pildora" data-cartel-cupon="portada" role="region" aria-label="Cupón de descuento" hidden>
         <button type="button" class="cupon-pildora-boton" data-cc-accion aria-live="polite" aria-describedby="cartel-cupon-nota">
@@ -199,9 +199,8 @@
         </button>
         <p id="cartel-cupon-nota" class="cupon-pildora-nota" data-cc-nota hidden></p>
       </div>
-      <a href="#sucursales" class="btn-hero-cta">
-        <span aria-hidden="true">↓</span> Elegir sucursal
-      </a>
+      <!-- Con una sola sucursal visible abre el pedido; con 2 o más, main.js lo vuelve "Elegir sucursal" -->
+      <a href="#sucursales" class="btn-hero-cta" data-pedi-aca>Pedí acá</a>
     </div>
     <div class="scroll-indicator" aria-hidden="true">
       <span></span>
@@ -210,8 +209,8 @@
 
   <section class="sucursales" id="sucursales" aria-labelledby="titulo-sucursales">
     <div class="titulo-seccion reveal">
-      <span class="eyebrow">Elegí tu sucursal</span>
-      <h2 id="titulo-sucursales">¿Desde dónde querés hacer tu pedido?</h2>
+      <span class="eyebrow" id="sucursales-eyebrow" hidden>Elegí tu sucursal</span>
+      <h2 id="titulo-sucursales">Dónde estamos</h2>
       <p class="menu-nota">Todos los pedidos salen de Int. Lascano 2153.</p>
     </div>
 
