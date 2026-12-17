@@ -249,6 +249,7 @@
       (function () {
         var lista = document.getElementById('sucursales-lista');
         function mostrarError() {
+          if (window.PMArranque.recargando) return;
           if (lista.querySelector('.sucursal-card, [data-reintentar]')) return;
           var tpl = document.getElementById('sucursales-error');
           lista.textContent = '';
@@ -1071,6 +1072,36 @@
     </div>
   </div>
 
+  <!-- Si main.js o utils.js no bajan (un 500 suelto), se recarga sola: a 1 s y a 3 s, y después el aviso.
+       Inline y antes de los scripts, para escuchar su error. El contador se borra cuando cargan bien. -->
+  <script>
+    (function () {
+      var CLAVE = 'pm_recargas_arranque';
+      var ESPERAS = [1000, 3000];
+      var fallo = false;
+      window.addEventListener('error', function (e) {
+        var el = e.target;
+        if (fallo || !el || el.tagName !== 'SCRIPT') return;
+        if (!/\/(main|js\/core\/utils)\.js(\?|$)/.test(el.src)) return;
+        fallo = true;
+        try {
+          var n = Number(sessionStorage.getItem(CLAVE)) || 0;
+          // Sin conexión no se recarga: saldría la página de error del navegador.
+          if (n < ESPERAS.length && navigator.onLine !== false) {
+            sessionStorage.setItem(CLAVE, String(n + 1));
+            window.PMArranque.recargando = true;
+            setTimeout(function () { location.reload(); }, ESPERAS[n]);
+            return;
+          }
+        } catch (err) { /* sin sessionStorage no se recarga: podría quedar en loop */ }
+        window.PMArranque.mostrarError();
+      }, true);
+      document.addEventListener('DOMContentLoaded', function () {
+        if (fallo) return;
+        try { sessionStorage.removeItem(CLAVE); } catch (err) {}
+      });
+    })();
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous" defer></script>
   <script src="js/core/utils.js" defer></script>
   <script src="js/core/mapa.js" defer></script>
