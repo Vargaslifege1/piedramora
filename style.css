@@ -6605,3 +6605,26 @@ body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
 .portada-fila-dos .cupon-pildora-boton { padding-right: 24px; }
 .portada-fila-dos .cupon-pildora-nota { padding-right: 24px; }
 .portada-fila-dos .cupon-pildora-chip { display: none !important; }
+
+/* Tarjeta de la sucursal única: foto grande de la fachada, mismo ancho que la fila de cupón + fidelidad */
+.portada-directa .sucursal-card { max-width: min(520px, calc(100vw - 28px)); }
+.portada-directa .sucursales-lista { max-width: 520px; }
+.portada-directa .sucursal-foto { height: auto; aspect-ratio: 5 / 4; object-position: center 70%; }
+.portada-directa .sucursal-foto-titulo h3 { font-size: 1.8rem; }
+.portada-directa .sucursal-info { padding: 18px 20px 20px; }
+.portada-directa .sucursal-direccion,
+.portada-directa .sucursal-horario { font-size: 0.9rem; opacity: 1; align-items: flex-start; }
+.sucursal-como-llegar-link {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 4px 0 -8px;
+  color: var(--color-dorado);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sucursal-como-llegar-link:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: 2px; }
+

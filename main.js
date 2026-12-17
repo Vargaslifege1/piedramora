@@ -999,7 +999,8 @@ function crearTarjetaSucursal(sucursal) {
   const nombre = PM.escaparHtml(sucursal.nombre);
   const direccion = PM.escaparHtml(operativa.direccion);
   const horarioTexto = PM.escaparHtml(operativa.horarioTexto);
-  // Modo directo: el pedido arranca en "Pedí acá" y el contacto está en la primera pantalla.
+  // Modo directo: el pedido arranca en "Pedí acá", el contacto está en la primera pantalla y la
+  // fidelidad tiene su celda en la fila de arriba; acá queda foto, estado, dirección, horario y "Cómo llegar".
   const directa = sucursal.id === portadaDirectaId;
   const acciones = directa ? '' : `<div class="botones-pedido">
           <button type="button" class="btn-pedido btn-ver-carta" data-accion="ver-carta" data-sucursal-id="${id}">Ver carta</button>
@@ -1055,11 +1056,13 @@ function crearTarjetaSucursal(sucursal) {
           </p>`}
         </div>
 
-        <button type="button" class="sucursal-fidelidad" data-fidelidad-ir="sucursal" hidden>
+        ${directa ? '' : `<button type="button" class="sucursal-fidelidad" data-fidelidad-ir="sucursal" hidden>
           <img class="sucursal-fidelidad-foto" width="34" height="34" alt="" loading="lazy" decoding="async" hidden>
           <span class="sucursal-fidelidad-texto"></span>
           <span class="sucursal-fidelidad-flecha" aria-hidden="true">&rsaquo;</span>
-        </button>
+        </button>`}
+
+        ${directa && !esAlias ? `<a href="${PM.escaparHtml(urlMaps)}" target="_blank" rel="noopener noreferrer" class="sucursal-como-llegar-link" ${atributoTracking('maps', sucursal)}>Cómo llegar &rsaquo;</a>` : ''}
 
         ${acciones}
       </div>
