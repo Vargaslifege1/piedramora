@@ -6628,3 +6628,7 @@ body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
 }
 .sucursal-como-llegar-link:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: 2px; }
 
+/* Modo una sola sucursal: sin la línea "Todos los pedidos salen de…" (la dirección está en la tarjeta) */
+.portada-directa .sucursales .titulo-seccion { margin-bottom: 26px; }
+.portada-directa .sucursales .titulo-seccion .menu-nota { display: none; }
+
