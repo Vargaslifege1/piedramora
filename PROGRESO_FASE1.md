@@ -60,13 +60,13 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
 
 ## Últimos cambios
 
-- 2026-12-16: carga de sucursales con reintentos (rama `fix/sucursales-reintento`, sin mergear ni pushear; solo `index.html` y `main.js`, sin SQL):
+- 2026-12-16: carga de sucursales con reintentos (rama `fix/sucursales-reintento`, mergeada a `main` y pusheada el 17/12; solo `index.html` y `main.js`, sin SQL):
   - Causa del "Cargando sucursales..." eterno visto en producción: un 500 al bajar `main.js` (las tarjetas salen de `data/sucursales.json`, no de Supabase). La huella en consola es `cargarConfigNube is not defined` en `encargos.js`.
   - Si no bajan `main.js` o `utils.js`, la página se recarga sola (1 s y 3 s; contador `pm_recargas_arranque` en `sessionStorage`, se borra al cargar bien). `sucursales.json`: 6 s por intento y reintentos a 1 s y 3 s.
   - A los 15 s sin tarjetas (o antes, si se agotan los reintentos): "No pudimos cargar las sucursales" + Reintentar + WhatsApp de Lascano. El número está escrito en `index.html`: si cambia en `sucursales.json`, cambiarlo también ahí.
   - Sin respuesta de `sucursal_estado` (reintenta a 1 s y 3 s en la primera carga) se oculta Abierto/Cerrado en tarjetas y header de la carta.
   - Descartado: cargar supabase-js sin bloquear a `main.js`. Sin cliente, confirmar un pedido sigue por WhatsApp sin registrarlo en la base.
-  - Probado en Chrome sin ventana con fallas inyectadas, a 360 y 1280 px. Falta la prueba del dueño.
+  - Probado en Chrome sin ventana con fallas inyectadas, a 360 y 1280 px. Probado por el dueño en local.
 - 2026-12-14: cupón siempre visible (rama `feature/cupon-siempre`, mergeada a `main` y pusheada; migración 043 aplicada y verificada por el dueño: `cartel_cupon_publico()` devuelve `usos_por_cliente` = 1):
   - Portada: el cartel sale siempre que el cupón esté activo en el admin, aunque en ese navegador se haya cerrado, usado o rechazado (lo frena el servidor). Se oculta con cartel o cupón inactivo, fuera de fecha, sin usos totales, sin respuesta del servidor, `usos_por_cliente` = 0 o en modo mesa.
   - Píldora más ancha (hasta 420 px) y línea chica debajo según `usos_por_cliente` (1: "Un solo uso por cliente · se aplica al pedir"; más: "Hasta N usos…"; vacío o sin la 043: sin línea). Activado (tras tocar APLICAR): dentro de la píldora "✓ Cupón CÓDIGO activado / Se valida al hacer tu pedido", sin línea debajo; aplicado: "✓ Cupón CÓDIGO aplicado".
