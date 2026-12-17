@@ -658,7 +658,9 @@ body {
     transform: translateY(0) scale(0.97);
 }
 
-/* Tarjeta en modo directo: "Cómo llegar" de texto y canales chicos en una fila */
+/* Tarjeta en modo directo: "Cómo llegar" de texto y canales chicos en una fila.
+   Sin GPS no hay distancia: no se reserva su lugar. */
+.portada-directa .sucursal-ubicacion { display: none; }
 .sucursal-como-llegar {
   display: inline-flex;
   align-items: center;
