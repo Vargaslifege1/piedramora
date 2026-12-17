@@ -60,6 +60,12 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
 
 ## Últimos cambios
 
+- 2026-12-17: textos y detalles del checkout y la carta (rama `fix/textos-checkout`, **sin mergear ni pushear**: falta que pruebe el dueño; sin SQL):
+  - Pedido programado: con fecha inválida (pasada, más allá del máximo o vacía) no se anuncia la fecha; se muestra el error de `leerProgramadoCheckout` y el botón dice "Programar pedido". El horario de atención lo sigue validando el servidor.
+  - Resumen: el cupón es una sola fila ("Cupón X −20% ✕ / −$ 3.300"). El % y el aviso "No incluye productos en promo" salen de la `etiqueta` de `valida_cupon` (027): si se cambia ese texto en el servidor, revisar `mostrarLineaCupon`.
+  - Mapa: "tocá"/"tocando" en lugar de "click". Carta: la variante baja de línea si no entra junto a los controles; categorías con degradé de 36 px a la derecha en celular.
+  - Probado en Chrome headless a 360, 390 y 1280 px con Supabase bloqueado.
+
 - 2026-12-16: carga de sucursales con reintentos (rama `fix/sucursales-reintento`, mergeada a `main` y pusheada el 17/12; solo `index.html` y `main.js`, sin SQL):
   - Causa del "Cargando sucursales..." eterno visto en producción: un 500 al bajar `main.js` (las tarjetas salen de `data/sucursales.json`, no de Supabase). La huella en consola es `cargarConfigNube is not defined` en `encargos.js`.
   - Si no bajan `main.js` o `utils.js`, la página se recarga sola (1 s y 3 s; contador `pm_recargas_arranque` en `sessionStorage`, se borra al cargar bien). `sucursales.json`: 6 s por intento y reintentos a 1 s y 3 s.
