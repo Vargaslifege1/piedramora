@@ -60,7 +60,7 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
 
 ## Últimos cambios
 
-- 2026-12-17: textos y detalles del checkout y la carta (rama `fix/textos-checkout`, **sin mergear ni pushear**: falta que pruebe el dueño; sin SQL):
+- 2026-12-17: textos y detalles del checkout y la carta (rama `fix/textos-checkout`, probada por el dueño y mergeada a `main` el 17/12; sin SQL):
   - Pedido programado: con fecha inválida (pasada, más allá del máximo o vacía) no se anuncia la fecha; se muestra el error de `leerProgramadoCheckout` y el botón dice "Programar pedido". El horario de atención lo sigue validando el servidor.
   - Resumen: el cupón es una sola fila ("Cupón X −20% ✕ / −$ 3.300"). El % y el aviso "No incluye productos en promo" salen de la `etiqueta` de `valida_cupon` (027): si se cambia ese texto en el servidor, revisar `mostrarLineaCupon`.
   - Mapa: "tocá"/"tocando" en lugar de "click". Carta: la variante baja de línea si no entra junto a los controles; categorías con degradé de 36 px a la derecha en celular.
