@@ -1131,14 +1131,38 @@ function abrirDesdeURL() {
   return true;
 }
 
+const ESPERAS_REINTENTO_MS = [1000, 3000];
+const esperar = (ms) => new Promise((resolver) => setTimeout(resolver, ms));
+
+// sucursales.json con tope de 6 s por intento; reintenta ante error de red, timeout o 5xx (un 4xx no).
+async function leerSucursalesJson() {
+  for (let intento = 0; ; intento++) {
+    const control = new AbortController();
+    const tope = setTimeout(() => control.abort(), 6000);
+    let reintentable = true;
+    try {
+      const respuesta = await fetch('data/sucursales.json', { signal: control.signal });
+      if (!respuesta.ok) {
+        reintentable = respuesta.status >= 500;
+        throw new Error(`No se pudo cargar sucursales.json (${respuesta.status})`);
+      }
+      return await respuesta.json();
+    } catch (error) {
+      if (error instanceof SyntaxError) reintentable = false;
+      if (!reintentable || intento >= ESPERAS_REINTENTO_MS.length) throw error;
+    } finally {
+      clearTimeout(tope);
+    }
+    await esperar(ESPERAS_REINTENTO_MS[intento]);
+  }
+}
+
 async function cargarSucursales() {
   const contenedor = document.getElementById('sucursales-lista');
   if (!contenedor) return;
 
   try {
-    const respuesta = await fetch('data/sucursales.json');
-    if (!respuesta.ok) throw new Error('No se pudo cargar sucursales.json');
-    const datos = await respuesta.json();
+    const datos = await leerSucursalesJson();
 
     datos.sucursales.forEach((s) => { SUCURSALES[s.id] = s; });
 
@@ -1160,7 +1184,7 @@ async function cargarSucursales() {
       if (!abrirDesdeURL()) abrirDesdeHash();
     }, 50);
   } catch (error) {
-    contenedor.innerHTML = '<p style="color:#a8a8a8;text-align:center;">No se pudieron cargar las sucursales. Probá recargar la página.</p>';
+    window.PMArranque?.mostrarError(); // no pisa las tarjetas si ya se dibujaron
     console.error(error);
   }
 }
