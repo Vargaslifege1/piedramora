@@ -6538,16 +6538,6 @@ body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
 .portada-directa .sucursal-horario { font-size: 0.86rem; opacity: 1; align-items: flex-start; line-height: 1.35; }
 .portada-directa .sucursal-direccion { flex-wrap: wrap; row-gap: 0; }
 .portada-directa .sucursal-horario { margin-top: 4px; }
-.sucursal-direccion .sucursal-como-llegar-link {
-  display: inline-block;
-  margin: -12px 0;
-  padding: 12px 2px;
-  color: var(--color-dorado);
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.sucursal-como-llegar-link:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: -2px; }
 .portada-directa .sucursal-info .botones-pedido.portada-canales {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -6764,7 +6754,6 @@ body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
 }
 .tema-navidad.portada-directa .pm-logo-hero { display: none; }
 .portada-directa .sucursales-lista { max-width: 548px; }
-.sucursal-direccion .sucursal-como-llegar-link { padding: 13px 2px; margin: -13px 0; }
 
 /* Reserva de lugar (anti-saltos): la fila espera a su cupón y fidelidad sin mostrar nada, y la lista
    reserva el alto de la tarjeta hasta que llegan las sucursales */
@@ -6830,3 +6819,27 @@ body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
   .portada-estado { margin-top: 14px; }
   .portada-directa .portada-fila:not([hidden]) { margin-top: 16px; }
 }
+
+/* "Cómo llegar": botón dorado propio (relleno dorado, texto oscuro: el mejor contraste), justo debajo de dirección y horario */
+.sucursal-maps-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  margin-top: 10px;
+  padding: 0 16px;
+  border-radius: 10px;
+  background: var(--color-dorado);
+  color: var(--color-fondo);
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: filter 0.2s ease, transform 0.1s ease;
+}
+.sucursal-maps-btn .icono-btn { width: 18px; height: 18px; }
+.sucursal-maps-btn:hover { filter: brightness(1.08); }
+.sucursal-maps-btn:active { transform: translateY(1px); filter: brightness(0.94); }
+.sucursal-maps-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }

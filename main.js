@@ -1038,13 +1038,15 @@ function crearTarjetaSucursal(sucursal) {
       <div class="sucursal-info">
         <p class="sucursal-direccion${esAlias ? ' sucursal-direccion--reservada' : ''}"${esAlias ? ' aria-hidden="true"' : ''}>
           ${ICONO_UBICACION}
-          <span>${direccion}${directa && !esAlias ? ` · <a href="${PM.escaparHtml(urlMaps)}" target="_blank" rel="noopener noreferrer" class="sucursal-como-llegar-link" ${atributoTracking('maps', sucursal)}>Cómo llegar</a>` : ''}</span>
+          <span>${direccion}</span>
         </p>
 
         <p class="sucursal-horario">
           ${ICONO_RELOJ}
           ${horarioTexto}
         </p>
+
+        ${directa && !esAlias ? `<a href="${PM.escaparHtml(urlMaps)}" target="_blank" rel="noopener noreferrer" class="sucursal-maps-btn" ${atributoTracking('maps', sucursal)}>${ICONOS.maps}<span>Cómo llegar</span></a>` : ''}
 
         <div class="sucursal-ubicacion">
           ${esAlias ? `<p class="sucursal-aviso">
