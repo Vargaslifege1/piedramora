@@ -60,6 +60,8 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
 
 ## Últimos cambios
 
+- 2026-12-17: portada de sucursal única, parte estructural (rama `feature/portada-sucursal-unica`, **sin mergear**, sin SQL). `"visible": false` en `data/sucursales.json` oculta una sucursal de la portada: con 1 visible, modo directo ("Pedí acá" abre la modalidad, tarjeta sin "Ver carta" y con canales chicos, sin pedir GPS); con 2 o más vuelve el selector. Maestro Quiroga oculta (links y QR siguen cayendo en Lascano) y Pedix pasa a Lascano. Cartelito de cerrado bajo el botón (solo con respuesta de `sucursal_estado`) y franja "Ahora atendemos en…" hasta `FRANJA_MUDANZA_HASTA` (2027-01-31, en `main.js`). Privacidad, JSON-LD, meta/OG y footer con los datos de Lascano. Probado en Edge headless a 360/390/1280 con Supabase bloqueado y estados simulados (121 comprobaciones). Pendiente: probar con el estado real y en celular, mergear; después, rama aparte para el diseño visual. Reabrir Maestro no es solo cambiar `visible`: lo frenan el trigger 041 y `MESA_CERRADAS`.
+
 - 2026-12-17: textos y detalles del checkout y la carta (rama `fix/textos-checkout`, probada por el dueño y mergeada a `main` el 17/12; sin SQL):
   - Pedido programado: con fecha inválida (pasada, más allá del máximo o vacía) no se anuncia la fecha; se muestra el error de `leerProgramadoCheckout` y el botón dice "Programar pedido". El horario de atención lo sigue validando el servidor.
   - Resumen: el cupón es una sola fila ("Cupón X −20% ✕ / −$ 3.300"). El % y el aviso "No incluye productos en promo" salen de la `etiqueta` de `valida_cupon` (027): si se cambia ese texto en el servidor, revisar `mostrarLineaCupon`.
