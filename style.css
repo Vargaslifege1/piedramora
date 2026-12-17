@@ -6818,3 +6818,15 @@ body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .portada-directa .btn-hero-cta::after { animation: none; display: none; }
 }
+
+/* Escritorio: el bloque de texto del hero respira y se lee cómodo (en celular no cambia nada) */
+@media (min-width: 900px) {
+  .portada-directa .franja-mudanza { min-height: 32px; padding-top: 6px; padding-bottom: 6px; font-size: 0.85rem; letter-spacing: 0.2px; }
+  .portada-directa .hero-etiqueta { margin: 24px auto 10px; font-size: 0.95rem; letter-spacing: 0.2em; }
+  .portada-directa .hero-title { font-size: clamp(3.6rem, 9vh, 5.2rem); letter-spacing: 3px; }
+  .portada-directa .hero-lema { margin-top: 8px; font-size: clamp(1.6rem, 3.6vh, 2.1rem); }
+  .portada-directa .hero-subtitle { margin-top: 6px; font-size: 1.2rem; }
+  .portada-directa .btn-hero-cta { margin-top: 20px; }
+  .portada-estado { margin-top: 14px; }
+  .portada-directa .portada-fila:not([hidden]) { margin-top: 16px; }
+}
