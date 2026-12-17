@@ -6785,3 +6785,6 @@ body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
 }
 .sucursal-esqueleto .sucursal-foto { width: 100%; height: auto; aspect-ratio: 5 / 3; object-fit: cover; object-position: center 70%; display: block; }
 .sucursal-esqueleto p { margin: 0; padding: 14px; }
+
+/* Navidad: la guirnalda de luces cuelga del navbar; la franja baja para no quedar debajo */
+.tema-navidad.portada-directa .franja-mudanza { padding-top: 14px; }
