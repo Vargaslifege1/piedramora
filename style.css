@@ -2511,6 +2511,25 @@ box-shadow:0 8px 30px rgba(0,0,0,.35);
   font-variant-numeric: tabular-nums;
 }
 
+/* Cupón: el signo y el monto van siempre en un solo renglón */
+.linea-cupon > span:first-child {
+  min-width: 0;
+}
+
+.linea-cupon > span:last-child {
+  flex: 0 0 auto;
+  padding-left: 8px;
+  white-space: nowrap;
+}
+
+.linea-cupon .linea-envio-detalle {
+  display: block;
+}
+
+.linea-cupon .linea-envio-detalle[hidden] {
+  display: none;
+}
+
 .btn-quitar-cupon {
   margin-left: 6px;
   background: transparent;

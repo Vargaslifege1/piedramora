@@ -3740,17 +3740,20 @@ function mostrarLineaCupon(visible, montoDescuento, codigo, detalle) {
   const linea = document.getElementById('linea-cupon');
   const elMonto = document.getElementById('checkout-cupon');
   const elCodigo = document.getElementById('checkout-cupon-codigo');
+  const elPorcentaje = document.getElementById('checkout-cupon-porcentaje');
   const elDetalle = document.getElementById('checkout-cupon-detalle');
   if (!linea) return;
   linea.hidden = !visible;
   linea.style.display = visible ? 'flex' : 'none';
+  // detalle = etiqueta del servidor (027): "Cupón X 20% sobre los productos" o
+  // "... sobre productos sin promo" si hay promos. De ahí salen el % y el aviso.
+  const texto = (visible && detalle) || '';
+  const porcentaje = texto.match(/ (\d+(?:[.,]\d+)?)% sobre /);
+  if (elPorcentaje) elPorcentaje.textContent = porcentaje ? ` −${porcentaje[1].replace('.', ',')}%` : '';
+  if (elDetalle) elDetalle.hidden = !/ sobre productos sin promo$/.test(texto);
   if (visible) {
     if (elCodigo) elCodigo.textContent = codigo;
-    if (elMonto) elMonto.textContent = `- ${formatearPrecioAR(montoDescuento)}`;
-    // Texto armado por el servidor ("Cupón X 20% sobre productos sin promo").
-    if (elDetalle) elDetalle.textContent = detalle || '';
-  } else if (elDetalle) {
-    elDetalle.textContent = '';
+    if (elMonto) elMonto.textContent = `−${formatearPrecioAR(montoDescuento)}`;
   }
 }
 
