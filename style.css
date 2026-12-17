@@ -6796,3 +6796,25 @@ body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
   .sucursal-esqueleto .sucursal-foto { aspect-ratio: 2.3 / 1; }
   .portada-directa .sucursales-lista { min-height: calc(min(520px, 100vw - 28px) * 0.4348 + 136px); }
 }
+
+/* "Pedí acá": el mismo brillo que cruza el cupón (keyframes cupon-brillo), cada 4 s y no continuo.
+   Solo transform sobre un ::after dentro del botón (overflow hidden): no mueve el layout ni toca el LCP. */
+.portada-directa .btn-hero-cta {
+  position: relative;
+  overflow: hidden;
+}
+.portada-directa .btn-hero-cta::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 36%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  transform: translateX(-120%) skewX(-18deg);
+  animation: cupon-brillo 4s ease-in-out 2s infinite;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .portada-directa .btn-hero-cta::after { animation: none; display: none; }
+}
