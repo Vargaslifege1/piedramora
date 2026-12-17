@@ -1561,20 +1561,35 @@ function actualizarResumenProgramar() {
   if (!el || !cartaActualSucursalId) return;
   const e = obtenerEstadoSucursal(cartaActualSucursalId);
   let fecha = null;
+  let error = '';
   if (!e.abierto) {
     if (document.getElementById('programar-modo-rapido')?.checked) {
       fecha = opcionRapidaProgramar(e);
     } else {
-      const f = document.getElementById('programar-fecha')?.value;
-      const h = document.getElementById('programar-hora')?.value;
-      const d = f && h ? new Date(`${f}T${h.slice(0, 5)}:00-03:00`) : null;
-      if (d && !Number.isNaN(d.getTime())) fecha = d;
+      // Misma validación que el envío. El horario de atención lo valida el servidor.
+      const prog = leerProgramadoCheckout();
+      if (prog.error) error = prog.error;
+      else if (prog.fecha) fecha = prog.fecha;
     }
   }
+  mostrarValidacionProgramar(error);
   el.textContent = fecha ? `Tu pedido se programa para ${cuandoTextoAR(fecha)}. Lo confirmamos cuando abramos.` : '';
   el.hidden = !fecha;
   actualizarBotonEnvioCheckout(e, fecha);
   programarConsultaModalidades();
+}
+
+// Solo pisa o borra su propio mensaje: un rechazo del servidor queda como está.
+function mostrarValidacionProgramar(mensaje) {
+  const err = document.getElementById('programar-error');
+  if (!err) return;
+  if (mensaje) {
+    err.textContent = mensaje;
+    err.hidden = false;
+    err.dataset.validacion = '1';
+  } else if (err.dataset.validacion) {
+    limpiarErrorProgramar();
+  }
 }
 
 // Botón principal del checkout: cerrado = "Programar para las 20:30"; abierto = texto original.
@@ -1772,6 +1787,7 @@ function mostrarErrorProgramar(mensaje) {
   if (err) {
     err.textContent = mensaje;
     err.hidden = false;
+    delete err.dataset.validacion;
   }
   const bloque = document.getElementById('checkout-programar');
   if (bloque) {
@@ -1782,7 +1798,7 @@ function mostrarErrorProgramar(mensaje) {
 
 function limpiarErrorProgramar() {
   const err = document.getElementById('programar-error');
-  if (err) { err.textContent = ''; err.hidden = true; }
+  if (err) { err.textContent = ''; err.hidden = true; delete err.dataset.validacion; }
 }
 
 // Validación solo de ayuda: el servidor decide.
