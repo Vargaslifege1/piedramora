@@ -1810,11 +1810,12 @@ box-shadow:0 8px 30px rgba(0,0,0,.35);
   }
 
   .carta-categorias-horiz {
-    padding: 0 14px 8px;
-    scroll-padding-inline: 14px;
+    /* Degradé a la derecha: pista de que hay más categorías. El padding deja libre el último chip. */
+    padding: 0 36px 8px 14px;
+    scroll-padding-inline: 14px 36px;
     scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%);
-    mask-image: linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 36px), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 36px), transparent 100%);
   }
 
   .carta-categorias-horiz::-webkit-scrollbar {
