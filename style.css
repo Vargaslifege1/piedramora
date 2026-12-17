@@ -6244,6 +6244,44 @@ body.confirmacion-abierta {
   min-height: 100svh;
   padding: 80px 0 56px;
 }
+/* Textos del hero en modo directo. Con 2 o más sucursales solo se ve la bajada de siempre. */
+.hero-etiqueta,
+.hero-lema { display: none; }
+.portada-directa .hero-etiqueta {
+  display: block;
+  margin: 0 auto 10px;
+  color: var(--color-dorado);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+@media (max-width: 340px) {
+  .portada-directa .hero-etiqueta { font-size: 0.62rem; letter-spacing: 0.1em; }
+}
+.portada-directa .hero-lema {
+  display: block;
+  margin-top: 12px;
+  color: var(--color-texto);
+  font-size: clamp(1.2rem, 5.6vw, 1.6rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.portada-directa .hero-subtitle {
+  margin-top: 6px;
+  color: var(--color-texto-suave);
+  font-size: clamp(0.9rem, 3vw, 1.05rem);
+}
+
+/* Pantallas bajas (celulares chicos): menos aire arriba y logo más chico para que "Pedí acá"
+   se vea sin scrollear aun con el cupón y el saludo de Navidad. */
+@media (max-height: 700px) {
+  .portada-directa .hero { padding: 76px 0 20px; }
+  .portada-directa .logo-grande { width: min(220px, 55vw, 24vh); }
+  .tema-navidad.portada-directa .hero-overlay { margin-top: 16px; }
+}
+
 .portada-estado {
   max-width: min(340px, calc(100vw - 40px));
   margin: 14px auto 0;
