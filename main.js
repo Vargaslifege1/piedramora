@@ -1002,7 +1002,7 @@ function crearTarjetaSucursal(sucursal) {
   // Modo directo: el pedido arranca en "Pedí acá", el contacto está en la primera pantalla y la
   // fidelidad tiene su celda en la fila de arriba; acá queda foto, estado, dirección, horario y "Cómo llegar".
   const directa = sucursal.id === portadaDirectaId;
-  const acciones = directa ? '' : `<div class="botones-pedido">
+  const acciones = directa ? `<div class="botones-pedido portada-canales">${crearBotonesPedido(sucursal.botones, sucursal, true)}</div>` : `<div class="botones-pedido">
           <button type="button" class="btn-pedido btn-ver-carta" data-accion="ver-carta" data-sucursal-id="${id}">Ver carta</button>
           ${crearBotonesPedido(sucursal.botones, sucursal)}
           ${esAlias ? '' : `<a href="${PM.escaparHtml(urlMaps)}" target="_blank" rel="noopener noreferrer" class="btn-pedido btn-maps" ${atributoTracking('maps', sucursal)}>
@@ -1014,7 +1014,7 @@ function crearTarjetaSucursal(sucursal) {
   return `
     <div class="sucursal-card reveal" data-sucursal="${id}" data-lat="${Number.isFinite(lat) ? lat : ''}" data-lng="${Number.isFinite(lng) ? lng : ''}">
       <div class="sucursal-foto-wrap">
-        <img src="${PM.escaparHtml(foto)}" alt="Sucursal ${nombre}" class="sucursal-foto" width="400" height="320" loading="lazy" decoding="async">
+        <img src="${PM.escaparHtml(foto)}" alt="Sucursal ${nombre}" class="sucursal-foto" width="400" height="320" ${directa ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">
         <div class="sucursal-foto-degradado"></div>
         <div class="sucursal-etiquetas">
           <p class="sucursal-modalidad" data-modalidad-hoy role="status" hidden>
@@ -1038,7 +1038,7 @@ function crearTarjetaSucursal(sucursal) {
       <div class="sucursal-info">
         <p class="sucursal-direccion${esAlias ? ' sucursal-direccion--reservada' : ''}"${esAlias ? ' aria-hidden="true"' : ''}>
           ${ICONO_UBICACION}
-          ${direccion}
+          <span>${direccion}${directa && !esAlias ? ` · <a href="${PM.escaparHtml(urlMaps)}" target="_blank" rel="noopener noreferrer" class="sucursal-como-llegar-link" ${atributoTracking('maps', sucursal)}>Cómo llegar</a>` : ''}</span>
         </p>
 
         <p class="sucursal-horario">
@@ -1061,8 +1061,6 @@ function crearTarjetaSucursal(sucursal) {
           <span class="sucursal-fidelidad-texto"></span>
           <span class="sucursal-fidelidad-flecha" aria-hidden="true">&rsaquo;</span>
         </button>`}
-
-        ${directa && !esAlias ? `<a href="${PM.escaparHtml(urlMaps)}" target="_blank" rel="noopener noreferrer" class="sucursal-como-llegar-link" ${atributoTracking('maps', sucursal)}>Cómo llegar &rsaquo;</a>` : ''}
 
         ${acciones}
       </div>
@@ -1176,6 +1174,13 @@ function aplicarModoPortada(visibles) {
   portadaFilaActualizar();
   document.body.classList.toggle('portada-directa', directo);
   if (directo) return;
+  // Con 2 o más sucursales el hero de siempre lleva su foto (en modo directo no se descarga en celular).
+  const fondo = document.querySelector('img.hero-bg[data-src]');
+  if (fondo) {
+    fondo.alt = 'Fachada del local Piedra Mora';
+    fondo.src = fondo.dataset.src;
+    fondo.removeAttribute('data-src');
+  }
   const poner = (id, texto) => {
     const el = document.getElementById(id);
     if (el) el.textContent = texto;
@@ -1192,29 +1197,15 @@ function aplicarModoPortada(visibles) {
 // Último día (inclusive, hora de Argentina) en que se ve "Ahora atendemos en…". Cambiar acá.
 const FRANJA_MUDANZA_HASTA = '2027-01-31';
 
-// El "Ahora atendemos en" es un prefijo de la línea de dirección: vence solo, sin dejar hueco.
+// Franja fina de arriba: "Ahora atendemos en <dirección>". La dirección sale de sucursales.json y
+// la franja vence sola (sin dejar hueco) pasado FRANJA_MUDANZA_HASTA.
 function actualizarFranjaMudanza() {
-  const el = document.querySelector('#portada-contacto [data-franja]');
-  if (el) el.hidden = claveDiaAR(new Date()) > FRANJA_MUDANZA_HASTA;
-}
-
-// Contacto de la primera pantalla (modo directo): canales chicos + "dirección · Cómo llegar".
-// Sale de sucursales.json, igual que la tarjeta; el alto lo reserva el CSS.
-function dibujarContactoPortada(sucursal) {
-  const caja = document.getElementById('portada-contacto');
-  if (!caja || !sucursal) return;
-  const operativa = SUCURSALES[sucursalOperativaId(sucursal.id)] || sucursal;
-  const lat = Number(sucursal.lat);
-  const lng = Number(sucursal.lng);
-  const mapsFallback = Number.isFinite(lat) && Number.isFinite(lng)
-    ? `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`
-    : 'https://www.google.com/maps';
-  const urlMaps = PM.urlExternaSegura(sucursal.maps_url, mapsFallback);
-  caja.innerHTML = `
-    <div class="botones-pedido portada-canales">${crearBotonesPedido(sucursal.botones, sucursal, true)}</div>
-    <p class="portada-direccion"><span data-franja>Ahora atendemos en </span>${PM.escaparHtml(operativa.direccion)} · <a href="${PM.escaparHtml(urlMaps)}" target="_blank" rel="noopener noreferrer" ${atributoTracking('maps', sucursal)}>Cómo llegar</a></p>`;
-  caja.hidden = false;
-  actualizarFranjaMudanza();
+  const el = document.getElementById('franja-mudanza');
+  if (!el) return;
+  const s = portadaDirectaId ? (SUCURSALES[sucursalOperativaId(portadaDirectaId)] || SUCURSALES[portadaDirectaId]) : null;
+  if (!s || !s.direccion || claveDiaAR(new Date()) > FRANJA_MUDANZA_HASTA) { el.hidden = true; return; }
+  el.textContent = `Ahora atendemos en ${s.direccion}`;
+  el.hidden = false;
 }
 
 let pediAcaEnCurso = false;
@@ -1247,8 +1238,18 @@ async function cargarSucursales() {
     let visibles = datos.sucursales.filter((s) => s.visible !== false);
     if (!visibles.length) visibles = datos.sucursales;
     aplicarModoPortada(visibles);
-    if (portadaDirectaId) dibujarContactoPortada(SUCURSALES[portadaDirectaId]);
+    actualizarFranjaMudanza();
+    // La foto del esqueleto (ya pintada, es el LCP) pasa a la tarjeta real: así no se pide ni se pinta otra.
+    const fotoEsqueleto = contenedor.querySelector('.sucursal-esqueleto img');
     contenedor.innerHTML = visibles.map(crearTarjetaSucursal).join('');
+    const fotoNueva = contenedor.querySelector('.sucursal-card .sucursal-foto');
+    if (fotoEsqueleto && fotoNueva && fotoEsqueleto.getAttribute('src') === fotoNueva.getAttribute('src')) {
+      fotoEsqueleto.alt = fotoNueva.alt;
+      fotoEsqueleto.className = fotoNueva.className;
+      fotoEsqueleto.setAttribute('width', fotoNueva.getAttribute('width'));
+      fotoEsqueleto.setAttribute('height', fotoNueva.getAttribute('height'));
+      fotoNueva.replaceWith(fotoEsqueleto);
+    }
 
     inicializarAnimacionesReveal();
     try { fidelidadActualizarLineasSucursal(); fidelidadActualizarVolver(); } catch (e) {}
@@ -1267,7 +1268,7 @@ async function cargarSucursales() {
     }, 50);
   } catch (error) {
     window.PMArranque?.mostrarError(); // no pisa las tarjetas si ya se dibujaron
-    document.getElementById('portada-contacto')?.setAttribute('hidden', ''); // sin datos no se reserva el lugar
+    document.getElementById('franja-mudanza')?.setAttribute('hidden', ''); // sin datos no hay franja
     console.error(error);
   }
 }
@@ -1494,27 +1495,24 @@ async function refrescarEstadosInicial() {
   }
 }
 
-// Cartelito debajo de "Pedí acá" (modo directo): solo con el local cerrado.
-function textoEstadoPortada(e) {
-  const programar = 'Podés armar y programar tu pedido';
-  const prox = e.proxima;
-  if (e.motivo === 'cierre_especial' && prox) return `Cerrado hasta el ${diaMesAR(prox)} · ${programar}`;
-  if (e.motivo === 'forzado_cerrado' || !prox) return `Cerrado por el momento · ${programar}`;
-  const hoy = claveDiaAR(new Date());
-  const manana = claveDiaAR(new Date(Date.now() + 24 * 60 * 60 * 1000));
-  const dia = claveDiaAR(prox);
-  const cuando = dia === hoy ? '' : (dia === manana ? 'mañana ' : `el ${diaMesAR(prox)} `);
-  return `Cerrado ahora · Abrimos ${cuando}a las ${horaAR(prox)} · ${programar}`;
-}
-
+// Píldora de estado bajo el lema (modo directo): "Abierto ahora" / "Cerrado, abrimos…". Cerrado suma
+// una línea chica. Sin respuesta del servidor no se muestra (el lugar queda reservado).
 function actualizarEstadoPortada() {
-  const el = document.getElementById('portada-estado');
-  if (!el) return;
+  const caja = document.getElementById('portada-estado');
+  if (!caja) return;
   const e = portadaDirectaId ? obtenerEstadoSucursal(sucursalOperativaId(portadaDirectaId)) : null;
-  // Sin respuesta del servidor no se muestra, igual que el estado de la tarjeta.
-  const texto = e && e.origen === 'servidor' && !e.abierto ? textoEstadoPortada(e) : '';
-  if (el.textContent !== texto) el.textContent = texto; // role="status": no re-anunciar lo mismo
-  el.hidden = !texto;
+  const hay = !!(e && e.origen === 'servidor');
+  caja.classList.toggle('sin-dato', !hay);
+  const badge = caja.querySelector('[data-pe-badge]');
+  const texto = caja.querySelector('[data-pe-texto]');
+  const sub = caja.querySelector('[data-pe-sub]');
+  const nuevo = hay ? textoEstadoSucursal(e) : '';
+  if (texto && texto.textContent !== nuevo) texto.textContent = nuevo; // role="status": no re-anunciar lo mismo
+  if (badge) {
+    badge.classList.toggle('abierto', hay && e.abierto);
+    badge.classList.toggle('cerrado', hay && !e.abierto);
+  }
+  if (sub) sub.hidden = !(hay && !e.abierto);
 }
 
 function actualizarEstados() {
@@ -6379,6 +6377,15 @@ function portadaFidelidadTextos() {
 // Fila cupón + fidelidad debajo del hero: cada celda aparece sola; una sola ocupa todo el ancho;
 // ninguna, la fila no ocupa lugar. La fidelidad va solo en modo una sola sucursal (con 2 o más,
 // cada tarjeta trae su línea).
+// Hasta que el cupón y la fidelidad respondieron, la fila reserva su alto (sin mostrar nada) para que la
+// tarjeta y lo de abajo no se corran cuando llegan los datos. A los 6 s se rinde y colapsa.
+var portadaEspera = { cupon: true, fid: true };
+function portadaFilaListo(cual) {
+  portadaEspera[cual] = false;
+  portadaFilaActualizar();
+}
+setTimeout(() => { portadaEspera.cupon = false; portadaEspera.fid = false; portadaFilaActualizar(); }, 6000);
+
 function portadaFilaActualizar() {
   try {
     const fila = document.getElementById('portada-fila');
@@ -6398,7 +6405,10 @@ function portadaFilaActualizar() {
     }
     const hayCupon = !!cupon && !cupon.hidden;
     const hayFid = !!boton && !boton.hidden;
-    fila.hidden = !hayCupon && !hayFid;
+    const directo = document.body.classList.contains('portada-directa');
+    const espera = portadaEspera.cupon || (directo && portadaEspera.fid);
+    fila.classList.toggle('portada-fila-espera', espera);
+    fila.hidden = !espera && !hayCupon && !hayFid;
     fila.classList.toggle('portada-fila-dos', hayCupon && hayFid);
   } catch (e) {
     console.warn('Portada: no se pudo armar la fila de cupón y fidelidad.', e);
@@ -7112,7 +7122,7 @@ function fidelidadIniciar() {
     const arrancar = () => {
       // El nombre y la foto del premio salen de la carta: se espera a las dos.
       const lanzar = () => Promise.all([fidelidadCargarConfig(), cargarCartasEnSegundoPlano()])
-        .then(() => fidelidadActualizarTarjeta()).catch(() => {});
+        .then(() => fidelidadActualizarTarjeta()).catch(() => {}).finally(() => portadaFilaListo('fid'));
       if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(lanzar, { timeout: 1500 });
       else setTimeout(lanzar, 200);
     };
@@ -8136,6 +8146,8 @@ async function cartelCuponIniciar() {
   } catch (error) {
     // Sin la 037 aplicada, sin red o con la RPC fallando: no hay cartel.
     console.warn('Cartel de cupón: no disponible.', error);
+  } finally {
+    portadaFilaListo('cupon');
   }
 }
 

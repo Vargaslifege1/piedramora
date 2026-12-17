@@ -68,10 +68,10 @@
     entrada.hidden = !(estado && estado.abierto);
     if (!entrada.hidden) {
       const hora = String(estado.cierre || '').slice(11, 16);
-      // Franja de una línea: solo el cierre; el detalle completo (hora y entrega) va en el título y en el panel.
-      $('encargos-entrada-texto').textContent = `hasta el ${diaMes(estado.cierre)}`;
-      entrada.title = `Encargá hasta el ${diaMes(estado.cierre)} a las ${hora}. Entrega el ${diaMes(estado.entrega)} hasta el mediodía.`;
-      $('encargos-abrir').setAttribute('aria-label', `Encargos de Navidad, hasta el ${diaMes(estado.cierre)}. Ver y encargar`);
+      // Franja fina: texto completo con fechas del servidor (pasa a dos líneas si hace falta, sin recortes).
+      $('encargos-entrada-texto').textContent =
+        `Hasta el ${diaMes(estado.cierre)} a las ${hora} · Entrega el ${diaMes(estado.entrega)} hasta el mediodía`;
+      $('encargos-abrir').setAttribute('aria-label', 'Encargos de Navidad: ver y encargar');
     }
   }
 

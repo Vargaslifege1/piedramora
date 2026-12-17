@@ -92,7 +92,6 @@
       unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
     }
   </style>
-  <link rel="preload" as="image" href="assets/fachada-local.webp">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="tema-navidad.css">
   <link rel="stylesheet" href="encargos.css">
@@ -183,7 +182,10 @@
   </nav>
 
   <header class="hero">
-    <img src="assets/fachada-local.webp" alt="Fachada del local Piedra Mora" class="hero-bg" width="1086" height="1448">
+    <!-- Franja temporal (main.js: hasta FRANJA_MUDANZA_HASTA); solo en modo una sola sucursal -->
+    <p id="franja-mudanza" class="franja-mudanza" role="note"></p>
+    <!-- La foto se pide solo con 2 o más sucursales (main.js pone el src); en modo directo el fondo es CSS y solo en escritorio -->
+    <img data-src="assets/fachada-local.webp" alt="" class="hero-bg" width="1086" height="1448">
     <div class="hero-degradado"></div>
     <div class="hero-overlay">
       <span class="pm-logo pm-logo-hero"><img src="assets/logo.webp" alt="Piedra Mora" class="logo-grande" width="220" height="220" data-marca-alt=""></span>
@@ -194,9 +196,11 @@
       <p class="hero-subtitle" id="hero-bajada">Cocinamos nosotros. Vos disfrutá.</p>
       <!-- Con una sola sucursal visible abre el pedido; con 2 o más, main.js lo vuelve "Elegir sucursal" -->
       <a href="#sucursales" class="btn-hero-cta" data-pedi-aca>Pedí acá</a>
-      <p id="portada-estado" class="portada-estado" role="status" hidden></p>
-      <!-- Contacto en la primera pantalla (modo directo): lo dibuja main.js con los datos de sucursales.json -->
-      <div id="portada-contacto" class="portada-contacto"></div>
+      <!-- Estado de la sucursal (main.js): píldora de una línea; cerrado suma "Podés armar y programar tu pedido" -->
+      <div id="portada-estado" class="portada-estado sin-dato" role="status">
+        <span class="estado-badge" data-pe-badge><svg class="icono-punto" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="4" /></svg><span data-pe-texto></span></span>
+        <span class="portada-estado-sub" data-pe-sub hidden>Podés armar y programar tu pedido</span>
+      </div>
     </div>
     <div class="scroll-indicator" aria-hidden="true">
       <span></span>
@@ -204,7 +208,7 @@
   </header>
 
   <!-- Fila cupón + acceso a fidelidad (debajo del hero). Cada celda se muestra sola; sin ninguna, la fila no ocupa lugar. Lo maneja main.js (portadaFilaActualizar). -->
-  <div class="portada-fila" id="portada-fila" hidden>
+  <div class="portada-fila portada-fila-espera" id="portada-fila">
     <!-- Cupón (037; lo maneja main.js, solo si el servidor dice que está activo) -->
     <div id="cartel-cupon" class="cupon-pildora" data-cartel-cupon="portada" role="region" aria-label="Cupón de descuento" hidden>
       <button type="button" class="cupon-pildora-boton" data-cc-accion aria-live="polite" aria-describedby="cartel-cupon-nota">
@@ -238,7 +242,11 @@
       no hace falta tocar este HTML.
     -->
     <div class="sucursales-lista" id="sucursales-lista">
-      <p style="color:#a8a8a8;text-align:center;width:100%;">Cargando...</p>
+      <!-- Esqueleto: la foto de la fachada ya está en el HTML (es el LCP) y main.js la reemplaza por la tarjeta real -->
+      <div class="sucursal-esqueleto">
+        <img src="assets/fachada-local.webp" alt="" class="sucursal-foto" width="1086" height="651" fetchpriority="high" decoding="async">
+        <p style="color:#a8a8a8;text-align:center;width:100%;">Cargando...</p>
+      </div>
     </div>
 
     <!-- 039: encargos de Navidad, franja de una línea debajo de la tarjeta (lo muestra js/encargos.js solo si el servidor dice que está abierto; cerrado no ocupa lugar) -->

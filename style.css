@@ -6200,13 +6200,6 @@ body.confirmacion-abierta {
 .cupon-pildora[hidden] { display: none; }
 .cupon-pildora:not([hidden]) + .btn-hero-cta { margin-top: 22px; }
 
-/* Modo directo: el hero crece con lo que se le suma debajo del botón (con 100vh fijo se cortaba) */
-.portada-directa .hero {
-  height: auto;
-  min-height: 100vh;
-  min-height: 100svh;
-  padding: 80px 0 56px;
-}
 /* Textos del hero en modo directo. Con 2 o más sucursales solo se ve la bajada de siempre. */
 .hero-etiqueta,
 .hero-lema { display: none; }
@@ -6237,22 +6230,6 @@ body.confirmacion-abierta {
   font-size: clamp(0.9rem, 3vw, 1.05rem);
 }
 
-.portada-estado {
-  max-width: min(340px, calc(100vw - 40px));
-  margin: 14px auto 0;
-  color: var(--color-texto);
-  font-size: 0.8rem;
-  line-height: 1.45;
-  text-wrap: balance;
-}
-.portada-directa .btn-hero-cta {
-  justify-content: center;
-  box-sizing: border-box;
-  min-height: 52px;
-  padding: 12px 36px;
-  font-size: 0.9rem;
-}
-.portada-directa .scroll-indicator { display: none; }
 .cupon-pildora-boton {
   position: relative;
   overflow: hidden;
@@ -6415,74 +6392,6 @@ body.confirmacion-abierta {
 }
 body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
 
-/* ===== Primera pantalla en modo directo: contacto a la vista ===== */
-/* Botones chicos + "dirección · Cómo llegar" (los arma main.js). El alto queda reservado para que
-   nada se mueva cuando llegan los datos; con 2 o más sucursales no se muestra (cada tarjeta trae lo suyo). */
-.portada-contacto { display: none; }
-.portada-directa .portada-contacto { display: block; min-height: 72px; margin-top: 10px; }
-.portada-contacto[hidden] { display: none !important; }
-.portada-canales {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 6px;
-  width: min(420px, calc(100vw - 28px));
-  margin: 0 auto;
-  position: relative;
-  z-index: 1;
-}
-.portada-canales .btn-pedido {
-  flex-direction: row;
-  justify-content: center;
-  gap: 4px;
-  min-width: 0;
-  min-height: 44px;
-  padding: 0 2px;
-  border-color: rgba(255, 255, 255, 0.28);
-  border-radius: 10px;
-  font-size: 0.7rem;
-  letter-spacing: 0;
-  text-transform: none;
-  white-space: nowrap;
-}
-.portada-canales .btn-pedido .icono-btn { width: 14px; height: 14px; }
-.portada-canales .btn-pedido span { flex: none; }
-.portada-direccion {
-  max-width: min(360px, calc(100vw - 20px));
-  margin: 8px auto 0;
-  color: var(--color-texto);
-  font-size: 0.76rem;
-  font-weight: 600;
-  line-height: 1.35;
-  text-wrap: balance;
-  text-shadow: 0 1px 4px #000;
-}
-/* El área de toque llega a 44 px sin sumar alto a la línea (los botones quedan por encima). */
-.portada-direccion a {
-  display: inline-block;
-  margin: -14px -6px;
-  padding: 14px 6px;
-  color: var(--color-dorado);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.portada-direccion a:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: -2px; }
-
-/* Pantallas de poco alto (celulares y notebooks): menos aire y logo más chico, para que "Pedí acá"
-   y todo el contacto se vean sin scrollear, también con Navidad y el cupón ofrecido. */
-@media (max-height: 940px) {
-  .portada-directa .hero { padding: 70px 0 10px; }
-  .portada-directa .hero .logo-grande { width: min(220px, 55vw, 16vh); }
-  .tema-navidad.portada-directa .hero-overlay { margin-top: 4px; }
-  .portada-directa .hero-title { font-size: min(10vw, clamp(2.3rem, 6vh, 5.5rem)); }
-  .portada-directa .hero-etiqueta { margin-bottom: 6px; }
-  .portada-directa .hero-lema { margin-top: 4px; }
-  .portada-directa .hero-subtitle { margin-top: 2px; }
-  .tema-navidad.portada-directa .hero-subtitle::after { margin-top: 4px; }
-  .portada-directa .btn-hero-cta { margin-top: 10px; }
-  .portada-directa .portada-estado { margin-top: 10px; }
-}
-
 /* Fila cupón + fidelidad (debajo del hero). Cada celda se muestra sola: una sola ocupa todo el ancho,
    ninguna no ocupa lugar. Con las dos, las separa un corte diagonal hecho con ::after (sin clip-path). */
 .portada-fila { display: none; }
@@ -6606,70 +6515,273 @@ body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
 .portada-fila-dos .cupon-pildora-nota { padding-right: 24px; }
 .portada-fila-dos .cupon-pildora-chip { display: none !important; }
 
-/* Tarjeta de la sucursal única: foto grande de la fachada, mismo ancho que la fila de cupón + fidelidad */
-.portada-directa .sucursal-card { max-width: min(520px, calc(100vw - 28px)); }
-.portada-directa .sucursales-lista { max-width: 520px; }
-.portada-directa .sucursal-foto { height: auto; aspect-ratio: 5 / 4; object-position: center 70%; }
-.portada-directa .sucursal-foto-titulo h3 { font-size: 1.8rem; }
-.portada-directa .sucursal-info { padding: 18px 20px 20px; }
+/* Sin título "Dónde estamos" en este modo (queda para lectores de pantalla) y la tarjeta va directo bajo la fila */
+.portada-directa .sucursales { padding: 14px 0 24px; }
+.portada-directa .sucursales .titulo-seccion {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Tarjeta de la sucursal única: foto de la fachada (~16:10), dirección + "Cómo llegar", horario y cuatro botones */
+.portada-directa .sucursales-lista { max-width: 520px; padding: 0 14px; box-sizing: border-box; }
+.portada-directa .sucursal-card { max-width: 520px; }
+.portada-directa .sucursal-foto { height: auto; aspect-ratio: 16 / 10; object-position: center 70%; }
+.portada-directa .sucursal-foto-titulo,
+.portada-directa .sucursal-foto-degradado { display: none; }
+.portada-directa .sucursal-info { padding: 12px 14px 14px; }
 .portada-directa .sucursal-direccion,
-.portada-directa .sucursal-horario { font-size: 0.9rem; opacity: 1; align-items: flex-start; }
-.sucursal-como-llegar-link {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  margin: 4px 0 -8px;
+.portada-directa .sucursal-horario { font-size: 0.86rem; opacity: 1; align-items: flex-start; line-height: 1.35; }
+.portada-directa .sucursal-direccion { flex-wrap: wrap; row-gap: 0; }
+.portada-directa .sucursal-horario { margin-top: 4px; }
+.sucursal-direccion .sucursal-como-llegar-link {
+  display: inline-block;
+  margin: -12px 0;
+  padding: 12px 2px;
   color: var(--color-dorado);
-  font-size: 0.9rem;
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.sucursal-como-llegar-link:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: 2px; }
-
-/* Modo una sola sucursal: sin la línea "Todos los pedidos salen de…" (la dirección está en la tarjeta) */
-.portada-directa .sucursales .titulo-seccion { margin-bottom: 26px; }
-.portada-directa .sucursales .titulo-seccion .menu-nota { display: none; }
-
-/* Encargos de Navidad: franja fina de una línea debajo de la tarjeta; cerrada no ocupa lugar */
-.sucursales .encargos-entrada {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  box-sizing: border-box;
-  width: min(520px, calc(100vw - 28px));
+.sucursal-como-llegar-link:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: -2px; }
+.portada-directa .sucursal-info .botones-pedido.portada-canales {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+  margin-top: 10px;
+}
+.portada-canales .btn-pedido {
+  flex-direction: row;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
   min-height: 44px;
-  margin: 18px auto 0;
-  padding: 0 6px 0 14px;
+  padding: 0 2px;
+  border-color: rgba(255, 255, 255, 0.28);
+  border-radius: 10px;
+  font-size: 0.68rem;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+.portada-canales .btn-pedido .icono-btn { width: 14px; height: 14px; }
+.portada-canales .btn-pedido span { flex: none; }
+
+/* Encargos de Navidad: franja fina debajo de la tarjeta (título y texto completos, hasta dos líneas);
+   cerrada no ocupa lugar */
+.sucursales .encargos-entrada {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "titulo boton" "texto boton";
+  align-items: center;
+  column-gap: 8px;
+  box-sizing: border-box;
+  width: min(520px, calc(100% - 28px));
+  margin: 12px auto 0;
+  padding: 8px 4px 8px 14px;
   text-align: left;
   border-radius: 12px;
 }
 .sucursales .encargos-entrada[hidden] { display: none !important; }
 .sucursales .encargos-entrada h3 {
-  flex: 0 0 auto;
+  grid-area: titulo;
   margin: 0;
   font-size: 1rem;
   letter-spacing: 0.4px;
-  white-space: nowrap;
+  line-height: 1.2;
 }
 .sucursales .encargos-entrada p {
-  flex: 1 1 auto;
-  min-width: 0;
-  margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.8rem;
+  grid-area: texto;
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  line-height: 1.3;
 }
 .sucursales .encargos-boton-entrada {
-  flex: 0 0 auto;
+  grid-area: boton;
   width: auto;
   min-height: 44px;
   margin: 0;
   padding: 0 12px;
   background: transparent;
   color: var(--color-dorado);
-  font-size: 0.85rem;
+  font-size: 0.9rem;
 }
 .sucursales .encargos-boton-entrada:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: -2px; }
+
+/* ===== Portada en modo una sola sucursal: todo en una pantalla, sin hero a pantalla completa =====
+   Orden: franja temporal, textos, estado, "Pedí acá", fila cupón + fidelidad, tarjeta, Encargos.
+   Con 2 o más sucursales body pierde .portada-directa y vale el hero de siempre. */
+.franja-mudanza { display: none; }
+.portada-directa .hero {
+  display: block;
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+  padding: 78px 0 0; /* alto del navbar fijo */
+}
+.portada-directa .hero-bg,
+.portada-directa .hero-degradado,
+.portada-directa .pm-logo-hero,
+.portada-directa .scroll-indicator { display: none; }
+.portada-directa .hero-overlay,
+.tema-navidad.portada-directa .hero-overlay {
+  margin-top: 0;
+  animation: none; /* el texto es el LCP: no arranca en opacity 0 */
+}
+.portada-directa .franja-mudanza {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 28px;
+  padding: 4px 14px;
+  background: rgba(217, 164, 65, 0.1);
+  border-bottom: 1px solid rgba(217, 164, 65, 0.3);
+  color: var(--color-dorado);
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+}
+.portada-directa .franja-mudanza[hidden] { display: none; }
+
+.portada-directa .hero-etiqueta { margin: 14px auto 6px; }
+.portada-directa .hero-title { font-size: clamp(2.5rem, 12vw, 3.5rem); line-height: 1.05; letter-spacing: 2px; }
+.portada-directa .hero-lema { margin-top: 6px; }
+.portada-directa .hero-subtitle { margin-top: 2px; }
+.tema-navidad.portada-directa .hero-subtitle::after { margin-top: 4px; }
+
+/* Estado: píldora de una línea; cerrado suma abajo una línea chica. El lugar queda reservado. */
+.portada-estado { display: none; }
+.portada-directa .portada-estado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  margin: 10px auto 0;
+}
+.portada-estado.sin-dato { visibility: hidden; }
+.portada-estado .estado-badge {
+  padding: 6px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 0.8rem;
+}
+.portada-estado-sub {
+  color: var(--color-texto-suave);
+  font-size: 0.74rem;
+  line-height: 1.3;
+}
+.portada-estado-sub[hidden] { display: none; }
+
+/* "Pedí acá": rojo sólido, el elemento dominante */
+.portada-directa .btn-hero-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: min(360px, calc(100% - 28px));
+  min-height: 54px;
+  margin: 10px auto 0;
+  padding: 10px 24px;
+  border: 0;
+  border-radius: 30px;
+  background: var(--color-rojo);
+  color: #fff;
+  font-family: 'Anton', sans-serif;
+  font-size: 1.35rem;
+  font-weight: 400;
+  letter-spacing: 2px;
+  box-shadow: 0 8px 26px -6px var(--color-rojo-glow);
+}
+.portada-directa .btn-hero-cta:hover {
+  background: var(--color-rojo);
+  color: #fff;
+  filter: brightness(1.1);
+  box-shadow: 0 10px 30px -6px var(--color-rojo-glow);
+}
+.portada-directa .btn-hero-cta:active { transform: translateY(1px); filter: brightness(0.92); }
+.portada-directa .btn-hero-cta:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+/* La segunda línea del hero se va en pantallas bajas: nunca a costa de empujar "Pedí acá" */
+@media (max-height: 860px) {
+  .portada-directa .hero-subtitle,
+  .tema-navidad.portada-directa .hero-subtitle::after { display: none; }
+}
+
+/* Escritorio: la foto de fondo vuelve (bien oscura) y el contenido va en una columna de 520 px.
+   En celular no hay foto de fondo ni se descarga: la regla vive solo en esta media query. */
+@media (min-width: 900px) {
+  body.portada-directa { position: relative; }
+  body.portada-directa::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: min(1500px, 190vh);
+    z-index: 0;
+    background:
+      linear-gradient(180deg, rgba(10, 10, 10, 0.82) 0%, rgba(10, 10, 10, 0.9) 60%, var(--color-fondo) 100%),
+      url("assets/fachada-local.webp") center 35% / cover no-repeat;
+    pointer-events: none;
+  }
+  .portada-directa .hero-overlay { width: min(520px, calc(100% - 28px)); margin: 0 auto; }
+  .portada-directa .franja-mudanza { width: min(520px, calc(100% - 28px)); margin: 0 auto; border: 1px solid rgba(217, 164, 65, 0.3); border-radius: 10px; }
+}
+
+/* Compactación para que todo entre en una pantalla de celular (390x844: hasta la franja de Encargos) */
+.portada-directa .hero-etiqueta { margin: 10px auto 4px; }
+.portada-directa .hero-title { line-height: 1; }
+.portada-directa .hero-lema { margin-top: 4px; font-size: clamp(1.15rem, 5.2vw, 1.5rem); }
+.portada-estado { min-height: 28px; margin-top: 8px; }
+.portada-estado .estado-badge { padding: 4px 14px; }
+.portada-directa .btn-hero-cta { min-height: 52px; margin-top: 8px; }
+.portada-directa .portada-fila:not([hidden]) { margin-top: 10px; }
+.portada-directa .portada-fila .cupon-pildora-nota { font-size: 0.62rem; padding-bottom: 9px; }
+.portada-directa .portada-fila .cupon-pildora-boton { padding-top: 9px; }
+.portada-directa .portada-fidelidad { padding-top: 9px; padding-bottom: 9px; }
+.portada-directa .sucursales { padding-top: 10px; }
+.portada-directa .sucursal-info { padding: 10px 14px 12px; }
+.portada-directa .sucursal-info .botones-pedido.portada-canales { margin-top: 8px; }
+.portada-directa .sucursales .encargos-entrada { margin-top: 8px; padding-top: 6px; padding-bottom: 6px; }
+.portada-directa .sucursal-foto { aspect-ratio: 5 / 3; }
+.portada-directa .franja-mudanza { min-height: 26px; padding-top: 3px; padding-bottom: 3px; }
+.portada-estado { gap: 2px; }
+.portada-estado-sub { font-size: 0.7rem; line-height: 1.2; }
+.portada-directa .portada-fila:not([hidden]) { margin-top: 8px; }
+.portada-directa .sucursales .encargos-entrada { margin-top: 6px; }
+@media (max-width: 380px) {
+  .portada-directa .sucursal-info { padding-left: 10px; padding-right: 10px; }
+  .portada-canales .btn-pedido { font-size: 0.66rem; gap: 3px; }
+  .portada-canales .btn-pedido .icono-btn { width: 13px; height: 13px; }
+}
+.tema-navidad.portada-directa .pm-logo-hero { display: none; }
+.portada-directa .sucursales-lista { max-width: 548px; }
+.sucursal-direccion .sucursal-como-llegar-link { padding: 13px 2px; margin: -13px 0; }
+
+/* Reserva de lugar (anti-saltos): la fila espera a su cupón y fidelidad sin mostrar nada, y la lista
+   reserva el alto de la tarjeta hasta que llegan las sucursales */
+.portada-fila.portada-fila-espera:not([hidden]) { min-height: 96px; background: transparent; box-shadow: none; }
+.portada-fila-espera > * { visibility: hidden; }
+.portada-directa .sucursales-lista { min-height: calc(min(520px, 100vw - 28px) * 0.6 + 136px); align-content: start; }
+
+/* Esqueleto de la tarjeta (foto ya en el HTML, mismo recorte que la tarjeta real); con 2 o más sucursales dura un instante */
+.sucursal-esqueleto {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  overflow: hidden;
+  border: 1px solid rgba(227, 30, 36, 0.12);
+  border-radius: 14px;
+  background: var(--color-card);
+}
+.sucursal-esqueleto .sucursal-foto { width: 100%; height: auto; aspect-ratio: 5 / 3; object-fit: cover; object-position: center 70%; display: block; }
+.sucursal-esqueleto p { margin: 0; padding: 14px; }
