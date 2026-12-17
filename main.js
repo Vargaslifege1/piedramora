@@ -1182,6 +1182,7 @@ function aplicarModoPortada(visibles) {
   };
   poner('hero-bajada', 'Elegí tu sucursal y hacé tu pedido en segundos.');
   poner('titulo-sucursales', '¿Desde dónde querés hacer tu pedido?');
+  poner('menu-nota', 'Precios y variedad completa dentro de cada sucursal');
   const eyebrow = document.getElementById('sucursales-eyebrow');
   if (eyebrow) eyebrow.hidden = false;
   const boton = document.querySelector('[data-pedi-aca]');
@@ -4299,7 +4300,7 @@ async function buscarDireccionPedix() {
 
       const distancia = document.createElement('span');
       distancia.className = 'pedix-radio-distancia';
-      distancia.textContent = `a ${res.distancia.toFixed(1).replace('.', ',')} km de la sucursal`;
+      distancia.textContent = `a ${res.distancia.toFixed(1).replace('.', ',')} km del local`;
 
       info.append(texto, distancia);
       label.append(radio, info);
