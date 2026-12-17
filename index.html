@@ -232,6 +232,36 @@
     <div class="sucursales-lista" id="sucursales-lista">
       <p style="color:#a8a8a8;text-align:center;width:100%;">Cargando sucursales...</p>
     </div>
+
+    <!-- Último recurso si no se pueden dibujar las tarjetas. Inline y con estilos propios:
+         tiene que andar aunque fallen main.js, style.css o sucursales.json.
+         El WhatsApp es el de intendente-lascano en data/sucursales.json (si cambia allá, cambiarlo acá). -->
+    <template id="sucursales-error">
+      <div role="alert" style="width:100%;max-width:420px;margin:0 auto;padding:8px 20px;text-align:center;color:#f5f5f0;box-sizing:border-box;">
+        <p style="margin:0 0 18px;font-size:1.1rem;font-weight:600;">No pudimos cargar las sucursales</p>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <button type="button" data-reintentar style="min-height:48px;padding:10px 16px;border:0;border-radius:10px;background:#e31e24;color:#fff;font:inherit;font-weight:600;cursor:pointer;">Reintentar</button>
+          <a href="https://wa.me/5493834464777" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;justify-content:center;min-height:48px;padding:10px 16px;border:1px solid #f5f5f0;border-radius:10px;color:#f5f5f0;font-weight:600;text-decoration:none;box-sizing:border-box;">Pedinos por WhatsApp (Int. Lascano)</a>
+        </div>
+      </div>
+    </template>
+    <script>
+      (function () {
+        var lista = document.getElementById('sucursales-lista');
+        function mostrarError() {
+          if (lista.querySelector('.sucursal-card, [data-reintentar]')) return;
+          var tpl = document.getElementById('sucursales-error');
+          lista.textContent = '';
+          lista.appendChild(tpl.content.cloneNode(true));
+          lista.querySelector('[data-reintentar]').addEventListener('click', function () {
+            location.reload();
+          });
+        }
+        window.PMArranque = { mostrarError: mostrarError };
+        // Tope: nada de "Cargando..." sin fin. Si las tarjetas llegan después, reemplazan el mensaje.
+        setTimeout(mostrarError, 15000);
+      })();
+    </script>
   </section>
 
   <!-- Fidelidad: bloque de la página (debajo de las sucursales; lo maneja main.js, hidden hasta cargar la config) -->
