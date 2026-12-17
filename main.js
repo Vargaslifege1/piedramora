@@ -1463,7 +1463,31 @@ async function refrescarEstadosInicial() {
   }
 }
 
+// Cartelito debajo de "Pedí acá" (modo directo): solo con el local cerrado.
+function textoEstadoPortada(e) {
+  const programar = 'Podés armar y programar tu pedido';
+  const prox = e.proxima;
+  if (e.motivo === 'cierre_especial' && prox) return `Cerrado hasta el ${diaMesAR(prox)} · ${programar}`;
+  if (e.motivo === 'forzado_cerrado' || !prox) return `Cerrado por el momento · ${programar}`;
+  const hoy = claveDiaAR(new Date());
+  const manana = claveDiaAR(new Date(Date.now() + 24 * 60 * 60 * 1000));
+  const dia = claveDiaAR(prox);
+  const cuando = dia === hoy ? '' : (dia === manana ? 'mañana ' : `el ${diaMesAR(prox)} `);
+  return `Cerrado ahora · Abrimos ${cuando}a las ${horaAR(prox)} · ${programar}`;
+}
+
+function actualizarEstadoPortada() {
+  const el = document.getElementById('portada-estado');
+  if (!el) return;
+  const e = portadaDirectaId ? obtenerEstadoSucursal(sucursalOperativaId(portadaDirectaId)) : null;
+  // Sin respuesta del servidor no se muestra, igual que el estado de la tarjeta.
+  const texto = e && e.origen === 'servidor' && !e.abierto ? textoEstadoPortada(e) : '';
+  if (el.textContent !== texto) el.textContent = texto; // role="status": no re-anunciar lo mismo
+  el.hidden = !texto;
+}
+
 function actualizarEstados() {
+  actualizarEstadoPortada();
   document.querySelectorAll('.sucursal-card').forEach((tarjeta) => {
     const id = tarjeta.dataset.sucursal;
     if (!SUCURSALES[id]) return;
