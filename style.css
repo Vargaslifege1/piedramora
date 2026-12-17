@@ -6479,27 +6479,129 @@ body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
   .portada-directa .hero-lema { margin-top: 4px; }
   .portada-directa .hero-subtitle { margin-top: 2px; }
   .tema-navidad.portada-directa .hero-subtitle::after { margin-top: 4px; }
-  .portada-directa .cupon-pildora { margin-top: 10px; }
-  .portada-directa .cupon-pildora:not([hidden]) + .btn-hero-cta,
   .portada-directa .btn-hero-cta { margin-top: 10px; }
   .portada-directa .portada-estado { margin-top: 10px; }
 }
 
-/* Cupón ofrecido en una línea en celular: "20% OFF  Código X  [APLICAR ›]" (si no entra, el código baja) */
-@media (max-width: 600px) {
-  .portada-directa .cupon-pildora:not(.cupon-pildora-listo):not(.cupon-pildora-propio) .cupon-pildora-boton {
-    min-height: 44px;
-    padding: 4px 6px 4px 12px;
-    gap: 8px;
-  }
-  .portada-directa .cupon-pildora:not(.cupon-pildora-listo):not(.cupon-pildora-propio) .cupon-pildora-cuerpo {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: baseline;
-    column-gap: 6px;
-  }
-  .portada-directa .cupon-pildora:not(.cupon-pildora-listo):not(.cupon-pildora-propio) .cupon-pildora-titulo { font-size: 1.05rem; }
-  .portada-directa .cupon-pildora:not(.cupon-pildora-listo):not(.cupon-pildora-propio) .cupon-pildora-sub { margin-top: 0; font-size: 0.72rem; }
-  .portada-directa .cupon-pildora:not(.cupon-pildora-listo):not(.cupon-pildora-propio) .cupon-pildora-chip { padding: 8px 10px; font-size: 0.72rem; }
-  .portada-directa .cupon-pildora-nota { margin-top: 3px; font-size: 0.7rem; }
+/* Fila cupón + fidelidad (debajo del hero). Cada celda se muestra sola: una sola ocupa todo el ancho,
+   ninguna no ocupa lugar. Con las dos, las separa un corte diagonal hecho con ::after (sin clip-path). */
+.portada-fila { display: none; }
+.portada-fila:not([hidden]) {
+  display: flex;
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+  width: min(520px, calc(100% - 28px));
+  margin: 18px auto 0;
+  border-radius: 14px;
+  background: var(--color-card);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
 }
+.portada-fila > [hidden] { display: none !important; }
+
+/* Cupón: la celda roja es el contenedor; el botón queda transparente adentro */
+.portada-fila .cupon-pildora {
+  position: relative;
+  z-index: 2;
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  align-items: stretch;
+  justify-content: center;
+  background: var(--color-rojo);
+}
+.portada-fila .cupon-pildora-boton {
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 12px 4px 14px;
+  gap: 8px;
+  border-radius: 0;
+  background: transparent;
+}
+.portada-fila .cupon-pildora-cuerpo {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 6px;
+  row-gap: 1px;
+}
+.portada-fila .cupon-pildora-titulo { font-size: 1.1rem; }
+.portada-fila .cupon-pildora-sub { margin-top: 0; font-size: 0.74rem; }
+.portada-fila .cupon-pildora-chip { display: none; padding: 8px 10px; font-size: 0.72rem; }
+.portada-fila .cupon-pildora-nota {
+  margin: 0;
+  padding: 0 14px 11px;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 0.66rem;
+  font-weight: 500;
+  text-align: left;
+  text-shadow: none;
+}
+/* Activado / aplicado: sin nota, el texto centrado en la celda */
+.portada-fila .cupon-pildora-listo .cupon-pildora-boton { padding: 11px 14px; text-align: left; }
+.portada-fila .cupon-pildora-listo .cupon-pildora-cuerpo { flex-direction: column; }
+.portada-fila .cupon-pildora-listo .cupon-pildora-titulo { font-size: 1rem; }
+/* Texto propio del admin: un solo texto, sin "20% OFF" grande */
+.portada-fila .cupon-pildora-propio .cupon-pildora-titulo { font-size: 0.85rem; }
+
+/* Fidelidad: celda oscura con borde dorado fino */
+.portada-fidelidad {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 0;
+  min-width: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  min-height: 44px;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 0;
+  background: var(--color-card);
+  box-shadow: inset 0 0 0 1px rgba(217, 164, 65, 0.45);
+  color: var(--color-dorado);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+.portada-fidelidad:hover { background: #1d1b17; }
+.portada-fidelidad:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: -3px; }
+.portada-fidelidad-titulo {
+  font-family: 'Anton', sans-serif;
+  font-size: 1.05rem;
+  font-weight: 400;
+  letter-spacing: 0.4px;
+  line-height: 1.15;
+}
+.portada-fidelidad-sub {
+  color: var(--color-texto-suave);
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.portada-fila-dos .cupon-pildora::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  right: -13px;
+  width: 26px;
+  background: var(--color-rojo);
+  transform: skewX(-14deg);
+  pointer-events: none;
+}
+.portada-fila-dos .portada-fidelidad { padding-left: 28px; }
+.portada-fila-dos .cupon-pildora { flex-grow: 1.25; }
+@media (min-width: 480px) {
+  .portada-fila .cupon-pildora-chip { display: inline-block; }
+  .portada-fila .cupon-pildora-listo .cupon-pildora-chip { display: none; }
+}
+
+/* Con las dos celdas: el corte diagonal come unos px a la derecha del cupón, así que el texto se corre; sin chip para dar lugar */
+.portada-fila-dos .cupon-pildora-boton { padding-right: 24px; }
+.portada-fila-dos .cupon-pildora-nota { padding-right: 24px; }
+.portada-fila-dos .cupon-pildora-chip { display: none !important; }

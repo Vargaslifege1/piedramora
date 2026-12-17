@@ -1170,6 +1170,7 @@ let sucursalesPromesa = null;
 function aplicarModoPortada(visibles) {
   const directo = visibles.length === 1;
   portadaDirectaId = directo ? visibles[0].id : null;
+  portadaFilaActualizar();
   document.body.classList.toggle('portada-directa', directo);
   if (directo) return;
   const poner = (id, texto) => {
@@ -6355,6 +6356,52 @@ function fidelidadTextoChip() {
   return fidelidadResumenEstado().chip || 'Mi tarjeta';
 }
 
+// Textos de la celda de fidelidad de la portada. Todo sale de la config (premio y pedido del ciclo)
+// y de lo que informa el servidor; null = no se muestra.
+function portadaFidelidadTextos() {
+  if (!fidelidadConfig) return null;
+  const r = fidelidadResumenEstado();
+  if (r.estado === 'inactivo') return null;
+  const ver = 'Ver mi tarjeta \u203A';
+  if (r.estado === 'sin-tarjeta' || r.estado === 'sin-sellos') {
+    const gratis = fidelidadNivelGratis();
+    const nombre = fidelidadNombreProductoPremio(gratis);
+    const titulo = nombre ? `${nombre} gratis` : 'Ganá premios';
+    const en = gratis && Number(gratis.en) > 0 ? `En tu ${Number(gratis.en)}º pedido · ` : '';
+    return { titulo, sub: en + ver };
+  }
+  return { titulo: r.chip || 'Mi tarjeta', sub: ver };
+}
+
+// Fila cupón + fidelidad debajo del hero: cada celda aparece sola; una sola ocupa todo el ancho;
+// ninguna, la fila no ocupa lugar. La fidelidad va solo en modo una sola sucursal (con 2 o más,
+// cada tarjeta trae su línea).
+function portadaFilaActualizar() {
+  try {
+    const fila = document.getElementById('portada-fila');
+    if (!fila) return;
+    const cupon = document.getElementById('cartel-cupon');
+    const boton = document.getElementById('portada-fidelidad');
+    if (boton) {
+      const t = portadaDirectaId ? portadaFidelidadTextos() : null;
+      boton.hidden = !t;
+      if (t) {
+        const tit = boton.querySelector('[data-pf-titulo]');
+        const sub = boton.querySelector('[data-pf-sub]');
+        if (tit && tit.textContent !== t.titulo) tit.textContent = t.titulo;
+        if (sub && sub.textContent !== t.sub) sub.textContent = t.sub;
+        boton.setAttribute('aria-label', `${t.titulo}. Ver mi tarjeta`);
+      }
+    }
+    const hayCupon = !!cupon && !cupon.hidden;
+    const hayFid = !!boton && !boton.hidden;
+    fila.hidden = !hayCupon && !hayFid;
+    fila.classList.toggle('portada-fila-dos', hayCupon && hayFid);
+  } catch (e) {
+    console.warn('Portada: no se pudo armar la fila de cupón y fidelidad.', e);
+  }
+}
+
 // Línea chica de cada tarjeta de sucursal (las tarjetas se generan por JS, así que se rellena acá).
 function fidelidadActualizarLineasSucursal() {
   const texto = fidelidadResumenEstado().linea;
@@ -6379,6 +6426,7 @@ function fidelidadActualizarLineasSucursal() {
 function fidelidadActualizarBarra() {
   try {
     fidelidadActualizarLineasSucursal();
+    portadaFilaActualizar();
     fidelidadActualizarChip();
     const texto = fidelidadEl('fidelidad-chip-texto');
     if (!texto) return;
@@ -7932,6 +7980,7 @@ function cartelCuponRender() {
   } catch (e) {
     console.warn('Cartel de cupón: no se pudo mostrar.', e);
   }
+  portadaFilaActualizar();
 }
 
 function cartelCuponTocarAplicar() {

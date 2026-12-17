@@ -192,17 +192,6 @@
       <h1 class="hero-title" data-marca data-marca-mayusculas>PIEDRA MORA</h1>
       <p class="hero-lema" id="hero-lema">Elegí, pedí, listo.</p>
       <p class="hero-subtitle" id="hero-bajada">Cocinamos nosotros. Vos disfrutá.</p>
-      <!-- Cupón (037; lo maneja main.js, solo si el servidor dice que está activo): píldora del hero, sin ×, en el flujo -->
-      <div id="cartel-cupon" class="cupon-pildora" data-cartel-cupon="portada" role="region" aria-label="Cupón de descuento" hidden>
-        <button type="button" class="cupon-pildora-boton" data-cc-accion aria-live="polite" aria-describedby="cartel-cupon-nota">
-          <span class="cupon-pildora-cuerpo">
-            <span class="cupon-pildora-titulo" data-cc-titulo></span>
-            <span class="cupon-pildora-sub" data-cc-sub></span>
-          </span>
-          <span class="cupon-pildora-chip" aria-hidden="true">APLICAR &rsaquo;</span>
-        </button>
-        <p id="cartel-cupon-nota" class="cupon-pildora-nota" data-cc-nota hidden></p>
-      </div>
       <!-- Con una sola sucursal visible abre el pedido; con 2 o más, main.js lo vuelve "Elegir sucursal" -->
       <a href="#sucursales" class="btn-hero-cta" data-pedi-aca>Pedí acá</a>
       <p id="portada-estado" class="portada-estado" role="status" hidden></p>
@@ -213,6 +202,26 @@
       <span></span>
     </div>
   </header>
+
+  <!-- Fila cupón + acceso a fidelidad (debajo del hero). Cada celda se muestra sola; sin ninguna, la fila no ocupa lugar. Lo maneja main.js (portadaFilaActualizar). -->
+  <div class="portada-fila" id="portada-fila" hidden>
+    <!-- Cupón (037; lo maneja main.js, solo si el servidor dice que está activo) -->
+    <div id="cartel-cupon" class="cupon-pildora" data-cartel-cupon="portada" role="region" aria-label="Cupón de descuento" hidden>
+      <button type="button" class="cupon-pildora-boton" data-cc-accion aria-live="polite" aria-describedby="cartel-cupon-nota">
+        <span class="cupon-pildora-cuerpo">
+          <span class="cupon-pildora-titulo" data-cc-titulo></span>
+          <span class="cupon-pildora-sub" data-cc-sub></span>
+        </span>
+        <span class="cupon-pildora-chip" aria-hidden="true">APLICAR &rsaquo;</span>
+      </button>
+      <p id="cartel-cupon-nota" class="cupon-pildora-nota" data-cc-nota hidden></p>
+    </div>
+    <!-- Fidelidad (solo en modo una sola sucursal): lleva a la tarjeta animada de más abajo -->
+    <button type="button" id="portada-fidelidad" class="portada-fidelidad" data-fidelidad-ir="portada" hidden>
+      <span class="portada-fidelidad-titulo" data-pf-titulo></span>
+      <span class="portada-fidelidad-sub" data-pf-sub></span>
+    </button>
+  </div>
 
   <section class="sucursales" id="sucursales" aria-labelledby="titulo-sucursales">
     <div class="titulo-seccion reveal">
