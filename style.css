@@ -1810,11 +1810,12 @@ box-shadow:0 8px 30px rgba(0,0,0,.35);
   }
 
   .carta-categorias-horiz {
-    padding: 0 14px 8px;
-    scroll-padding-inline: 14px;
+    /* Degradé a la derecha: pista de que hay más categorías. El padding deja libre el último chip. */
+    padding: 0 36px 8px 14px;
+    scroll-padding-inline: 14px 36px;
     scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%);
-    mask-image: linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 36px), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 36px), transparent 100%);
   }
 
   .carta-categorias-horiz::-webkit-scrollbar {
@@ -2509,6 +2510,25 @@ box-shadow:0 8px 30px rgba(0,0,0,.35);
 
 .linea-total.linea-descuento span:last-child {
   font-variant-numeric: tabular-nums;
+}
+
+/* Cupón: el signo y el monto van siempre en un solo renglón */
+.linea-cupon > span:first-child {
+  min-width: 0;
+}
+
+.linea-cupon > span:last-child {
+  flex: 0 0 auto;
+  padding-left: 8px;
+  white-space: nowrap;
+}
+
+.linea-cupon .linea-envio-detalle {
+  display: block;
+}
+
+.linea-cupon .linea-envio-detalle[hidden] {
+  display: none;
 }
 
 .btn-quitar-cupon {
@@ -3873,6 +3893,24 @@ box-shadow:0 8px 30px rgba(0,0,0,.35);
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
+}
+
+/* Fila con variante/adicionales: si el texto no entra, va arriba y los controles abajo */
+.linea-config-carrito:not(.linea-config-directa):not(.linea-config-con-rotulo) {
+  flex-wrap: wrap;
+}
+
+.linea-config-carrito:not(.linea-config-directa):not(.linea-config-con-rotulo) .linea-config-info {
+  flex: 1 0 auto;
+  max-width: 100%;
+}
+
+.linea-config-carrito:not(.linea-config-directa):not(.linea-config-con-rotulo) .linea-config-specs {
+  white-space: normal;
+}
+
+.linea-config-carrito:not(.linea-config-directa):not(.linea-config-con-rotulo) .linea-config-acciones {
+  margin-left: auto;
 }
 
 /* Producto directo: solo cantidad y tacho, sin nombre duplicado */
