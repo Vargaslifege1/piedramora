@@ -237,15 +237,15 @@
       links de WhatsApp/Pedix/PedidosYa, etc.) editá ese archivo JSON,
       no hace falta tocar este HTML.
     -->
-    <!-- 039: encargos de Navidad (lo muestra js/encargos.js solo si el servidor dice que está abierto) -->
+    <div class="sucursales-lista" id="sucursales-lista">
+      <p style="color:#a8a8a8;text-align:center;width:100%;">Cargando...</p>
+    </div>
+
+    <!-- 039: encargos de Navidad, franja de una línea debajo de la tarjeta (lo muestra js/encargos.js solo si el servidor dice que está abierto; cerrado no ocupa lugar) -->
     <div id="encargos-entrada" class="encargos-entrada" hidden>
       <h3>Encargos de Navidad</h3>
       <p id="encargos-entrada-texto"></p>
-      <button type="button" id="encargos-abrir" class="encargos-boton encargos-boton-entrada" aria-haspopup="dialog">Ver y encargar</button>
-    </div>
-
-    <div class="sucursales-lista" id="sucursales-lista">
-      <p style="color:#a8a8a8;text-align:center;width:100%;">Cargando...</p>
+      <button type="button" id="encargos-abrir" class="encargos-boton encargos-boton-entrada" aria-haspopup="dialog">Ver &rsaquo;</button>
     </div>
 
     <!-- Último recurso si no se pueden dibujar las tarjetas. Inline y con estilos propios:
