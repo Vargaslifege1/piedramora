@@ -1171,7 +1171,7 @@ async function cargarSucursales() {
     inicializarAnimacionesReveal();
     try { fidelidadActualizarLineasSucursal(); fidelidadActualizarVolver(); } catch (e) {}
     actualizarEstados();
-    refrescarEstados(true);
+    refrescarEstadosInicial();
     // Con la pestaña oculta no se consulta; al volver lo actualiza visibilitychange.
     setInterval(() => { if (!document.hidden) refrescarEstados(true); }, 60 * 1000);
     document.addEventListener('visibilitychange', () => {
@@ -1399,6 +1399,18 @@ function refrescarEstados(forzar) {
   return estadosPromesa;
 }
 
+// Primera consulta de estado, con reintentos. Aparte de refrescarEstados para no demorar el checkout, que la espera.
+async function refrescarEstadosInicial() {
+  await refrescarEstados(true);
+  for (const ms of ESPERAS_REINTENTO_MS) {
+    const falta = Object.keys(SUCURSALES)
+      .some((id) => sucursalOperativaId(id) === id && !ESTADOS_SUCURSAL[id]);
+    if (!falta) return;
+    await esperar(ms);
+    await refrescarEstados(true);
+  }
+}
+
 function actualizarEstados() {
   document.querySelectorAll('.sucursal-card').forEach((tarjeta) => {
     const id = tarjeta.dataset.sucursal;
@@ -1409,6 +1421,8 @@ function actualizarEstados() {
     const textoEstado = badge.querySelector('[data-estado-texto]');
     const e = obtenerEstadoSucursal(sucursalOperativaId(id));
 
+    // Sin respuesta del servidor no se muestra: el horario local no sabe de cierres cargados en el admin.
+    badge.style.visibility = e.origen === 'servidor' ? '' : 'hidden';
     textoEstado.textContent = textoEstadoSucursal(e);
     badge.classList.toggle('abierto', e.abierto);
     badge.classList.toggle('cerrado', !e.abierto);
@@ -1445,7 +1459,7 @@ function actualizarVistaEstadoCarta() {
   const estadoEl = document.getElementById('carta-estado');
   if (estadoEl) {
     estadoEl.textContent = textoEstadoChip(e);
-    estadoEl.hidden = false;
+    estadoEl.hidden = e.origen !== 'servidor';
     estadoEl.classList.toggle('abierto', e.abierto);
     estadoEl.classList.toggle('cerrado', !e.abierto);
   }
