@@ -3894,6 +3894,24 @@ box-shadow:0 8px 30px rgba(0,0,0,.35);
   flex-shrink: 0;
 }
 
+/* Fila con variante/adicionales: si el texto no entra, va arriba y los controles abajo */
+.linea-config-carrito:not(.linea-config-directa):not(.linea-config-con-rotulo) {
+  flex-wrap: wrap;
+}
+
+.linea-config-carrito:not(.linea-config-directa):not(.linea-config-con-rotulo) .linea-config-info {
+  flex: 1 0 auto;
+  max-width: 100%;
+}
+
+.linea-config-carrito:not(.linea-config-directa):not(.linea-config-con-rotulo) .linea-config-specs {
+  white-space: normal;
+}
+
+.linea-config-carrito:not(.linea-config-directa):not(.linea-config-con-rotulo) .linea-config-acciones {
+  margin-left: auto;
+}
+
 /* Producto directo: solo cantidad y tacho, sin nombre duplicado */
 .carta-producto-lineas-carrito .linea-config-carrito.linea-config-directa,
 .linea-config-carrito.linea-config-directa {
