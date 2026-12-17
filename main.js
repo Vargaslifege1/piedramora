@@ -332,9 +332,11 @@ function crearBoton({ href, clase = '', icono, texto, tracking }) {
     </a>`;
 }
 
-function crearBotonesPedido(botones, sucursal) {
+// compacto: rótulos cortos para la fila de canales del modo directo.
+function crearBotonesPedido(botones, sucursal, compacto = false) {
   const piezas = [];
   botones = botones || {};
+  const rotulo = (largo, corto) => (compacto ? corto : largo);
 
   const whatsapp = String(botones.whatsapp || '').replace(/\D/g, '');
   if (whatsapp) {
@@ -342,7 +344,7 @@ function crearBotonesPedido(botones, sucursal) {
       href: `https://wa.me/${whatsapp}?text=Hola!%20Quiero%20hacer%20un%20pedido`,
       clase: 'btn-whatsapp',
       icono: ICONOS.whatsapp,
-      texto: 'Pedir por WhatsApp',
+      texto: rotulo('Pedir por WhatsApp', 'WhatsApp'),
       tracking: atributoTracking('whatsapp', sucursal)
     }));
   }
@@ -352,7 +354,7 @@ function crearBotonesPedido(botones, sucursal) {
     piezas.push(`
       <a href="tel:${PM.escaparHtml(telefono)}" class="btn-pedido" ${atributoTracking('telefono', sucursal)}>
         ${ICONOS.telefono}
-        <span>Llamar por teléfono</span>
+        <span>${rotulo('Llamar por teléfono', 'Llamar')}</span>
       </a>`);
   }
 
@@ -360,7 +362,7 @@ function crearBotonesPedido(botones, sucursal) {
     piezas.push(crearBoton({
       href: botones.pedidosya,
       icono: ICONOS.pedidosya,
-      texto: 'Pedir por PedidosYa',
+      texto: rotulo('Pedir por PedidosYa', 'PedidosYa'),
       tracking: atributoTracking('pedidosya', sucursal)
     }));
   }
@@ -370,7 +372,7 @@ function crearBotonesPedido(botones, sucursal) {
     piezas.push(crearBoton({
       href: botones.pedix,
       icono: ICONOS.pedix,
-      texto: 'Pedir por Pedix',
+      texto: rotulo('Pedir por Pedix', 'Pedix'),
       tracking: atributoTracking('pedix', sucursal)
     }));
   }
@@ -997,6 +999,20 @@ function crearTarjetaSucursal(sucursal) {
   const nombre = PM.escaparHtml(sucursal.nombre);
   const direccion = PM.escaparHtml(operativa.direccion);
   const horarioTexto = PM.escaparHtml(operativa.horarioTexto);
+  // Modo directo: el pedido arranca en "Pedí acá"; la tarjeta queda con "Cómo llegar" y los canales.
+  const directa = sucursal.id === portadaDirectaId;
+  const linkMaps = esAlias ? '' : `<a href="${PM.escaparHtml(urlMaps)}" target="_blank" rel="noopener noreferrer" class="${directa ? 'sucursal-como-llegar' : 'btn-pedido btn-maps'}" ${atributoTracking('maps', sucursal)}>
+            ${directa ? '' : ICONOS.maps}
+            <span>${directa ? 'Cómo llegar' : 'Abrir en Google Maps'}</span>
+          </a>`;
+  const acciones = directa
+    ? `${linkMaps}
+        <div class="botones-pedido botones-canales">${crearBotonesPedido(sucursal.botones, sucursal, true)}</div>`
+    : `<div class="botones-pedido">
+          <button type="button" class="btn-pedido btn-ver-carta" data-accion="ver-carta" data-sucursal-id="${id}">Ver carta</button>
+          ${crearBotonesPedido(sucursal.botones, sucursal)}
+          ${linkMaps}
+        </div>`;
 
   return `
     <div class="sucursal-card reveal" data-sucursal="${id}" data-lat="${Number.isFinite(lat) ? lat : ''}" data-lng="${Number.isFinite(lng) ? lng : ''}">
@@ -1049,14 +1065,7 @@ function crearTarjetaSucursal(sucursal) {
           <span class="sucursal-fidelidad-flecha" aria-hidden="true">&rsaquo;</span>
         </button>
 
-        <div class="botones-pedido">
-          <button type="button" class="btn-pedido btn-ver-carta" data-accion="ver-carta" data-sucursal-id="${id}">Ver carta</button>
-          ${crearBotonesPedido(sucursal.botones, sucursal)}
-          ${esAlias ? '' : `<a href="${PM.escaparHtml(urlMaps)}" target="_blank" rel="noopener noreferrer" class="btn-pedido btn-maps" ${atributoTracking('maps', sucursal)}>
-            ${ICONOS.maps}
-            <span>Abrir en Google Maps</span>
-          </a>`}
-        </div>
+        ${acciones}
       </div>
     </div>`;
 }

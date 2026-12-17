@@ -658,6 +658,44 @@ body {
     transform: translateY(0) scale(0.97);
 }
 
+/* Tarjeta en modo directo: "Cómo llegar" de texto y canales chicos en una fila */
+.sucursal-como-llegar {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: 44px;
+  margin-top: 6px;
+  color: var(--color-dorado);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.sucursal-como-llegar:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: 2px; }
+.botones-pedido.botones-canales {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+.botones-pedido.botones-canales .btn-pedido {
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 8px 2px;
+  border-color: rgba(255, 255, 255, 0.18);
+  border-radius: 10px;
+  font-size: 0.66rem;
+  letter-spacing: 0;
+  line-height: 1.2;
+  text-align: center;
+  text-transform: none;
+}
+.botones-pedido.botones-canales .btn-pedido span { flex: none; white-space: nowrap; }
+
 .btn-maps {
   border-color: rgba(217, 164, 65, 0.6);
   color: var(--color-dorado);
