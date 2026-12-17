@@ -6788,3 +6788,11 @@ body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
 
 /* Navidad: la guirnalda de luces cuelga del navbar; la franja baja para no quedar debajo */
 .tema-navidad.portada-directa .franja-mudanza { padding-top: 14px; }
+
+/* Escritorio de poco alto (notebooks): la foto de la tarjeta se achata para que se vean los cuatro botones sin scrollear.
+   Solo con ancho de escritorio: el celular no cambia. */
+@media (min-width: 900px) and (max-height: 900px) {
+  .portada-directa .sucursal-foto,
+  .sucursal-esqueleto .sucursal-foto { aspect-ratio: 2.3 / 1; }
+  .portada-directa .sucursales-lista { min-height: calc(min(520px, 100vw - 28px) * 0.4348 + 136px); }
+}
