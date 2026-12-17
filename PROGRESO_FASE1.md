@@ -12,7 +12,7 @@ Historial completo de todas las tareas y análisis: [docs/HISTORIAL.md](docs/HIS
 
 ## Migraciones (`supabase/migrations/`)
 
-Aplicadas en la base real: 000 a 040 (no existen 004 a 009). Pendientes de aplicar (dueño, con backup; instrucciones en cada archivo, después de publicar el frontend): 041 y 042.
+Aplicadas en la base real: 000 a 040 y la 043 (no existen 004 a 009). Pendientes de aplicar (dueño, con backup; instrucciones en cada archivo, después de publicar el frontend): 041 y 042.
 
 - 041 (SIN APLICAR) trigger `pedidos_rechazar_cerrada`: rechaza pedidos nuevos de `maestro-quiroga`; no toca los existentes
 - 042 (SIN APLICAR) `pm_encargo_calcular` mide el envío desde la referencia de la 040 (Int. Lascano) en vez de la sucursal más cercana; sube el envío a quien quede a más de `cuadras_cerca`
@@ -43,7 +43,6 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
 
 ## Pendientes
 
-- Aplicar la migración 043 (antes: guardar la definición viva con `pg_get_functiondef`, ver el encabezado; el plan Free no tiene backup automático). Sin ella no sale la línea de usos.
 - Admin → Cupones: confirmar que PIEDRAMORA tenga "Usos por cliente = 1".
 - Después de publicar la ronda 2: volver a subir desde el admin las 14 fotos de Storage para que queden livianas.
 - LCP en celular (pendiente a propósito, decidido el 2026-12-13): con el tema de Navidad activo, en la primera visita el logo del hero crece de 150 a 214 px cuando llega la respuesta del servidor y Chrome toma ese salto como LCP. No se corrige porque el tema es temporal; revisar si vuelve a activarse o si el LCP sigue alto sin el tema.
@@ -61,13 +60,13 @@ Vigentes: `crear_pedido` = 027 (16 parámetros, con cupón no acumulable); `vali
 
 ## Últimos cambios
 
-- 2026-12-14: cupón siempre visible (rama `feature/cupon-siempre`, sin mergear ni pushear; migración 043 escrita y sin aplicar; sin SQL ejecutado):
+- 2026-12-14: cupón siempre visible (rama `feature/cupon-siempre`, mergeada a `main` y pusheada; migración 043 aplicada y verificada por el dueño: `cartel_cupon_publico()` devuelve `usos_por_cliente` = 1):
   - Portada: el cartel sale siempre que el cupón esté activo en el admin, aunque en ese navegador se haya cerrado, usado o rechazado (lo frena el servidor). Se oculta con cartel o cupón inactivo, fuera de fecha, sin usos totales, sin respuesta del servidor, `usos_por_cliente` = 0 o en modo mesa.
   - Píldora más ancha (hasta 420 px) y línea chica debajo según `usos_por_cliente` (1: "Un solo uso por cliente · se aplica al pedir"; más: "Hasta N usos…"; vacío o sin la 043: sin línea). Activado (tras tocar APLICAR): dentro de la píldora "✓ Cupón CÓDIGO activado / Se valida al hacer tu pedido", sin línea debajo; aplicado: "✓ Cupón CÓDIGO aplicado".
   - Checkout: "Ya usaste este cupón. Tu pedido se envía sin el descuento."
   - Cupón de la carta: activado/aplicado dicen "✓ CÓDIGO activado · 20% OFF" / "… aplicado …" (el resto igual; la × ya no oculta el de la portada). Rediseño todavía pendiente.
   - GA: los eventos `cartel_cupon_*` no cambiaron, pero `cartel_cupon_visto` va a subir desde la publicación porque el cartel lo ve más gente. No comparar ese número (ni las tasas sobre él) contra semanas anteriores.
-  - Probado en Chrome sin ventana con Supabase simulado (360, 412 y 1280 px, con y sin tema navideño). "Elegir sucursal" entra en 360x640. La 043 no se probó contra una base. Falta celular real.
+  - Probado en Chrome sin ventana con Supabase simulado (360, 412 y 1280 px, con y sin tema navideño). "Elegir sucursal" entra en 360x640. Falta celular real.
 - 2026-12-14: rendimiento, ronda 3 (rama `perf/ronda-3`, mergeada a `main` y publicada el 14/12; sin SQL ni JS ni CSS):
   - Fuentes propias: Inter (400/600/700) y Anton (400), subconjunto latino, en `assets/fonts/` con licencia OFL, con preload y `font-display: swap`; `@font-face` inline en `index.html`. No queda nada de Google Fonts. Caché de un año en `_headers` (probada con `wrangler dev`). El admin no cambia: nunca cargó Google Fonts.
   - Verificado en Chrome sin ventana (360, 412 y 1280 px, con y sin tema navideño; portada, modalidad, categorías y productos): 0 diferencias de medidas; símbolos iguales que antes. Falta probar en celular real y publicado.
