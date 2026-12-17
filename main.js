@@ -1188,6 +1188,14 @@ function aplicarModoPortada(visibles) {
   if (boton) boton.textContent = '↓ Elegir sucursal';
 }
 
+// Último día (inclusive, hora de Argentina) en que se ve "Ahora atendemos en…". Cambiar acá.
+const FRANJA_MUDANZA_HASTA = '2027-01-31';
+
+function actualizarFranjaMudanza() {
+  const el = document.getElementById('franja-mudanza');
+  if (el) el.hidden = !portadaDirectaId || claveDiaAR(new Date()) > FRANJA_MUDANZA_HASTA;
+}
+
 let pediAcaEnCurso = false;
 async function pediAca() {
   if (pediAcaEnCurso) return; // doble toque mientras carga
@@ -1218,6 +1226,7 @@ async function cargarSucursales() {
     let visibles = datos.sucursales.filter((s) => s.visible !== false);
     if (!visibles.length) visibles = datos.sucursales;
     aplicarModoPortada(visibles);
+    actualizarFranjaMudanza();
     contenedor.innerHTML = visibles.map(crearTarjetaSucursal).join('');
 
     inicializarAnimacionesReveal();

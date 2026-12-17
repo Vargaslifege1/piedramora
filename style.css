@@ -6250,6 +6250,21 @@ body.confirmacion-abierta {
   line-height: 1.45;
   text-wrap: balance;
 }
+.franja-mudanza {
+  width: fit-content;
+  max-width: calc(100vw - 28px);
+  box-sizing: border-box;
+  margin: 14px auto 0;
+  padding: 7px 14px;
+  border: 1px solid var(--color-dorado);
+  border-radius: 999px;
+  background: var(--color-card);
+  color: var(--color-dorado);
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: balance;
+}
 .portada-directa .btn-hero-cta {
   justify-content: center;
   box-sizing: border-box;
