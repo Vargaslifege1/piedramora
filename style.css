@@ -6888,3 +6888,45 @@ body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
   .portada-estado { margin-top: 10px; }
   .portada-directa .portada-fila:not([hidden]) { margin-top: 12px; }
 }
+
+/* Carga de la tarjeta de fidelidad: la capa tapa el contenido (que queda invisible e inerte) */
+.fidelidad-bloque-int { position: relative; }
+.fidelidad-bloque-int > * { transition: opacity 0.25s ease; }
+.fidelidad-bloque-int.cargando > :not(#fidelidad-cargando) { opacity: 0; pointer-events: none; }
+.fidelidad-cargando {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  text-align: center;
+  animation: fid-carga-entra 0.2s ease both;
+}
+.fidelidad-cargando[hidden] { display: none; }
+.fidelidad-cargando.saliendo { opacity: 0; transition: opacity 0.25s ease; animation: none; pointer-events: none; }
+.fidelidad-carga-espera, .fidelidad-carga-error { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
+.fidelidad-carga-espera[hidden], .fidelidad-carga-error[hidden] { display: none; }
+.fidelidad-carga-logo { width: 56px; height: 56px; object-fit: contain; display: block; animation: fid-carga-rebote 1.4s infinite; }
+.fidelidad-carga-espera .fidelidad-sellos { width: 100%; max-width: 260px; margin: 4px 0 0; }
+.fidelidad-carga-texto { margin: 0; color: var(--color-texto); font-size: 1rem; font-weight: 700; line-height: 1.3; }
+.fidelidad-carga-error .fidelidad-acciones { justify-content: center; }
+.fidelidad-sello.destello { animation: fid-carga-destello 0.45s ease-out; }
+@keyframes fid-carga-entra { from { opacity: 0; } to { opacity: 1; } }
+/* Rebote en el lugar: corto, espaciado y amortiguado (10, 5 y 2 px), con pausa; sin deformar el logo */
+@keyframes fid-carga-rebote {
+  0% { transform: translateY(0); animation-timing-function: ease-out; }
+  12% { transform: translateY(-10px); animation-timing-function: ease-in; }
+  24% { transform: translateY(0); animation-timing-function: ease-out; }
+  34% { transform: translateY(-5px); animation-timing-function: ease-in; }
+  44% { transform: translateY(0); animation-timing-function: ease-out; }
+  52% { transform: translateY(-2px); animation-timing-function: ease-in; }
+  60%, 100% { transform: translateY(0); }
+}
+@keyframes fid-carga-destello { 0% { transform: scale(1); } 40% { transform: scale(1.18); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .fidelidad-bloque-int > * { transition: none; }
+  .fidelidad-cargando, .fidelidad-cargando.saliendo { animation: none; transition: none; }
+  .fidelidad-carga-logo, .fidelidad-sello.destello { animation: none; }
+}

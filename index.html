@@ -360,6 +360,22 @@
       </div>
 
       <p id="fidelidad-estado" class="fidelidad-estado" role="status" aria-live="polite" hidden></p>
+
+      <!-- Carga de las acciones del cliente (la maneja main.js): logo que rebota + sellos que se encienden -->
+      <div id="fidelidad-cargando" class="fidelidad-cargando" hidden>
+        <div id="fidelidad-carga-espera" class="fidelidad-carga-espera" role="status" aria-live="polite">
+          <img class="fidelidad-carga-logo" src="assets/logo.webp" alt="" width="56" height="56" decoding="async">
+          <div id="fidelidad-carga-sellos" class="fidelidad-sellos" aria-hidden="true"></div>
+          <p id="fidelidad-carga-texto" class="fidelidad-carga-texto"></p>
+        </div>
+        <div id="fidelidad-carga-error" class="fidelidad-carga-error" role="alert" hidden>
+          <p class="fidelidad-carga-texto">No pudimos buscar tus datos</p>
+          <div class="fidelidad-acciones">
+            <button type="button" id="fidelidad-carga-reintentar" class="fidelidad-btn">Reintentar</button>
+            <button type="button" id="fidelidad-carga-volver" class="fidelidad-btn-link">Volver</button>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
