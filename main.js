@@ -5903,9 +5903,7 @@ document.addEventListener('keydown', (e) => {
 
   const mapaFullscreen = document.getElementById('modal-mapa-fullscreen');
   if (mapaFullscreen && !mapaFullscreen.hidden) {
-    mapaFullscreen.hidden = true;
-    mapaModoManual = false;
-    fullMapaInicializando = false;
+    cerrarMapaSinConfirmar();
     return;
   }
 
@@ -5923,6 +5921,81 @@ document.addEventListener('keydown', (e) => {
 
   solicitarCerrarCarta();
 });
+
+function cerrarMapaSinConfirmar() {
+  const mapa = document.getElementById('modal-mapa-fullscreen');
+  if (mapa) mapa.hidden = true;
+  mapaModoManual = false;
+  fullMapaInicializando = false;
+}
+
+/* ===== "Atrás" del celular: cierra la capa de arriba =====
+ * Cada panel abierto suma una entrada al historial (misma URL). Se observa el DOM, así
+ * vale para cualquier forma de abrir o cerrar (X, fondo, Escape o el propio pedido).
+ * De abajo hacia arriba. `abierto` lee la clase o el hidden; no se toca el carrito. */
+const PM_CAPAS = [
+  { id: 'checkout-panel', cerrar: () => cerrarModalCheckout() },
+  { id: 'modal-adicionales', cerrar: () => cerrarModalPersonalizacion() },
+  { id: 'pedido-recibido', cerrar: () => { cerrarPedidoRecibido(); cerrarModalCheckout(); } },
+  { id: 'calificar-panel', cerrar: () => calificarCerrarPanel() },
+  { id: 'modal-mapa-fullscreen', porHidden: true, cerrar: () => cerrarMapaSinConfirmar() },
+  { id: 'confirmacion-panel', cerrar: () => resolverConfirmacion(null) }
+];
+let pmVolviendo = false;
+let pmCapasPendiente = 0;
+
+function pmCapasAbiertas() {
+  return PM_CAPAS.filter((capa) => {
+    const el = document.getElementById(capa.id);
+    return !!el && (capa.porHidden ? !el.hidden : el.classList.contains('abierto'));
+  });
+}
+
+function pmProfundidadHistorial() {
+  return (history.state && history.state.pmCapa) || 0;
+}
+
+// Iguala el historial a la cantidad de capas abiertas.
+function pmSincronizarCapas() {
+  pmCapasPendiente = 0;
+  if (pmVolviendo) return; // se vuelve a llamar al llegar el popstate
+  const abiertas = pmCapasAbiertas().length;
+  let actual = pmProfundidadHistorial();
+  if (abiertas > actual) {
+    while (actual < abiertas) history.pushState({ pmCapa: ++actual }, '');
+  } else if (abiertas < actual) {
+    pmVolviendo = true;
+    history.go(abiertas - actual);
+  }
+}
+
+function pmProgramarSincronizacion() {
+  if (!pmCapasPendiente) pmCapasPendiente = setTimeout(pmSincronizarCapas, 0);
+}
+
+window.addEventListener('popstate', () => {
+  if (pmVolviendo) {
+    pmVolviendo = false;
+    // La carta se cerró con una capa abierta: la entrada a la que se volvió todavía tiene #carta.
+    if (!cartaAbierta && /^#carta-/.test(location.hash)) {
+      history.replaceState(history.state, '', location.pathname + location.search);
+    }
+    pmProgramarSincronizacion();
+    return;
+  }
+  // "Atrás" del usuario: se cierran las capas de arriba que sobran.
+  const abiertas = pmCapasAbiertas();
+  abiertas.slice(pmProfundidadHistorial()).reverse().forEach((capa) => capa.cerrar());
+});
+
+(() => {
+  if (pmProfundidadHistorial()) history.replaceState(null, ''); // recarga con un panel abierto
+  const observador = new MutationObserver(pmProgramarSincronizacion);
+  PM_CAPAS.forEach((capa) => {
+    const el = document.getElementById(capa.id);
+    if (el) observador.observe(el, { attributes: true, attributeFilter: ['class', 'hidden'] });
+  });
+})();
 
 window.addEventListener('hashchange', () => {
   if (cartaCerrandoProgramaticamente) return;
