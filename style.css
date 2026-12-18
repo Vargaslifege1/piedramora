@@ -5466,27 +5466,32 @@ body.confirmacion-abierta {
   text-decoration: none;
 }
 .fidelidad-form .fidelidad-btn-link:hover { border-color: var(--color-texto); background: rgba(255, 255, 255, 0.06); }
-/* Chip de la carta (sin emoji) */
+/* Chip de la carta: ícono arriba y texto abajo, angosto para no cortar el nombre de la sucursal */
 .fidelidad-chip {
   flex: 0 1 auto;
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
+  justify-content: center;
+  gap: 2px;
   max-width: 44vw;
+  min-width: 56px;
   box-sizing: border-box;
-  min-height: 34px;
-  padding: 4px 12px;
+  min-height: 44px;
+  padding: 4px 8px;
   background: rgba(217, 164, 65, 0.14);
   border: 1px solid rgba(217, 164, 65, 0.55);
-  border-radius: 999px;
+  border-radius: 12px;
   color: var(--color-dorado);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: 0.62rem;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.1;
   white-space: nowrap;
   cursor: pointer;
 }
 .fidelidad-chip[hidden] { display: none; }
+.fidelidad-chip-icono { width: 18px; height: 18px; flex: 0 0 auto; }
 .fidelidad-chip-texto { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fidelidad-chip:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
