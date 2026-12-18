@@ -2280,7 +2280,7 @@ box-shadow:0 8px 30px rgba(0,0,0,.35);
   color: var(--color-texto-suave);
 }
 
-.checkout-form input,
+.checkout-form input:not([type="checkbox"]):not([type="radio"]),
 .checkout-form textarea {
   width: 100%;
   padding: 11px 13px;
@@ -2841,7 +2841,7 @@ box-shadow:0 8px 30px rgba(0,0,0,.35);
     gap: 16px;
   }
 
-  .checkout-form input,
+  .checkout-form input:not([type="checkbox"]):not([type="radio"]),
   .checkout-form textarea {
     font-size: 1rem;
     min-height: 46px;
@@ -5717,6 +5717,17 @@ body.confirmacion-abierta {
 .checkout-premio-opcion input { accent-color: var(--color-rojo); width: 18px; height: 18px; }
 .checkout-premio-opcion.activa { border-color: var(--color-dorado); background: rgba(217, 164, 65, 0.1); }
 .checkout-promos { margin-top: 4px; }
+/* Casilleros del checkout: en la misma línea que su texto y con zona táctil de 44 px */
+.checkout-form .fidelidad-check {
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.checkout-form .fidelidad-check input { margin: 0; width: 22px; height: 22px; }
+.checkout-form .fidelidad-check[hidden] { display: none; }
 #cliente-cupon:disabled,
 #btn-aplicar-cupon:disabled { opacity: 0.5; cursor: not-allowed; }
 .pedido-recibido-premio {
