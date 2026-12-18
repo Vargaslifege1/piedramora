@@ -5270,6 +5270,9 @@ body.confirmacion-abierta {
 }
 .fidelidad-bloque[hidden] { display: none; }
 @media (max-width: 480px) { .fidelidad-bloque { padding: 60px 15px; --fid-pad-top: 60px; } }
+/* Sin relleno abajo: el aire entre la tarjeta y "Por qué elegirnos" lo da solo la sección siguiente (~60 px celular, ~70 px escritorio) */
+.fidelidad-bloque { padding-bottom: 0; }
+@media (min-width: 481px) { .fidelidad-bloque:not([hidden]) + .ventajas { padding-top: 70px; } }
 .fidelidad-bloque-int {
   max-width: 760px;
   margin: 0 auto;
