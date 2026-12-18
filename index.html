@@ -9,10 +9,10 @@
   </title>
 
   <meta name="description"
-    content="Pedí pizzas, hamburguesas, lomitos , milanesas y barrolucos en Piedra Mora. Elegí tu sucursal y hacé tu pedido online por WhatsApp, PedidosYa o Pedix.">
+    content="Pedí pizzas, hamburguesas, lomitos , milanesas y barrolucos en Piedra Mora. Hacé tu pedido online por WhatsApp, PedidosYa o Pedix.">
   <meta property="og:title" content="Piedra Mora | Pizzas, Lomitos y Hamburguesas en Catamarca">
   <meta property="og:description"
-    content="Pedí pizzas, hamburguesas, lomitos y milanesas online en Piedra Mora. Elegí tu sucursal y hacé tu pedido en segundos.">
+    content="Pedí pizzas, hamburguesas, lomitos y milanesas online en Piedra Mora. Hacé tu pedido en segundos.">
   <!-- TODO(imagen): no hay una imagen 1200x630; se usa la fachada (1086x1448). Ideal: crear assets/og-1200x630.jpg y apuntar acá. -->
   <meta property="og:image" content="https://piedramora.ar/assets/fachada-local.webp">
   <meta property="og:image:width" content="1086">
@@ -92,7 +92,6 @@
       unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
     }
   </style>
-  <link rel="preload" as="image" href="assets/fachada-local.webp">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="tema-navidad.css">
   <link rel="stylesheet" href="encargos.css">
@@ -126,11 +125,12 @@
   "name":"Piedra Mora",
   "image":"https://piedramora.ar/assets/fachada-local.webp",
   "url":"https://piedramora.ar",
-  "telephone":"+54 9 383 453-4444",
+  "telephone":"+54 9 383 446-4777",
   "servesCuisine":"Pizza, Hamburguesas, Lomitos, Milanesas",
   "priceRange":"$$",
   "address":{
     "@type":"PostalAddress",
+    "streetAddress":"Av. Int. Lascano 2153",
     "addressLocality":"San Fernando del Valle de Catamarca",
     "addressRegion":"Catamarca",
     "addressCountry":"AR"
@@ -144,7 +144,7 @@
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
 </head>
 
-<body>
+<body class="portada-directa">
   <!-- Tema navideño (038): clase antes de dibujar, con el último valor conocido (sin parpadeo) -->
   <script>
     try {
@@ -182,36 +182,53 @@
   </nav>
 
   <header class="hero">
-    <img src="assets/fachada-local.webp" alt="Fachada del local Piedra Mora" class="hero-bg" width="1086" height="1448">
+    <!-- La foto se pide solo con 2 o más sucursales (main.js pone el src); en modo directo el fondo es CSS y solo en escritorio -->
+    <img data-src="assets/fachada-local.webp" alt="" class="hero-bg" width="1086" height="1448">
     <div class="hero-degradado"></div>
     <div class="hero-overlay">
       <span class="pm-logo pm-logo-hero"><img src="assets/logo.webp" alt="Piedra Mora" class="logo-grande" width="220" height="220" data-marca-alt=""></span>
+      <!-- Etiqueta y lema: solo en modo directo (con 2 o más sucursales se ocultan por CSS y la bajada cambia) -->
+      <p class="hero-etiqueta" id="hero-etiqueta">Pizzas · Burgers · Lomitos · Milanesas</p>
       <h1 class="hero-title" data-marca data-marca-mayusculas>PIEDRA MORA</h1>
-      <p class="hero-subtitle">Elegí tu sucursal y hacé tu pedido en segundos.</p>
-      <!-- Cupón (037; lo maneja main.js, solo si el servidor dice que está activo): píldora del hero, sin ×, en el flujo -->
-      <div id="cartel-cupon" class="cupon-pildora" data-cartel-cupon="portada" role="region" aria-label="Cupón de descuento" hidden>
-        <button type="button" class="cupon-pildora-boton" data-cc-accion aria-live="polite" aria-describedby="cartel-cupon-nota">
-          <span class="cupon-pildora-cuerpo">
-            <span class="cupon-pildora-titulo" data-cc-titulo></span>
-            <span class="cupon-pildora-sub" data-cc-sub></span>
-          </span>
-          <span class="cupon-pildora-chip" aria-hidden="true">APLICAR &rsaquo;</span>
-        </button>
-        <p id="cartel-cupon-nota" class="cupon-pildora-nota" data-cc-nota hidden></p>
+      <p class="hero-lema" id="hero-lema">Elegí, pedí, listo.</p>
+      <p class="hero-subtitle" id="hero-bajada">Cocinamos nosotros. Vos disfrutá.</p>
+      <!-- Con una sola sucursal visible abre el pedido; con 2 o más, main.js lo vuelve "Elegir sucursal" -->
+      <a href="#sucursales" class="btn-hero-cta" data-pedi-aca>Pedí acá</a>
+      <!-- Estado de la sucursal (main.js): píldora de una línea; cerrado suma "Podés armar y programar tu pedido" -->
+      <div id="portada-estado" class="portada-estado sin-dato" role="status">
+        <span class="estado-badge" data-pe-badge><svg class="icono-punto" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="4" /></svg><span data-pe-texto></span></span>
+        <span class="portada-estado-sub" data-pe-sub hidden>Podés armar y programar tu pedido</span>
       </div>
-      <a href="#sucursales" class="btn-hero-cta">
-        <span aria-hidden="true">↓</span> Elegir sucursal
-      </a>
     </div>
     <div class="scroll-indicator" aria-hidden="true">
       <span></span>
     </div>
   </header>
 
+  <!-- Fila cupón + acceso a fidelidad (debajo del hero). Cada celda se muestra sola; sin ninguna, la fila no ocupa lugar. Lo maneja main.js (portadaFilaActualizar). -->
+  <div class="portada-fila portada-fila-espera" id="portada-fila">
+    <!-- Cupón (037; lo maneja main.js, solo si el servidor dice que está activo) -->
+    <div id="cartel-cupon" class="cupon-pildora" data-cartel-cupon="portada" role="region" aria-label="Cupón de descuento" hidden>
+      <button type="button" class="cupon-pildora-boton" data-cc-accion aria-live="polite" aria-describedby="cartel-cupon-nota">
+        <span class="cupon-pildora-cuerpo">
+          <span class="cupon-pildora-titulo" data-cc-titulo></span>
+          <span class="cupon-pildora-sub" data-cc-sub></span>
+        </span>
+        <span class="cupon-pildora-chip" aria-hidden="true">APLICAR &rsaquo;</span>
+      </button>
+      <p id="cartel-cupon-nota" class="cupon-pildora-nota" data-cc-nota hidden></p>
+    </div>
+    <!-- Fidelidad (solo en modo una sola sucursal): lleva a la tarjeta animada de más abajo -->
+    <button type="button" id="portada-fidelidad" class="portada-fidelidad" data-fidelidad-ir="portada" hidden>
+      <span class="portada-fidelidad-titulo" data-pf-titulo></span>
+      <span class="portada-fidelidad-sub" data-pf-sub></span>
+    </button>
+  </div>
+
   <section class="sucursales" id="sucursales" aria-labelledby="titulo-sucursales">
     <div class="titulo-seccion reveal">
-      <span class="eyebrow">Elegí tu sucursal</span>
-      <h2 id="titulo-sucursales">¿Desde dónde querés hacer tu pedido?</h2>
+      <span class="eyebrow" id="sucursales-eyebrow" hidden>Elegí tu sucursal</span>
+      <h2 id="titulo-sucursales">Dónde estamos</h2>
       <p class="menu-nota">Todos los pedidos salen de Int. Lascano 2153.</p>
     </div>
 
@@ -222,15 +239,19 @@
       links de WhatsApp/Pedix/PedidosYa, etc.) editá ese archivo JSON,
       no hace falta tocar este HTML.
     -->
-    <!-- 039: encargos de Navidad (lo muestra js/encargos.js solo si el servidor dice que está abierto) -->
+    <div class="sucursales-lista" id="sucursales-lista">
+      <!-- Esqueleto: la foto de la fachada ya está en el HTML (es el LCP) y main.js la reemplaza por la tarjeta real -->
+      <div class="sucursal-esqueleto">
+        <img src="assets/fachada-local.webp" alt="" class="sucursal-foto" width="1086" height="651" fetchpriority="high" decoding="async">
+        <p style="color:#a8a8a8;text-align:center;width:100%;">Cargando...</p>
+      </div>
+    </div>
+
+    <!-- 039: encargos de Navidad, franja de una línea debajo de la tarjeta (lo muestra js/encargos.js solo si el servidor dice que está abierto; cerrado no ocupa lugar) -->
     <div id="encargos-entrada" class="encargos-entrada" hidden>
       <h3>Encargos de Navidad</h3>
       <p id="encargos-entrada-texto"></p>
-      <button type="button" id="encargos-abrir" class="encargos-boton encargos-boton-entrada" aria-haspopup="dialog">Ver y encargar</button>
-    </div>
-
-    <div class="sucursales-lista" id="sucursales-lista">
-      <p style="color:#a8a8a8;text-align:center;width:100%;">Cargando sucursales...</p>
+      <button type="button" id="encargos-abrir" class="encargos-boton encargos-boton-entrada" aria-haspopup="dialog">Ver &rsaquo;</button>
     </div>
 
     <!-- Último recurso si no se pueden dibujar las tarjetas. Inline y con estilos propios:
@@ -238,7 +259,7 @@
          El WhatsApp es el de intendente-lascano en data/sucursales.json (si cambia allá, cambiarlo acá). -->
     <template id="sucursales-error">
       <div role="alert" style="width:100%;max-width:420px;margin:0 auto;padding:36px 20px 8px;text-align:center;color:#f5f5f0;box-sizing:border-box;">
-        <p style="margin:0 0 18px;font-size:1.1rem;font-weight:600;">No pudimos cargar las sucursales</p>
+        <p style="margin:0 0 18px;font-size:1.1rem;font-weight:600;">No pudimos cargar los datos del local</p>
         <div style="display:flex;flex-direction:column;gap:12px;">
           <button type="button" data-reintentar style="min-height:48px;padding:10px 16px;border:0;border-radius:10px;background:#e31e24;color:#fff;font:inherit;font-weight:600;cursor:pointer;">Reintentar</button>
           <a href="https://wa.me/5493834464777" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;justify-content:center;min-height:48px;padding:10px 16px;border:1px solid #f5f5f0;border-radius:10px;color:#f5f5f0;font-weight:600;text-decoration:none;box-sizing:border-box;">Pedinos por WhatsApp (Int. Lascano)</a>
@@ -298,7 +319,7 @@
           <label for="fidelidad-telefono">Teléfono / WhatsApp</label>
           <input type="tel" id="fidelidad-telefono" maxlength="20" autocomplete="tel" inputmode="tel" placeholder="Ej: 383 000 0000" required>
         </div>
-        <p class="fidelidad-aviso">Usamos tu nombre y teléfono para mostrarte tu progreso y tus premios, y para gestionar tus pedidos. Podés pedir que los borremos cuando quieras escribiéndonos por WhatsApp (<a href="https://wa.me/5493834534444" target="_blank" rel="noopener noreferrer">Maestro Quiroga 383 453-4444</a> u <a href="https://wa.me/5493834464777" target="_blank" rel="noopener noreferrer">Oeste 383 446-4777</a>) o por <a href="https://www.instagram.com/piedramora.cta/" target="_blank" rel="noopener noreferrer">Instagram</a> (Ley 25.326).</p>
+        <p class="fidelidad-aviso">Usamos tu nombre y teléfono para mostrarte tu progreso y tus premios, y para gestionar tus pedidos. Podés pedir que los borremos cuando quieras escribiéndonos por WhatsApp (<a href="https://wa.me/5493834464777" target="_blank" rel="noopener noreferrer">383 446-4777</a>) o por <a href="https://www.instagram.com/piedramora.cta/" target="_blank" rel="noopener noreferrer">Instagram</a> (Ley 25.326).</p>
         <label class="fidelidad-check">
           <input type="checkbox" id="fidelidad-acepta-promos">
           <span>Quiero recibir promociones y novedades por WhatsApp</span>
@@ -395,7 +416,7 @@
     <div class="titulo-seccion reveal">
       <span class="eyebrow">Nuestro menú</span>
       <h2 id="titulo-menu">Algo para cada antojo</h2>
-      <p class="menu-nota">Precios y variedad completa dentro de cada sucursal</p>
+      <p class="menu-nota" id="menu-nota">Precios y variedad completa al tocar "Pedí acá"</p>
     </div>
 
   <div class="menu-grid">
@@ -424,7 +445,7 @@
     <div class="footer-redes">
       <a href="https://www.instagram.com/piedramora.cta/" target="_blank" rel="noopener noreferrer"
         class="footer-red">Instagram</a>
-      <a href="https://www.google.com/maps/search/?api=1&query=Piedra+Mora+Catamarca" target="_blank"
+      <a href="https://maps.app.goo.gl/bPhLymQoPjmVJHoB8" target="_blank"
         rel="noopener noreferrer" class="footer-red">Cómo llegar</a>
     </div>
 

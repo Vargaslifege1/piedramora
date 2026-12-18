@@ -100,7 +100,7 @@
 
   /* ----- Ráfaga al tocar los botones de entrada -----
      Solo estos. El de abajo en la carta (WhatsApp / "VER PEDIDO") queda afuera. */
-  var BOTONES = '.btn-hero-cta, [data-accion="ver-carta"], ' +
+  var BOTONES = '[data-pedi-aca], .btn-hero-cta, [data-accion="ver-carta"], ' +
     '.botones-pedido .btn-whatsapp, .botones-pedido a[href*="pedix"]';
   var MAX_RAFAGAS = 2;
   var rafagas = [];

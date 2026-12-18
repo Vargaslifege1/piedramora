@@ -332,9 +332,11 @@ function crearBoton({ href, clase = '', icono, texto, tracking }) {
     </a>`;
 }
 
-function crearBotonesPedido(botones, sucursal) {
+// compacto: rótulos cortos para la fila de canales del modo directo.
+function crearBotonesPedido(botones, sucursal, compacto = false) {
   const piezas = [];
   botones = botones || {};
+  const rotulo = (largo, corto) => (compacto ? corto : largo);
 
   const whatsapp = String(botones.whatsapp || '').replace(/\D/g, '');
   if (whatsapp) {
@@ -342,7 +344,7 @@ function crearBotonesPedido(botones, sucursal) {
       href: `https://wa.me/${whatsapp}?text=Hola!%20Quiero%20hacer%20un%20pedido`,
       clase: 'btn-whatsapp',
       icono: ICONOS.whatsapp,
-      texto: 'Pedir por WhatsApp',
+      texto: rotulo('Pedir por WhatsApp', 'WhatsApp'),
       tracking: atributoTracking('whatsapp', sucursal)
     }));
   }
@@ -352,7 +354,7 @@ function crearBotonesPedido(botones, sucursal) {
     piezas.push(`
       <a href="tel:${PM.escaparHtml(telefono)}" class="btn-pedido" ${atributoTracking('telefono', sucursal)}>
         ${ICONOS.telefono}
-        <span>Llamar por teléfono</span>
+        <span>${rotulo('Llamar por teléfono', 'Llamar')}</span>
       </a>`);
   }
 
@@ -360,7 +362,7 @@ function crearBotonesPedido(botones, sucursal) {
     piezas.push(crearBoton({
       href: botones.pedidosya,
       icono: ICONOS.pedidosya,
-      texto: 'Pedir por PedidosYa',
+      texto: rotulo('Pedir por PedidosYa', 'PedidosYa'),
       tracking: atributoTracking('pedidosya', sucursal)
     }));
   }
@@ -370,7 +372,7 @@ function crearBotonesPedido(botones, sucursal) {
     piezas.push(crearBoton({
       href: botones.pedix,
       icono: ICONOS.pedix,
-      texto: 'Pedir por Pedix',
+      texto: rotulo('Pedir por Pedix', 'Pedix'),
       tracking: atributoTracking('pedix', sucursal)
     }));
   }
@@ -997,11 +999,22 @@ function crearTarjetaSucursal(sucursal) {
   const nombre = PM.escaparHtml(sucursal.nombre);
   const direccion = PM.escaparHtml(operativa.direccion);
   const horarioTexto = PM.escaparHtml(operativa.horarioTexto);
+  // Modo directo: el pedido arranca en "Pedí acá", el contacto está en la primera pantalla y la
+  // fidelidad tiene su celda en la fila de arriba; acá queda foto, estado, dirección, horario y "Cómo llegar".
+  const directa = sucursal.id === portadaDirectaId;
+  const acciones = directa ? `<div class="botones-pedido portada-canales">${crearBotonesPedido(sucursal.botones, sucursal, true)}</div>` : `<div class="botones-pedido">
+          <button type="button" class="btn-pedido btn-ver-carta" data-accion="ver-carta" data-sucursal-id="${id}">Ver carta</button>
+          ${crearBotonesPedido(sucursal.botones, sucursal)}
+          ${esAlias ? '' : `<a href="${PM.escaparHtml(urlMaps)}" target="_blank" rel="noopener noreferrer" class="btn-pedido btn-maps" ${atributoTracking('maps', sucursal)}>
+            ${ICONOS.maps}
+            <span>Abrir en Google Maps</span>
+          </a>`}
+        </div>`;
 
   return `
     <div class="sucursal-card reveal" data-sucursal="${id}" data-lat="${Number.isFinite(lat) ? lat : ''}" data-lng="${Number.isFinite(lng) ? lng : ''}">
       <div class="sucursal-foto-wrap">
-        <img src="${PM.escaparHtml(foto)}" alt="Sucursal ${nombre}" class="sucursal-foto" width="400" height="320" loading="lazy" decoding="async">
+        <img src="${PM.escaparHtml(foto)}" alt="Sucursal ${nombre}" class="sucursal-foto" width="400" height="320" ${directa ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">
         <div class="sucursal-foto-degradado"></div>
         <div class="sucursal-etiquetas">
           <p class="sucursal-modalidad" data-modalidad-hoy role="status" hidden>
@@ -1025,13 +1038,15 @@ function crearTarjetaSucursal(sucursal) {
       <div class="sucursal-info">
         <p class="sucursal-direccion${esAlias ? ' sucursal-direccion--reservada' : ''}"${esAlias ? ' aria-hidden="true"' : ''}>
           ${ICONO_UBICACION}
-          ${direccion}
+          <span>${direccion}</span>
         </p>
 
         <p class="sucursal-horario">
           ${ICONO_RELOJ}
           ${horarioTexto}
         </p>
+
+        ${directa && !esAlias ? `<a href="${PM.escaparHtml(urlMaps)}" target="_blank" rel="noopener noreferrer" class="sucursal-maps-btn" ${atributoTracking('maps', sucursal)}>${ICONOS.maps}<span>Cómo llegar</span></a>` : ''}
 
         <div class="sucursal-ubicacion">
           ${esAlias ? `<p class="sucursal-aviso">
@@ -1043,20 +1058,13 @@ function crearTarjetaSucursal(sucursal) {
           </p>`}
         </div>
 
-        <button type="button" class="sucursal-fidelidad" data-fidelidad-ir="sucursal" hidden>
+        ${directa ? '' : `<button type="button" class="sucursal-fidelidad" data-fidelidad-ir="sucursal" hidden>
           <img class="sucursal-fidelidad-foto" width="34" height="34" alt="" loading="lazy" decoding="async" hidden>
           <span class="sucursal-fidelidad-texto"></span>
           <span class="sucursal-fidelidad-flecha" aria-hidden="true">&rsaquo;</span>
-        </button>
+        </button>`}
 
-        <div class="botones-pedido">
-          <button type="button" class="btn-pedido btn-ver-carta" data-accion="ver-carta" data-sucursal-id="${id}">Ver carta</button>
-          ${crearBotonesPedido(sucursal.botones, sucursal)}
-          ${esAlias ? '' : `<a href="${PM.escaparHtml(urlMaps)}" target="_blank" rel="noopener noreferrer" class="btn-pedido btn-maps" ${atributoTracking('maps', sucursal)}>
-            ${ICONOS.maps}
-            <span>Abrir en Google Maps</span>
-          </a>`}
-        </div>
+        ${acciones}
       </div>
     </div>`;
 }
@@ -1157,6 +1165,54 @@ async function leerSucursalesJson() {
   }
 }
 
+/* ===== Portada: modo directo (1 sucursal visible) o selector (2 o más) =====
+   El HTML viene en modo directo, que es el de hoy; acá se ajusta según sucursales.json. */
+let portadaDirectaId = null;   // id de la única sucursal visible, o null
+let sucursalesPromesa = null;
+
+function aplicarModoPortada(visibles) {
+  const directo = visibles.length === 1;
+  portadaDirectaId = directo ? visibles[0].id : null;
+  portadaFilaActualizar();
+  document.body.classList.toggle('portada-directa', directo);
+  if (directo) return;
+  // Con 2 o más sucursales el hero de siempre lleva su foto (en modo directo no se descarga en celular).
+  const fondo = document.querySelector('img.hero-bg[data-src]');
+  if (fondo) {
+    fondo.alt = 'Fachada del local Piedra Mora';
+    fondo.src = fondo.dataset.src;
+    fondo.removeAttribute('data-src');
+  }
+  const poner = (id, texto) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = texto;
+  };
+  poner('hero-bajada', 'Elegí tu sucursal y hacé tu pedido en segundos.');
+  poner('titulo-sucursales', '¿Desde dónde querés hacer tu pedido?');
+  poner('menu-nota', 'Precios y variedad completa dentro de cada sucursal');
+  const eyebrow = document.getElementById('sucursales-eyebrow');
+  if (eyebrow) eyebrow.hidden = false;
+  const boton = document.querySelector('[data-pedi-aca]');
+  if (boton) boton.textContent = '↓ Elegir sucursal';
+}
+
+let pediAcaEnCurso = false;
+async function pediAca() {
+  if (pediAcaEnCurso) return; // doble toque mientras carga
+  pediAcaEnCurso = true;
+  try {
+    await sucursalesPromesa;
+    if (!portadaDirectaId) { desplazarASucursales(); return; } // selector, o no cargó el JSON
+    await cargarCartasEnSegundoPlano();
+    await abrirCartaPorSucursal(portadaDirectaId);
+  } catch (error) {
+    console.warn('No se pudo abrir el pedido.', error);
+    desplazarASucursales();
+  } finally {
+    pediAcaEnCurso = false;
+  }
+}
+
 async function cargarSucursales() {
   const contenedor = document.getElementById('sucursales-lista');
   if (!contenedor) return;
@@ -1166,7 +1222,21 @@ async function cargarSucursales() {
 
     datos.sucursales.forEach((s) => { SUCURSALES[s.id] = s; });
 
-    contenedor.innerHTML = datos.sucursales.map(crearTarjetaSucursal).join('');
+    // "visible": false la saca de la portada; sigue en SUCURSALES para sus links y QR.
+    let visibles = datos.sucursales.filter((s) => s.visible !== false);
+    if (!visibles.length) visibles = datos.sucursales;
+    aplicarModoPortada(visibles);
+    // La foto del esqueleto (ya pintada, es el LCP) pasa a la tarjeta real: así no se pide ni se pinta otra.
+    const fotoEsqueleto = contenedor.querySelector('.sucursal-esqueleto img');
+    contenedor.innerHTML = visibles.map(crearTarjetaSucursal).join('');
+    const fotoNueva = contenedor.querySelector('.sucursal-card .sucursal-foto');
+    if (fotoEsqueleto && fotoNueva && fotoEsqueleto.getAttribute('src') === fotoNueva.getAttribute('src')) {
+      fotoEsqueleto.alt = fotoNueva.alt;
+      fotoEsqueleto.className = fotoNueva.className;
+      fotoEsqueleto.setAttribute('width', fotoNueva.getAttribute('width'));
+      fotoEsqueleto.setAttribute('height', fotoNueva.getAttribute('height'));
+      fotoNueva.replaceWith(fotoEsqueleto);
+    }
 
     inicializarAnimacionesReveal();
     try { fidelidadActualizarLineasSucursal(); fidelidadActualizarVolver(); } catch (e) {}
@@ -1177,7 +1247,7 @@ async function cargarSucursales() {
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) refrescarEstados(false);
     });
-    pedirUbicacion();
+    if (!portadaDirectaId) pedirUbicacion(); // con un solo local no hay "más cercana"
 
     cargarCartasEnSegundoPlano();
     setTimeout(() => {
@@ -1411,7 +1481,28 @@ async function refrescarEstadosInicial() {
   }
 }
 
+// Píldora de estado bajo el lema (modo directo): "Abierto ahora" / "Cerrado, abrimos…". Cerrado suma
+// una línea chica. Sin respuesta del servidor no se muestra (el lugar queda reservado).
+function actualizarEstadoPortada() {
+  const caja = document.getElementById('portada-estado');
+  if (!caja) return;
+  const e = portadaDirectaId ? obtenerEstadoSucursal(sucursalOperativaId(portadaDirectaId)) : null;
+  const hay = !!(e && e.origen === 'servidor');
+  caja.classList.toggle('sin-dato', !hay);
+  const badge = caja.querySelector('[data-pe-badge]');
+  const texto = caja.querySelector('[data-pe-texto]');
+  const sub = caja.querySelector('[data-pe-sub]');
+  const nuevo = hay ? textoEstadoSucursal(e) : '';
+  if (texto && texto.textContent !== nuevo) texto.textContent = nuevo; // role="status": no re-anunciar lo mismo
+  if (badge) {
+    badge.classList.toggle('abierto', hay && e.abierto);
+    badge.classList.toggle('cerrado', hay && !e.abierto);
+  }
+  if (sub) sub.hidden = !(hay && !e.abierto);
+}
+
 function actualizarEstados() {
+  actualizarEstadoPortada();
   document.querySelectorAll('.sucursal-card').forEach((tarjeta) => {
     const id = tarjeta.dataset.sucursal;
     if (!SUCURSALES[id]) return;
@@ -2052,6 +2143,11 @@ medirNavbarSucursales();
 
 // Vinculación automática para botones o enlaces que llevan a sucursales
 document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-pedi-aca]') && document.body.classList.contains('portada-directa')) {
+    e.preventDefault();
+    pediAca();
+    return;
+  }
   const enlaceSucursales = e.target.closest('a[href="#sucursales"], .btn-elegir-sucursal');
   if (enlaceSucursales) {
     desplazarASucursales(e);
@@ -4209,7 +4305,7 @@ async function buscarDireccionPedix() {
 
       const distancia = document.createElement('span');
       distancia.className = 'pedix-radio-distancia';
-      distancia.textContent = `a ${res.distancia.toFixed(1).replace('.', ',')} km de la sucursal`;
+      distancia.textContent = `a ${res.distancia.toFixed(1).replace('.', ',')} km del local`;
 
       info.append(texto, distancia);
       label.append(radio, info);
@@ -6247,6 +6343,64 @@ function fidelidadTextoChip() {
   return fidelidadResumenEstado().chip || 'Mi tarjeta';
 }
 
+// Textos de la celda de fidelidad de la portada. Todo sale de la config (premio y pedido del ciclo)
+// y de lo que informa el servidor; null = no se muestra.
+function portadaFidelidadTextos() {
+  if (!fidelidadConfig) return null;
+  const r = fidelidadResumenEstado();
+  if (r.estado === 'inactivo') return null;
+  const ver = 'Ver mi tarjeta \u203A';
+  if (r.estado === 'sin-tarjeta' || r.estado === 'sin-sellos') {
+    const gratis = fidelidadNivelGratis();
+    const nombre = fidelidadNombreProductoPremio(gratis);
+    const titulo = nombre ? `${nombre} gratis` : 'Ganá premios';
+    const en = gratis && Number(gratis.en) > 0 ? `En tu ${Number(gratis.en)}º pedido · ` : '';
+    return { titulo, sub: en + ver };
+  }
+  return { titulo: r.chip || 'Mi tarjeta', sub: ver };
+}
+
+// Fila cupón + fidelidad debajo del hero: cada celda aparece sola; una sola ocupa todo el ancho;
+// ninguna, la fila no ocupa lugar. La fidelidad va solo en modo una sola sucursal (con 2 o más,
+// cada tarjeta trae su línea).
+// Hasta que el cupón y la fidelidad respondieron, la fila reserva su alto (sin mostrar nada) para que la
+// tarjeta y lo de abajo no se corran cuando llegan los datos. A los 6 s se rinde y colapsa.
+var portadaEspera = { cupon: true, fid: true };
+function portadaFilaListo(cual) {
+  portadaEspera[cual] = false;
+  portadaFilaActualizar();
+}
+setTimeout(() => { portadaEspera.cupon = false; portadaEspera.fid = false; portadaFilaActualizar(); }, 6000);
+
+function portadaFilaActualizar() {
+  try {
+    const fila = document.getElementById('portada-fila');
+    if (!fila) return;
+    const cupon = document.getElementById('cartel-cupon');
+    const boton = document.getElementById('portada-fidelidad');
+    if (boton) {
+      const t = portadaDirectaId ? portadaFidelidadTextos() : null;
+      boton.hidden = !t;
+      if (t) {
+        const tit = boton.querySelector('[data-pf-titulo]');
+        const sub = boton.querySelector('[data-pf-sub]');
+        if (tit && tit.textContent !== t.titulo) tit.textContent = t.titulo;
+        if (sub && sub.textContent !== t.sub) sub.textContent = t.sub;
+        boton.setAttribute('aria-label', `${t.titulo}. Ver mi tarjeta`);
+      }
+    }
+    const hayCupon = !!cupon && !cupon.hidden;
+    const hayFid = !!boton && !boton.hidden;
+    const directo = document.body.classList.contains('portada-directa');
+    const espera = portadaEspera.cupon || (directo && portadaEspera.fid);
+    fila.classList.toggle('portada-fila-espera', espera);
+    fila.hidden = !espera && !hayCupon && !hayFid;
+    fila.classList.toggle('portada-fila-dos', hayCupon && hayFid);
+  } catch (e) {
+    console.warn('Portada: no se pudo armar la fila de cupón y fidelidad.', e);
+  }
+}
+
 // Línea chica de cada tarjeta de sucursal (las tarjetas se generan por JS, así que se rellena acá).
 function fidelidadActualizarLineasSucursal() {
   const texto = fidelidadResumenEstado().linea;
@@ -6271,6 +6425,7 @@ function fidelidadActualizarLineasSucursal() {
 function fidelidadActualizarBarra() {
   try {
     fidelidadActualizarLineasSucursal();
+    portadaFilaActualizar();
     fidelidadActualizarChip();
     const texto = fidelidadEl('fidelidad-chip-texto');
     if (!texto) return;
@@ -6953,7 +7108,7 @@ function fidelidadIniciar() {
     const arrancar = () => {
       // El nombre y la foto del premio salen de la carta: se espera a las dos.
       const lanzar = () => Promise.all([fidelidadCargarConfig(), cargarCartasEnSegundoPlano()])
-        .then(() => fidelidadActualizarTarjeta()).catch(() => {});
+        .then(() => fidelidadActualizarTarjeta()).catch(() => {}).finally(() => portadaFilaListo('fid'));
       if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(lanzar, { timeout: 1500 });
       else setTimeout(lanzar, 200);
     };
@@ -7721,9 +7876,9 @@ function cartelCuponTextoDefecto(cfg) {
 }
 
 // Píldora del landing (texto por defecto en 2 partes; admin.js: cartelCuponTextoPortada)
-// título grande "20% OFF" y debajo "con el código X" (+ aclaraciones si las hay).
+// título grande "20% OFF" y debajo "Código X" (+ aclaraciones si las hay).
 function cartelCuponTextoPortada(cfg) {
-  let sub = cfg.primera_compra ? `en tu primer pedido · código ${cfg.codigo}` : `con el código ${cfg.codigo}`;
+  let sub = cfg.primera_compra ? `en tu primer pedido · código ${cfg.codigo}` : `Código ${cfg.codigo}`;
   if (Number(cfg.compra_minima) > 0) sub += ` · mín. ${cartelCuponFormatoMonto(cfg.compra_minima)}`;
   return { titulo: cartelCuponResumen(cfg), sub };
 }
@@ -7824,6 +7979,7 @@ function cartelCuponRender() {
   } catch (e) {
     console.warn('Cartel de cupón: no se pudo mostrar.', e);
   }
+  portadaFilaActualizar();
 }
 
 function cartelCuponTocarAplicar() {
@@ -7976,6 +8132,8 @@ async function cartelCuponIniciar() {
   } catch (error) {
     // Sin la 037 aplicada, sin red o con la RPC fallando: no hay cartel.
     console.warn('Cartel de cupón: no disponible.', error);
+  } finally {
+    portadaFilaListo('cupon');
   }
 }
 
@@ -7985,4 +8143,4 @@ calificarIniciar();
 /* ===== Inicio ===== */
 aplicarConfiguracionMarca();
 cargarConfiguracionApp();
-cargarSucursales();
+sucursalesPromesa = cargarSucursales();

@@ -68,8 +68,10 @@
     entrada.hidden = !(estado && estado.abierto);
     if (!entrada.hidden) {
       const hora = String(estado.cierre || '').slice(11, 16);
+      // Franja fina: texto completo con fechas del servidor (pasa a dos líneas si hace falta, sin recortes).
       $('encargos-entrada-texto').textContent =
-        `Encargá hasta el ${diaMes(estado.cierre)} a las ${hora}. Entrega el ${diaMes(estado.entrega)} hasta el mediodía.`;
+        `Hasta el ${diaMes(estado.cierre)} a las ${hora} · Entrega el ${diaMes(estado.entrega)} hasta el mediodía`;
+      $('encargos-abrir').setAttribute('aria-label', 'Encargos de Navidad: ver y encargar');
     }
   }
 
@@ -539,4 +541,8 @@
   });
 
   consultarEstado();
+  // Si se cierra mientras la página está abierta, la franja se va sola: se re-consulta al volver a la pestaña
+  // y cada 5 minutos con la pestaña a la vista.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) consultarEstado(); });
+  setInterval(() => { if (!document.hidden) consultarEstado(); }, 5 * 60 * 1000);
 })();
