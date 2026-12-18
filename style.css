@@ -6486,9 +6486,9 @@ body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 3px;
+  gap: 5px;
   min-height: 44px;
-  padding: 11px 14px;
+  padding: 11px 10px 11px 14px;
   border: 0;
   border-radius: 0;
   background: var(--color-card);
@@ -6501,13 +6501,33 @@ body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
 }
 .portada-fidelidad:hover { background: #1d1b17; }
 .portada-fidelidad:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: -3px; }
+/* El título se ve como botón (con chevron y estado presionado) */
 .portada-fidelidad-titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 6px 8px 6px 10px;
+  border-radius: 10px;
+  background: var(--color-dorado);
+  color: var(--color-fondo);
   font-family: 'Anton', sans-serif;
-  font-size: 1.05rem;
+  font-size: 0.95rem;
   font-weight: 400;
   letter-spacing: 0.4px;
   line-height: 1.15;
+  transition: transform 0.1s ease, filter 0.1s ease;
 }
+.portada-fidelidad-titulo::after {
+  content: "\203A";
+  font-family: 'Inter', sans-serif;
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.portada-fidelidad:active .portada-fidelidad-titulo { transform: translateY(1px); filter: brightness(0.86); }
 .portada-fidelidad-sub {
   color: var(--color-texto-suave);
   font-size: 0.72rem;

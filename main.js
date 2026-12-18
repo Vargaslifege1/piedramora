@@ -6376,7 +6376,7 @@ function fidelidadResumenEstado() {
   if (!(medios > 0)) return { estado: 'sin-sellos', chip: chipOferta, linea: lineaOferta };
   const ciclo = fidelidadConfig.ciclo;
   const llevas = `${fidelidadTextoPuntos(medios)}${ciclo ? `/${ciclo}` : ''}`;
-  return { estado: 'con-sellos', chip: llevas, linea: `${llevas} · Ver mi tarjeta` };
+  return { estado: 'con-sellos', sellos: llevas, chip: llevas, linea: `${llevas} · Ver mi tarjeta` };
 }
 
 // Chip de la carta: solo con el carrito vacío, fuera de modo mesa, en categorías/productos
@@ -6403,15 +6403,16 @@ function portadaFidelidadTextos() {
   if (!fidelidadConfig) return null;
   const r = fidelidadResumenEstado();
   if (r.estado === 'inactivo') return null;
-  const ver = 'Ver mi tarjeta \u203A';
+  const titulo = 'Mi tarjeta de fidelidad';
   if (r.estado === 'sin-tarjeta' || r.estado === 'sin-sellos') {
     const gratis = fidelidadNivelGratis();
     const nombre = fidelidadNombreProductoPremio(gratis);
-    const titulo = nombre ? `${nombre} gratis` : 'Ganá premios';
-    const en = gratis && Number(gratis.en) > 0 ? `En tu ${Number(gratis.en)}º pedido · ` : '';
-    return { titulo, sub: en + ver };
+    const en = gratis && Number(gratis.en) > 0 ? ` en tu ${Number(gratis.en)}º pedido` : '';
+    return { titulo, sub: nombre ? `Ganá ${nombre} gratis${en}` : 'Ganá premios' };
   }
-  return { titulo: r.chip || 'Mi tarjeta', sub: ver };
+  if (r.estado === 'con-sellos') return { titulo, sub: `Llevás ${r.sellos}` };
+  if (r.estado === 'premio') return { titulo, sub: 'Tenés un premio' };
+  return { titulo, sub: 'Ver mi progreso' };
 }
 
 // Fila cupón + fidelidad debajo del hero: cada celda aparece sola; una sola ocupa todo el ancho;
@@ -6440,7 +6441,7 @@ function portadaFilaActualizar() {
         const sub = boton.querySelector('[data-pf-sub]');
         if (tit && tit.textContent !== t.titulo) tit.textContent = t.titulo;
         if (sub && sub.textContent !== t.sub) sub.textContent = t.sub;
-        boton.setAttribute('aria-label', `${t.titulo}. Ver mi tarjeta`);
+        boton.setAttribute('aria-label', `${t.titulo}. ${t.sub}`);
       }
     }
     const hayCupon = !!cupon && !cupon.hidden;
