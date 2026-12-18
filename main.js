@@ -1034,6 +1034,9 @@ function crearTarjetaSucursal(sucursal) {
       <div class="sucursal-foto-wrap">
         <img src="${PM.escaparHtml(foto)}" alt="Sucursal ${nombre}" class="sucursal-foto" width="400" height="320" ${directa ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">
         <div class="sucursal-foto-degradado"></div>
+        ${directa ? `<button type="button" class="sucursal-foto-pedir" data-tarjeta-local aria-label="Pedí acá: abrir la carta de ${direccion}">
+          <span class="sucursal-foto-pedir-pildora" aria-hidden="true">Pedí acá &rsaquo;</span>
+        </button>` : ''}
         <div class="sucursal-etiquetas">
           <p class="sucursal-modalidad" data-modalidad-hoy role="status" hidden>
             <span class="sucursal-modalidad-icono" data-modalidad-icono aria-hidden="true"></span>
@@ -2164,6 +2167,12 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('[data-pedi-aca]') && document.body.classList.contains('portada-directa')) {
     e.preventDefault();
     trackearClicPortada('pedi_aca', sucursalPortada()); // antes de cargar la carta: queda aunque la carga falle
+    pediAca();
+    return;
+  }
+  // Foto del local (solo existe en modo directo): mismo flujo que "Pedí acá".
+  if (e.target.closest('[data-tarjeta-local]')) {
+    trackearClicPortada('tarjeta_local', sucursalPortada());
     pediAca();
     return;
   }

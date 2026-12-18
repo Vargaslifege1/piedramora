@@ -6580,6 +6580,35 @@ body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
 .portada-directa .sucursal-foto { height: auto; aspect-ratio: 16 / 10; object-position: center 70%; }
 .portada-directa .sucursal-foto-titulo,
 .portada-directa .sucursal-foto-degradado { display: none; }
+/* La foto entera abre el pedido; la píldora va abajo a la derecha y las etiquetas, arriba */
+.sucursal-foto-pedir {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 10px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.sucursal-foto-pedir-pildora {
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--color-rojo);
+  color: var(--color-texto);
+  font-family: 'Anton', sans-serif;
+  font-size: 0.95rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+  transition: transform 0.1s ease, filter 0.1s ease;
+}
+.sucursal-foto-pedir:active .sucursal-foto-pedir-pildora { transform: translateY(1px); filter: brightness(0.86); }
+.sucursal-foto-pedir:focus-visible { outline: 3px solid var(--color-dorado); outline-offset: -3px; }
+/* Las etiquetas quedan por encima y dejan pasar el toque */
+.portada-directa .sucursal-etiquetas { z-index: 4; pointer-events: none; }
 .portada-directa .sucursal-info { padding: 12px 14px 14px; }
 .portada-directa .sucursal-direccion,
 .portada-directa .sucursal-horario { font-size: 0.86rem; opacity: 1; align-items: flex-start; line-height: 1.35; }
