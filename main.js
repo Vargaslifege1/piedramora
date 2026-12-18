@@ -3228,6 +3228,25 @@ function tarjetaProductoAgotada(prod) {
   return !media || PM.productoEstaAgotado(media);
 }
 
+// URLs de fotos de productos ya descargadas en esta visita (sin brillo ni fundido al redibujar).
+const FOTOS_PRODUCTO_LISTAS = new Set();
+
+// Pantalla de modalidad: mientras el cliente elige, ya se van bajando las fotos de las categorías
+// (son fondos CSS, así que quedan en la caché del navegador para cuando se dibuje la lista).
+const FOTOS_CATEGORIAS_PRECARGADAS = new Map();
+function precargarFotosCategorias(sucursalId, categorias) {
+  if (FOTOS_CATEGORIAS_PRECARGADAS.has(sucursalId)) return;
+  const conexion = navigator.connection;
+  if (conexion && (conexion.saveData || /(^|-)2g$/.test(conexion.effectiveType || ''))) return; // ahorro de datos
+  const imagenes = (categorias || []).map((cat) => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = getFondoCategoria(cat);
+    return img;
+  });
+  FOTOS_CATEGORIAS_PRECARGADAS.set(sucursalId, imagenes); // se guardan para que no las descarte el recolector
+}
+
 function renderProductosCategoria(categoria) {
   if (!cartaProductosLista) return;
   cartaProductosLista.innerHTML = '';
@@ -3247,6 +3266,7 @@ function renderProductosCategoria(categoria) {
     item_list_name: String(categoria.nombre || '')
   });
 
+  let posicionFoto = 0; // las primeras fotos visibles bajan con prioridad
   productos.forEach(prodEntera => {
     // Con media: el producto "activo" (el que se muestra, cuesta y se agrega) depende del selector.
     const media = obtenerMediaDeProducto(prodEntera);
@@ -3275,16 +3295,30 @@ function renderProductosCategoria(categoria) {
     img.className = 'carta-producto-foto-nuevo';
     img.width = 110;
     img.height = 110;
-    img.src = obtenerRutaImagenProducto(prodEntera);
     img.alt = prodEntera.nombre || 'Producto';
-    img.loading = 'lazy';
     img.decoding = 'async';
+    // Las 4 primeras (las que se ven al abrir la categoría) bajan ya y las 3 primeras con prioridad alta; el resto, lazy.
+    const prioritaria = posicionFoto < 4;
+    img.loading = prioritaria ? 'eager' : 'lazy';
+    img.fetchPriority = posicionFoto < 3 ? 'high' : (prioritaria ? 'auto' : 'low');
+    posicionFoto++;
+    const rutaFoto = obtenerRutaImagenProducto(prodEntera);
+    // Mientras baja: marco oscuro con brillo suave; al terminar (y decodificar) la foto aparece con un fundido.
+    // Las que ya se bajaron antes (u otra vez en el redibujado del carrito) se ven al instante.
+    const mostrarFoto = () => { FOTOS_PRODUCTO_LISTAS.add(img.currentSrc || img.src); fotoWrap.classList.remove('foto-cargando'); };
+    if (!FOTOS_PRODUCTO_LISTAS.has(new URL(rutaFoto, document.baseURI).href)) fotoWrap.classList.add('foto-cargando');
+    img.addEventListener('load', () => {
+      if (typeof img.decode === 'function') img.decode().then(mostrarFoto, mostrarFoto);
+      else mostrarFoto();
+    });
     img.addEventListener('error', () => {
-      if (img.dataset.fallback === '1') return;
+      if (img.dataset.fallback === '1') { fotoWrap.classList.remove('foto-cargando'); return; }
       img.dataset.fallback = '1';
       img.src = 'assets/logo.webp';
       img.classList.add('placeholder-logo');
     });
+    img.src = rutaFoto;
+    if (img.complete && img.naturalWidth > 0) mostrarFoto(); // ya estaba en la memoria del navegador
     fotoWrap.appendChild(img);
 
     const info = document.createElement('div');
@@ -5663,6 +5697,7 @@ async function abrirCartaDosEtapas(idPedido) {
     if (cartaEtapaProductos) cartaEtapaProductos.classList.remove('carta-etapa-activa');
     mostrarEtapaModalidad();
     if (cartaListaCategoriasVertical) cartaListaCategoriasVertical.innerHTML = '';
+    precargarFotosCategorias(sucursalId, categoriasConProds);
   } else {
     mostrarEtapaCategorias();
     renderCategoriasVertical();

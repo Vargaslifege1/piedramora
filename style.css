@@ -1642,6 +1642,25 @@ box-shadow:0 8px 30px rgba(0,0,0,.35);
   object-fit: cover;
 }
 
+/* Foto de producto: marco oscuro con brillo suave mientras baja y fundido al aparecer */
+.carta-producto-foto-wrap-nuevo { position: relative; }
+.carta-producto-foto-nuevo { transition: opacity 0.35s ease; }
+.carta-producto-foto-wrap-nuevo.foto-cargando .carta-producto-foto-nuevo { opacity: 0; }
+.carta-producto-foto-wrap-nuevo.foto-cargando::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.06) 50%, transparent 80%);
+  transform: translateX(-100%);
+  animation: foto-brillo 1.4s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes foto-brillo { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .carta-producto-foto-nuevo { transition: none; }
+  .carta-producto-foto-wrap-nuevo.foto-cargando::after { animation: none; transform: none; background: rgba(255, 255, 255, 0.03); }
+}
+
 .carta-producto-foto-nuevo.placeholder-logo {
   object-fit: contain;
   opacity: 0.35;
