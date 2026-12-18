@@ -2381,6 +2381,8 @@ function vaciarCarrito(opciones = {}) {
   try { fidelidadActualizarChip(); } catch (e) {}
   cartaModalidadSeleccionada = null;
   if (opciones.resetDireccion) resetearDireccionCheckout();
+  try { fidelidadResetCheckout(); } catch (e) {}
+  carritoAlCerrarCheckout = null;
   cuponAplicado = null;
   mostrarLineaCupon(false);
   mostrarEstadoCupon('');
@@ -3510,6 +3512,14 @@ function abrirModalCheckout() {
   const panel = document.getElementById('checkout-panel');
   if (!overlay || !panel) return;
 
+  // El cupón y el premio se conservan entre cierres; si el carrito cambió, se descartan.
+  if (carritoAlCerrarCheckout !== null && carritoAlCerrarCheckout !== firmaCarrito()) {
+    try { fidelidadResetCheckout(); } catch (e) {}
+    quitarCuponAplicado();
+    mostrarEstadoCupon('');
+  }
+  carritoAlCerrarCheckout = null;
+
   sincronizarCheckoutConModalidad();
   actualizarEtiquetasPago();
   actualizarAvisoPrivacidad();
@@ -3540,6 +3550,12 @@ function abrirModalCheckout() {
   });
 }
 
+let carritoAlCerrarCheckout = null;
+
+function firmaCarrito() {
+  return `${cartaActualSucursalId}|` + CARRITO.map((i) => `${i.claveConfig || i.id}x${i.cantidad}`).sort().join(';');
+}
+
 function cerrarModalCheckout() {
   const overlay = document.getElementById('checkout-overlay');
   const panel = document.getElementById('checkout-panel');
@@ -3551,9 +3567,7 @@ function cerrarModalCheckout() {
       panel.hidden = true;
     }, 200);
   }
-  try { fidelidadResetCheckout(); } catch (e) {}
-  quitarCuponAplicado();
-  mostrarEstadoCupon('');
+  if (panel && !panel.hidden) carritoAlCerrarCheckout = firmaCarrito();
 }
 
 document.getElementById('checkout-cerrar')?.addEventListener('click', (e) => {
