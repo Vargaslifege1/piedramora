@@ -1034,6 +1034,9 @@ function crearTarjetaSucursal(sucursal) {
       <div class="sucursal-foto-wrap">
         <img src="${PM.escaparHtml(foto)}" alt="Sucursal ${nombre}" class="sucursal-foto" width="400" height="320" ${directa ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">
         <div class="sucursal-foto-degradado"></div>
+        ${directa ? `<button type="button" class="sucursal-foto-pedir" data-tarjeta-local aria-label="Pedí acá: abrir la carta de ${direccion}">
+          <span class="sucursal-foto-pedir-pildora" aria-hidden="true">Pedí acá &rsaquo;</span>
+        </button>` : ''}
         <div class="sucursal-etiquetas">
           <p class="sucursal-modalidad" data-modalidad-hoy role="status" hidden>
             <span class="sucursal-modalidad-icono" data-modalidad-icono aria-hidden="true"></span>
@@ -2164,6 +2167,12 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('[data-pedi-aca]') && document.body.classList.contains('portada-directa')) {
     e.preventDefault();
     trackearClicPortada('pedi_aca', sucursalPortada()); // antes de cargar la carta: queda aunque la carga falle
+    pediAca();
+    return;
+  }
+  // Foto del local (solo existe en modo directo): mismo flujo que "Pedí acá".
+  if (e.target.closest('[data-tarjeta-local]')) {
+    trackearClicPortada('tarjeta_local', sucursalPortada());
     pediAca();
     return;
   }
@@ -6328,13 +6337,6 @@ function fidelidadNombreProductoPremio(nivel) {
   } catch (e) { return ''; }
 }
 
-// Versión corta para el chip: "Cheeseburger" -> "Cheese".
-function fidelidadNombreCortoPremio(nivel) {
-  const nombre = fidelidadNombreProductoPremio(nivel);
-  const corto = nombre.replace(/burger$/i, '');
-  return corto.length >= 3 ? corto : nombre;
-}
-
 function fidelidadNivelGratis() {
   return fidelidadConfig && fidelidadConfig.niveles
     ? fidelidadConfig.niveles.find((n) => n.tipo === 'producto_gratis') || null : null;
@@ -6348,8 +6350,6 @@ function fidelidadResumenEstado() {
   if (!fidelidadConfig) return { estado: 'inactivo', chip: '', linea: '' };
   const gratis = fidelidadNivelGratis();
   const nombre = fidelidadNombreProductoPremio(gratis);
-  const corto = fidelidadNombreCortoPremio(gratis);
-  const chipOferta = corto ? `${corto} gratis` : 'Ganá premios';
   const verTarjeta = 'Ver mi tarjeta';
   // Franja de la sucursal para quien todavía no tiene sellos: el premio grande, en una línea.
   const lineaOferta = gratis && nombre ? `${nombre.toUpperCase()} GRATIS` : 'GANÁ PREMIOS';
@@ -6358,7 +6358,7 @@ function fidelidadResumenEstado() {
   if (!cliente) {
     return {
       estado: 'sin-tarjeta',
-      chip: chipOferta,
+      chip: 'Mi tarjeta',
       linea: lineaOferta
     };
   }
@@ -6367,16 +6367,16 @@ function fidelidadResumenEstado() {
 
   const ahora = Date.now();
   if ((cache.premios || []).some((p) => p && new Date(p.vencimiento).getTime() > ahora)) {
-    return { estado: 'premio', chip: 'Tenés premio', linea: 'Tenés un premio · Ver mi tarjeta' };
+    return { estado: 'premio', chip: 'Premio', linea: 'Tenés un premio · Ver mi tarjeta' };
   }
 
   const progreso = cache.progreso;
   if (progreso.activo === false) return { estado: 'inactivo', chip: 'Mi tarjeta', linea: '' };
   const medios = fidelidadMedios(progreso);
-  if (!(medios > 0)) return { estado: 'sin-sellos', chip: chipOferta, linea: lineaOferta };
+  if (!(medios > 0)) return { estado: 'sin-sellos', chip: 'Mi tarjeta', linea: lineaOferta };
   const ciclo = fidelidadConfig.ciclo;
   const llevas = `${fidelidadTextoPuntos(medios)}${ciclo ? `/${ciclo}` : ''}`;
-  return { estado: 'con-sellos', chip: llevas, linea: `${llevas} · Ver mi tarjeta` };
+  return { estado: 'con-sellos', sellos: llevas, chip: llevas, linea: `${llevas} · Ver mi tarjeta` };
 }
 
 // Chip de la carta: solo con el carrito vacío, fuera de modo mesa, en categorías/productos
@@ -6392,7 +6392,7 @@ function fidelidadActualizarChip() {
   chip.hidden = !visible;
 }
 
-// Texto corto del chip de la carta, sin emoji: "Cheese gratis", "2/10", "Tenés premio".
+// Texto corto del chip de la carta (va debajo del ícono): "Mi tarjeta", "2/10", "Premio".
 function fidelidadTextoChip() {
   return fidelidadResumenEstado().chip || 'Mi tarjeta';
 }
@@ -6403,15 +6403,16 @@ function portadaFidelidadTextos() {
   if (!fidelidadConfig) return null;
   const r = fidelidadResumenEstado();
   if (r.estado === 'inactivo') return null;
-  const ver = 'Ver mi tarjeta \u203A';
+  const titulo = 'Mi tarjeta de fidelidad';
   if (r.estado === 'sin-tarjeta' || r.estado === 'sin-sellos') {
     const gratis = fidelidadNivelGratis();
     const nombre = fidelidadNombreProductoPremio(gratis);
-    const titulo = nombre ? `${nombre} gratis` : 'Ganá premios';
-    const en = gratis && Number(gratis.en) > 0 ? `En tu ${Number(gratis.en)}º pedido · ` : '';
-    return { titulo, sub: en + ver };
+    const en = gratis && Number(gratis.en) > 0 ? ` en tu ${Number(gratis.en)}º pedido` : '';
+    return { titulo, sub: nombre ? `Ganá ${nombre} gratis${en}` : 'Ganá premios' };
   }
-  return { titulo: r.chip || 'Mi tarjeta', sub: ver };
+  if (r.estado === 'con-sellos') return { titulo, sub: `Llevás ${r.sellos}` };
+  if (r.estado === 'premio') return { titulo, sub: 'Tenés un premio' };
+  return { titulo, sub: 'Ver mi progreso' };
 }
 
 // Fila cupón + fidelidad debajo del hero: cada celda aparece sola; una sola ocupa todo el ancho;
@@ -6440,7 +6441,7 @@ function portadaFilaActualizar() {
         const sub = boton.querySelector('[data-pf-sub]');
         if (tit && tit.textContent !== t.titulo) tit.textContent = t.titulo;
         if (sub && sub.textContent !== t.sub) sub.textContent = t.sub;
-        boton.setAttribute('aria-label', `${t.titulo}. Ver mi tarjeta`);
+        boton.setAttribute('aria-label', `${t.titulo}. ${t.sub}`);
       }
     }
     const hayCupon = !!cupon && !cupon.hidden;
@@ -6484,9 +6485,11 @@ function fidelidadActualizarBarra() {
     const texto = fidelidadEl('fidelidad-chip-texto');
     if (!texto) return;
     texto.textContent = fidelidadTextoChip();
-    // El texto del estado queda como nombre accesible del chip.
+    // Nombre accesible del chip: incluye el texto visible y dice qué es.
     const r = fidelidadResumenEstado();
-    fidelidadEl('fidelidad-chip')?.setAttribute('aria-label', `${r.chip}. Ver mi tarjeta`);
+    const nombre = r.estado === 'premio' ? 'Premio disponible. Mi tarjeta de fidelidad'
+      : r.estado === 'con-sellos' ? `${r.chip} sellos. Mi tarjeta de fidelidad` : 'Mi tarjeta de fidelidad';
+    fidelidadEl('fidelidad-chip')?.setAttribute('aria-label', nombre);
     // Con cliente guardado y sin datos frescos, se consultan en segundo plano (con caché de 5 min).
     const cliente = fidelidadLeerCliente();
     if (!cliente || !fidelidadConfig || fidelidadBarraConsultando) return;

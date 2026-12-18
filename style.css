@@ -5466,27 +5466,32 @@ body.confirmacion-abierta {
   text-decoration: none;
 }
 .fidelidad-form .fidelidad-btn-link:hover { border-color: var(--color-texto); background: rgba(255, 255, 255, 0.06); }
-/* Chip de la carta (sin emoji) */
+/* Chip de la carta: ícono arriba y texto abajo, angosto para no cortar el nombre de la sucursal */
 .fidelidad-chip {
   flex: 0 1 auto;
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
+  justify-content: center;
+  gap: 2px;
   max-width: 44vw;
+  min-width: 56px;
   box-sizing: border-box;
-  min-height: 34px;
-  padding: 4px 12px;
+  min-height: 44px;
+  padding: 4px 8px;
   background: rgba(217, 164, 65, 0.14);
   border: 1px solid rgba(217, 164, 65, 0.55);
-  border-radius: 999px;
+  border-radius: 12px;
   color: var(--color-dorado);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: 0.62rem;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.1;
   white-space: nowrap;
   cursor: pointer;
 }
 .fidelidad-chip[hidden] { display: none; }
+.fidelidad-chip-icono { width: 18px; height: 18px; flex: 0 0 auto; }
 .fidelidad-chip-texto { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fidelidad-chip:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
@@ -6486,9 +6491,9 @@ body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 3px;
+  gap: 5px;
   min-height: 44px;
-  padding: 11px 14px;
+  padding: 11px 10px 11px 14px;
   border: 0;
   border-radius: 0;
   background: var(--color-card);
@@ -6501,13 +6506,33 @@ body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
 }
 .portada-fidelidad:hover { background: #1d1b17; }
 .portada-fidelidad:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: -3px; }
+/* El título se ve como botón (con chevron y estado presionado) */
 .portada-fidelidad-titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 6px 8px 6px 10px;
+  border-radius: 10px;
+  background: var(--color-dorado);
+  color: var(--color-fondo);
   font-family: 'Anton', sans-serif;
-  font-size: 1.05rem;
+  font-size: 0.95rem;
   font-weight: 400;
   letter-spacing: 0.4px;
   line-height: 1.15;
+  transition: transform 0.1s ease, filter 0.1s ease;
 }
+.portada-fidelidad-titulo::after {
+  content: "\203A";
+  font-family: 'Inter', sans-serif;
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.portada-fidelidad:active .portada-fidelidad-titulo { transform: translateY(1px); filter: brightness(0.86); }
 .portada-fidelidad-sub {
   color: var(--color-texto-suave);
   font-size: 0.72rem;
@@ -6555,6 +6580,35 @@ body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
 .portada-directa .sucursal-foto { height: auto; aspect-ratio: 16 / 10; object-position: center 70%; }
 .portada-directa .sucursal-foto-titulo,
 .portada-directa .sucursal-foto-degradado { display: none; }
+/* La foto entera abre el pedido; la píldora va abajo a la derecha y las etiquetas, arriba */
+.sucursal-foto-pedir {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 10px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.sucursal-foto-pedir-pildora {
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--color-rojo);
+  color: var(--color-texto);
+  font-family: 'Anton', sans-serif;
+  font-size: 0.95rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+  transition: transform 0.1s ease, filter 0.1s ease;
+}
+.sucursal-foto-pedir:active .sucursal-foto-pedir-pildora { transform: translateY(1px); filter: brightness(0.86); }
+.sucursal-foto-pedir:focus-visible { outline: 3px solid var(--color-dorado); outline-offset: -3px; }
+/* Las etiquetas quedan por encima y dejan pasar el toque */
+.portada-directa .sucursal-etiquetas { z-index: 4; pointer-events: none; }
 .portada-directa .sucursal-info { padding: 12px 14px 14px; }
 .portada-directa .sucursal-direccion,
 .portada-directa .sucursal-horario { font-size: 0.86rem; opacity: 1; align-items: flex-start; line-height: 1.35; }
