@@ -1716,10 +1716,12 @@ function actualizarBotonEnvioCheckout(e, fecha) {
     if (nota) nota.hidden = true;
     return;
   }
+  // Corto, porque al lado va el total: "Programar 20:30", "Programar mañana 20:30".
   let texto = '⏰ Programar pedido';
   if (fecha) {
     const hoy = claveDiaAR(new Date()) === claveDiaAR(fecha);
-    texto = hoy ? `⏰ Programar para las ${horaAR(fecha)}` : `⏰ Programar para ${cuandoTextoAR(fecha)}`;
+    const cuando = hoy ? horaAR(fecha) : cuandoTextoAR(fecha).replace(/^el /, '').replace(' a las ', ' ');
+    texto = `⏰ Programar ${cuando}`;
   }
   boton.textContent = texto;
   if (nota) nota.hidden = false;
@@ -2381,6 +2383,8 @@ function vaciarCarrito(opciones = {}) {
   try { fidelidadActualizarChip(); } catch (e) {}
   cartaModalidadSeleccionada = null;
   if (opciones.resetDireccion) resetearDireccionCheckout();
+  try { fidelidadResetCheckout(); } catch (e) {}
+  carritoAlCerrarCheckout = null;
   cuponAplicado = null;
   mostrarLineaCupon(false);
   mostrarEstadoCupon('');
@@ -2888,7 +2892,6 @@ function abrirModalPersonalizacion(prod) {
   const contLista = document.getElementById('adicionales-lista-container');
   const cantVal = document.getElementById('adicionales-cantidad-valor');
   const btnMenos = document.getElementById('adicionales-cantidad-menos');
-  const validacionEl = document.getElementById('adicionales-validacion');
 
   if (!panel || !overlay) return;
 
@@ -2914,13 +2917,6 @@ function abrirModalPersonalizacion(prod) {
   }
   if (cantVal) cantVal.textContent = '1';
   if (btnMenos) btnMenos.disabled = true;
-  if (validacionEl) {
-    validacionEl.hidden = true;
-    validacionEl.textContent = soloPan
-      ? 'Elegí el tipo de pan para continuar.'
-      : 'Elegí una opción para continuar.';
-  }
-
   if (variaciones && Array.isArray(variaciones.opciones) && variaciones.opciones.length > 0) {
     const wrap = document.createElement('div');
     wrap.className = 'modal-seccion-opciones';
@@ -3043,7 +3039,6 @@ function actualizarPrecioModalPersonalizacion() {
   const totalConCantidad = unitarioFinal * cantidadPersonalizacion;
 
   const btnConfirmar = document.getElementById('btn-confirmar-adicionales');
-  const validacionEl = document.getElementById('adicionales-validacion');
 
   const variaciones = obtenerVariacionesModal(productoEnPersonalizacion);
   const esObligatorio = !!(variaciones && variaciones.obligatorio);
@@ -3052,16 +3047,20 @@ function actualizarPrecioModalPersonalizacion() {
   if (esObligatorio && !tieneSeleccion) {
     if (btnConfirmar) {
       btnConfirmar.disabled = true;
-      btnConfirmar.textContent = 'ELEGÍ UNA OPCIÓN PARA CONTINUAR';
+      btnConfirmar.textContent = textoFaltaElegir(variaciones);
     }
-    if (validacionEl) validacionEl.hidden = false;
   } else {
     if (btnConfirmar) {
       btnConfirmar.disabled = false;
       btnConfirmar.textContent = `AGREGAR ${cantidadPersonalizacion} AL PEDIDO — ${formatearPrecioAR(totalConCantidad)}`;
     }
-    if (validacionEl) validacionEl.hidden = true;
   }
+}
+
+// El botón deshabilitado dice qué falta: "Falta elegir: como la deseas" / "Elegí el tipo de pan".
+function textoFaltaElegir(variaciones) {
+  const titulo = String((variaciones && variaciones.titulo) || 'una opción').replace(/[¿?:]/g, '').trim();
+  return /^eleg/i.test(titulo) ? titulo : `Falta elegir: ${titulo}`;
 }
 
 document.getElementById('adicionales-cantidad-mas')?.addEventListener('click', () => {
@@ -3515,6 +3514,14 @@ function abrirModalCheckout() {
   const panel = document.getElementById('checkout-panel');
   if (!overlay || !panel) return;
 
+  // El cupón y el premio se conservan entre cierres; si el carrito cambió, se descartan.
+  if (carritoAlCerrarCheckout !== null && carritoAlCerrarCheckout !== firmaCarrito()) {
+    try { fidelidadResetCheckout(); } catch (e) {}
+    quitarCuponAplicado();
+    mostrarEstadoCupon('');
+  }
+  carritoAlCerrarCheckout = null;
+
   sincronizarCheckoutConModalidad();
   actualizarEtiquetasPago();
   actualizarAvisoPrivacidad();
@@ -3545,6 +3552,12 @@ function abrirModalCheckout() {
   });
 }
 
+let carritoAlCerrarCheckout = null;
+
+function firmaCarrito() {
+  return `${cartaActualSucursalId}|` + CARRITO.map((i) => `${i.claveConfig || i.id}x${i.cantidad}`).sort().join(';');
+}
+
 function cerrarModalCheckout() {
   const overlay = document.getElementById('checkout-overlay');
   const panel = document.getElementById('checkout-panel');
@@ -3556,9 +3569,7 @@ function cerrarModalCheckout() {
       panel.hidden = true;
     }, 200);
   }
-  try { fidelidadResetCheckout(); } catch (e) {}
-  quitarCuponAplicado();
-  mostrarEstadoCupon('');
+  if (panel && !panel.hidden) carritoAlCerrarCheckout = firmaCarrito();
 }
 
 document.getElementById('checkout-cerrar')?.addEventListener('click', (e) => {
@@ -3710,6 +3721,11 @@ document.getElementById('pedido-recibido-cerrar')?.addEventListener('click', () 
   cerrarModalCheckout();
 });
 
+document.getElementById('pedido-recibido-x')?.addEventListener('click', () => {
+  cerrarPedidoRecibido();
+  cerrarModalCheckout();
+});
+
 document.getElementById('pedido-recibido-overlay')?.addEventListener('click', () => {
   cerrarPedidoRecibido();
   cerrarModalCheckout();
@@ -3807,7 +3823,7 @@ function actualizarLineaEnvio() {
   if (!tieneDireccionConfirmada()) {
     if (valor) valor.textContent = 'Se calcula con tu direcci\u00f3n';
     if (detalle) detalle.textContent = '';
-    return { visible: true, costo: 0 };
+    return { visible: true, costo: 0, pendiente: true };
   }
 
   if (envioCotizado) {
@@ -3825,12 +3841,12 @@ function actualizarLineaEnvio() {
   if (envioCotizando) {
     if (valor) valor.textContent = 'Calculando...';
     if (detalle) detalle.textContent = '';
-    return { visible: true, costo: 0 };
+    return { visible: true, costo: 0, pendiente: true };
   }
 
   if (valor) valor.textContent = 'A confirmar';
   if (detalle) detalle.textContent = '';
-  return { visible: true, costo: 0 };
+  return { visible: true, costo: 0, pendiente: true };
 }
 
 function actualizarResumenPago(subtotal) {
@@ -3866,6 +3882,10 @@ function actualizarResumenPago(subtotal) {
     totalFinal = Math.max(0, totales.subtotal - fidelidadDescuentoPremio(totales.subtotal) + (envio.costo || 0));
   }
   if (elTotal) elTotal.textContent = formatearPrecioAR(totalFinal);
+  // El mismo valor va en el botón del pie (lo dibuja el CSS, sin pisar su texto).
+  // En delivery sin envío calculado se aclara que falta sumarlo.
+  const botonEnviar = document.getElementById('checkout-btn-enviar');
+  if (botonEnviar && elTotal) botonEnviar.dataset.total = elTotal.textContent + (envio.pendiente ? ' + envío' : '');
   try { fidelidadActualizarLineaPremio(); } catch (e) {}
 
   if (lineaDescuento) {
@@ -4137,19 +4157,21 @@ function renderizarListaCheckout() {
 
     const nombre = document.createElement('span');
     nombre.className = 'checkout-item-nombre';
-    nombre.textContent = `${item.cantidad} × ${item.nombre}`;
+    nombre.textContent = item.nombre; // la cantidad ya está en el selector
     info.appendChild(nombre);
-
-    const unitario = document.createElement('span');
-    unitario.className = 'checkout-item-unitario';
-    unitario.textContent = `${formatearPrecioAR(item.precio)} c/u`;
-    info.appendChild(unitario);
 
     const especificaciones = obtenerEspecificacionesLinea(item);
     if (especificaciones.length > 0) {
       const extras = document.createElement('span');
       extras.className = 'checkout-item-extras';
-      extras.textContent = especificaciones.join(' · ');
+      // Primero la variante; los adicionales con "+" y sin el "Extra" final. Cada parte no se corta sola.
+      const conVariante = item.variacion && item.variacion.nombre ? 1 : 0;
+      especificaciones.forEach((parte, i) => {
+        const trozo = document.createElement('span');
+        const texto = i < conVariante ? parte : `+ ${String(parte).replace(/\s+extra$/i, '')}`;
+        trozo.textContent = i < especificaciones.length - 1 ? `${texto} ·` : texto;
+        extras.append(trozo, ' ');
+      });
       info.appendChild(extras);
     }
 
@@ -4165,11 +4187,20 @@ function renderizarListaCheckout() {
     acciones.className = 'checkout-item-acciones';
     acciones.append(crearSelectorCantidadMini(item), crearBotonEliminarLinea(item, 'btn-eliminar-item'));
 
+    const precio = document.createElement('div');
+    precio.className = 'checkout-item-precio';
     const subtotal = document.createElement('span');
     subtotal.className = 'checkout-item-subtotal';
     subtotal.textContent = formatearPrecioAR(subtotalItem);
+    precio.appendChild(subtotal);
+    if (item.cantidad > 1) {
+      const unitario = document.createElement('span');
+      unitario.className = 'checkout-item-unitario';
+      unitario.textContent = `${formatearPrecioAR(item.precio)} c/u`;
+      precio.appendChild(unitario);
+    }
 
-    fila.append(info, acciones, subtotal);
+    fila.append(info, precio, acciones);
     contLista.appendChild(fila);
   });
 
@@ -5232,7 +5263,7 @@ document.getElementById('checkout-form')?.addEventListener('submit', async (e) =
     cupon: premioUsado ? null : (cuponAplicado ? cuponAplicado.codigo : null),
     premioId: premioUsado ? premioUsado.id : null
   }));
-  const botonEnviar = document.querySelector('#checkout-form button[type="submit"]');
+  const botonEnviar = document.getElementById('checkout-btn-enviar');
   if (botonEnviar) {
     botonEnviar.disabled = true;
     botonEnviar.dataset.textoOriginal = botonEnviar.textContent;
@@ -5479,7 +5510,7 @@ document.getElementById('checkout-form')?.addEventListener('submit', async (e) =
   } finally {
     if (botonEnviar) {
       botonEnviar.disabled = false;
-      botonEnviar.textContent = botonEnviar.dataset.textoOriginal || 'ENVIAR PEDIDO POR WHATSAPP';
+      botonEnviar.textContent = botonEnviar.dataset.textoOriginal || 'ENVIAR POR WHATSAPP';
       try { actualizarProgramarUI(); } catch (e) {}
     }
     pedidoEnviando = false;
@@ -5903,9 +5934,7 @@ document.addEventListener('keydown', (e) => {
 
   const mapaFullscreen = document.getElementById('modal-mapa-fullscreen');
   if (mapaFullscreen && !mapaFullscreen.hidden) {
-    mapaFullscreen.hidden = true;
-    mapaModoManual = false;
-    fullMapaInicializando = false;
+    cerrarMapaSinConfirmar();
     return;
   }
 
@@ -5923,6 +5952,81 @@ document.addEventListener('keydown', (e) => {
 
   solicitarCerrarCarta();
 });
+
+function cerrarMapaSinConfirmar() {
+  const mapa = document.getElementById('modal-mapa-fullscreen');
+  if (mapa) mapa.hidden = true;
+  mapaModoManual = false;
+  fullMapaInicializando = false;
+}
+
+/* ===== "Atrás" del celular: cierra la capa de arriba =====
+ * Cada panel abierto suma una entrada al historial (misma URL). Se observa el DOM, así
+ * vale para cualquier forma de abrir o cerrar (X, fondo, Escape o el propio pedido).
+ * De abajo hacia arriba. `abierto` lee la clase o el hidden; no se toca el carrito. */
+const PM_CAPAS = [
+  { id: 'checkout-panel', cerrar: () => cerrarModalCheckout() },
+  { id: 'modal-adicionales', cerrar: () => cerrarModalPersonalizacion() },
+  { id: 'pedido-recibido', cerrar: () => { cerrarPedidoRecibido(); cerrarModalCheckout(); } },
+  { id: 'calificar-panel', cerrar: () => calificarCerrarPanel() },
+  { id: 'modal-mapa-fullscreen', porHidden: true, cerrar: () => cerrarMapaSinConfirmar() },
+  { id: 'confirmacion-panel', cerrar: () => resolverConfirmacion(null) }
+];
+let pmVolviendo = false;
+let pmCapasPendiente = 0;
+
+function pmCapasAbiertas() {
+  return PM_CAPAS.filter((capa) => {
+    const el = document.getElementById(capa.id);
+    return !!el && (capa.porHidden ? !el.hidden : el.classList.contains('abierto'));
+  });
+}
+
+function pmProfundidadHistorial() {
+  return (history.state && history.state.pmCapa) || 0;
+}
+
+// Iguala el historial a la cantidad de capas abiertas.
+function pmSincronizarCapas() {
+  pmCapasPendiente = 0;
+  if (pmVolviendo) return; // se vuelve a llamar al llegar el popstate
+  const abiertas = pmCapasAbiertas().length;
+  let actual = pmProfundidadHistorial();
+  if (abiertas > actual) {
+    while (actual < abiertas) history.pushState({ pmCapa: ++actual }, '');
+  } else if (abiertas < actual) {
+    pmVolviendo = true;
+    history.go(abiertas - actual);
+  }
+}
+
+function pmProgramarSincronizacion() {
+  if (!pmCapasPendiente) pmCapasPendiente = setTimeout(pmSincronizarCapas, 0);
+}
+
+window.addEventListener('popstate', () => {
+  if (pmVolviendo) {
+    pmVolviendo = false;
+    // La carta se cerró con una capa abierta: la entrada a la que se volvió todavía tiene #carta.
+    if (!cartaAbierta && /^#carta-/.test(location.hash)) {
+      history.replaceState(history.state, '', location.pathname + location.search);
+    }
+    pmProgramarSincronizacion();
+    return;
+  }
+  // "Atrás" del usuario: se cierran las capas de arriba que sobran.
+  const abiertas = pmCapasAbiertas();
+  abiertas.slice(pmProfundidadHistorial()).reverse().forEach((capa) => capa.cerrar());
+});
+
+(() => {
+  if (pmProfundidadHistorial()) history.replaceState(null, ''); // recarga con un panel abierto
+  const observador = new MutationObserver(pmProgramarSincronizacion);
+  PM_CAPAS.forEach((capa) => {
+    const el = document.getElementById(capa.id);
+    if (el) observador.observe(el, { attributes: true, attributeFilter: ['class', 'hidden'] });
+  });
+})();
 
 window.addEventListener('hashchange', () => {
   if (cartaCerrandoProgramaticamente) return;
