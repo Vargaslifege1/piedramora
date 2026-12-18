@@ -6759,7 +6759,7 @@ body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
    reserva el alto de la tarjeta hasta que llegan las sucursales */
 .portada-fila.portada-fila-espera:not([hidden]) { min-height: 96px; background: transparent; box-shadow: none; }
 .portada-fila-espera > * { visibility: hidden; }
-.portada-directa .sucursales-lista { min-height: calc(min(520px, 100vw - 28px) * 0.6 + 136px); align-content: start; }
+.portada-directa .sucursales-lista { min-height: calc(min(520px, 100vw - 28px) * 0.6 + 196px); align-content: start; }
 
 /* Esqueleto de la tarjeta (foto ya en el HTML, mismo recorte que la tarjeta real); con 2 o más sucursales dura un instante */
 .sucursal-esqueleto {
@@ -6782,8 +6782,15 @@ body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
    Solo con ancho de escritorio: el celular no cambia. */
 @media (min-width: 900px) and (max-height: 900px) {
   .portada-directa .sucursal-foto,
-  .sucursal-esqueleto .sucursal-foto { aspect-ratio: 2.3 / 1; }
-  .portada-directa .sucursales-lista { min-height: calc(min(520px, 100vw - 28px) * 0.4348 + 136px); }
+  .sucursal-esqueleto .sucursal-foto { aspect-ratio: 2.8 / 1; }
+  .portada-directa .sucursales-lista { min-height: calc(min(520px, 100vw - 28px) * 0.3571 + 190px); }
+}
+/* Todavía más bajo (1366x768): foto 3:1 y menos aire en el hero, para que se vea hasta "Cómo llegar" */
+@media (min-width: 900px) and (max-height: 800px) {
+  .portada-directa .sucursal-foto,
+  .sucursal-esqueleto .sucursal-foto { aspect-ratio: 2.8 / 1; }
+  .portada-directa .sucursales-lista { min-height: calc(min(520px, 100vw - 28px) * 0.3571 + 190px); }
+  .portada-directa .portada-fila:not([hidden]) { margin-top: 12px; }
 }
 
 /* "Pedí acá": el mismo brillo que cruza el cupón (keyframes cupon-brillo), cada 4 s y no continuo.
@@ -6843,3 +6850,42 @@ body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
 .sucursal-maps-btn:hover { filter: brightness(1.08); }
 .sucursal-maps-btn:active { transform: translateY(1px); filter: brightness(0.94); }
 .sucursal-maps-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* Canales: cuatro mosaicos parejos (ícono arriba, nombre abajo), tranquilos para no competir con "Pedí acá" ni con "Cómo llegar" */
+.portada-canales .btn-pedido {
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-height: 56px;
+  padding: 6px 2px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--color-texto);
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.portada-canales .btn-pedido .icono-btn { width: 22px; height: 22px; color: var(--color-dorado); }
+.portada-canales .btn-pedido:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(217, 164, 65, 0.6);
+  box-shadow: none;
+  transform: none;
+  filter: none;
+}
+@media (max-width: 380px) {
+  .portada-canales .btn-pedido { font-size: 0.66rem; gap: 3px; }
+  .portada-canales .btn-pedido .icono-btn { width: 20px; height: 20px; }
+}
+
+/* Escritorio de 800 px de alto o menos: hero más compacto (va al final para ganarle al hero grande de escritorio) */
+@media (min-width: 900px) and (max-height: 800px) {
+  .portada-directa .franja-mudanza { min-height: 28px; }
+  .portada-directa .hero-etiqueta { margin-top: 10px; margin-bottom: 6px; }
+  .portada-directa .hero-title { font-size: clamp(3.2rem, 8vh, 4.6rem); }
+  .portada-directa .hero-lema { font-size: clamp(1.5rem, 3.2vh, 1.9rem); margin-top: 6px; }
+  .portada-directa .btn-hero-cta { margin-top: 14px; }
+  .portada-estado { margin-top: 10px; }
+  .portada-directa .portada-fila:not([hidden]) { margin-top: 12px; }
+}
