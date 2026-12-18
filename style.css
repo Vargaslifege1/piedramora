@@ -5725,6 +5725,9 @@ body.confirmacion-abierta {
   font-size: 0.9rem;
   font-weight: 500;
   line-height: 1.35;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--color-texto);
 }
 .checkout-form .fidelidad-check input { margin: 0; width: 22px; height: 22px; }
 .checkout-form .fidelidad-check[hidden] { display: none; }
