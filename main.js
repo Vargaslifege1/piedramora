@@ -6960,6 +6960,7 @@ function fidelidadCargaEmpezarEspera() {
   const espera = fidelidadEl('fidelidad-carga-espera');
   const error = fidelidadEl('fidelidad-carga-error');
   const texto = fidelidadEl('fidelidad-carga-texto');
+  fidelidadEl('fidelidad-cargando')?.classList.remove('con-error');
   if (error) error.hidden = true;
   if (espera) espera.hidden = false;
   if (texto) texto.textContent = 'Revisando la parrilla…';
@@ -6975,15 +6976,29 @@ function fidelidadCargaAbrir() {
   const capa = fidelidadEl('fidelidad-cargando');
   if (!inner || !capa) return false;
   fidelidadCarga.foco = document.activeElement && inner.contains(document.activeElement) ? document.activeElement : null;
-  // Alto fijo: la tarjeta no salta mientras se espera (mínimo para que entre la capa).
-  inner.style.transition = 'none';
-  inner.style.height = Math.max(inner.offsetHeight, 230) + 'px';
+  // La capa copia la tarjeta de entrada: mismo título y misma letra chica.
+  const cfg = fidelidadConfig;
+  const t = fidelidadEl('fidelidad-carga-titulo');
+  if (t) t.textContent = (fidelidadEl('fidelidad-inv-titulo')?.textContent || '').trim();
+  const letra = fidelidadEl('fidelidad-carga-letra');
+  if (letra) letra.textContent = cfg ? fidelidadTextoCondiciones(cfg) : '';
+  const reducir = fidelidadReducirMovimiento();
+  const desde = inner.offsetHeight;
   inner.classList.add('cargando');
   Array.from(inner.children).forEach((h) => { if (h !== capa) h.setAttribute('inert', ''); });
   capa.classList.remove('saliendo');
   capa.hidden = false;
   fidelidadCarga.activa = true;
   fidelidadCargaEmpezarEspera();
+  // Alto de la tarjeta real (el de la capa + bordes): sin franjas vacías y sin saltos.
+  const hasta = capa.offsetHeight + (inner.offsetHeight - inner.clientHeight);
+  if (!reducir && Math.abs(hasta - desde) > 1) {
+    inner.style.transition = 'none';
+    inner.style.height = desde + 'px';
+    void inner.offsetHeight;
+    inner.style.transition = 'height 0.25s ease, border-color 0.4s ease, box-shadow 0.4s ease';
+  } else inner.style.transition = 'none';
+  inner.style.height = hasta + 'px';
   return true;
 }
 
@@ -7027,6 +7042,7 @@ function fidelidadCargaMostrarError() {
   fidelidadCargaLimpiarTimers();
   const espera = fidelidadEl('fidelidad-carga-espera');
   const error = fidelidadEl('fidelidad-carga-error');
+  fidelidadEl('fidelidad-cargando')?.classList.add('con-error');
   if (espera) espera.hidden = true;
   if (error) error.hidden = false;
   fidelidadEl('fidelidad-carga-reintentar')?.focus({ preventScroll: true });

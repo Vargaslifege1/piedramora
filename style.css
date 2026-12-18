@@ -6889,30 +6889,48 @@ body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
   .portada-directa .portada-fila:not([hidden]) { margin-top: 12px; }
 }
 
-/* Carga de la tarjeta de fidelidad: la capa tapa el contenido (que queda invisible e inerte) */
+/* Carga de la tarjeta de fidelidad: la capa copia la composición de la tarjeta de entrada
+   (usa la grilla .fidelidad-escaparate) y tapa el contenido, que queda invisible e inerte */
 .fidelidad-bloque-int { position: relative; }
 .fidelidad-bloque-int > * { transition: opacity 0.25s ease; }
 .fidelidad-bloque-int.cargando > :not(#fidelidad-cargando) { opacity: 0; pointer-events: none; }
 .fidelidad-cargando {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
   z-index: 2;
+  padding: 16px;
+  animation: fid-carga-entra 0.2s ease both;
+}
+@media (min-width: 700px) { .fidelidad-cargando { padding: 24px; } }
+.fidelidad-cargando.saliendo { opacity: 0; transition: opacity 0.25s ease; animation: none; pointer-events: none; }
+/* El logo va donde va la foto del premio, con el mismo tamaño */
+.fidelidad-carga-logo { grid-area: foto; width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; display: block; animation: fid-carga-rebote 1.4s infinite; }
+/* El estado va donde el cartel "Cada pedido suma un sello", con el mismo tamaño */
+#fidelidad-cargando .fidelidad-inv-lineas { display: block; height: 68px; min-height: 68px; margin: 0; }
+.fidelidad-carga-estado {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  height: 68px;
+  color: var(--color-texto);
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.3;
   text-align: center;
-  animation: fid-carga-entra 0.2s ease both;
+  text-wrap: balance;
 }
-.fidelidad-cargando[hidden] { display: none; }
-.fidelidad-cargando.saliendo { opacity: 0; transition: opacity 0.25s ease; animation: none; pointer-events: none; }
-.fidelidad-carga-espera, .fidelidad-carga-error { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
-.fidelidad-carga-espera[hidden], .fidelidad-carga-error[hidden] { display: none; }
-.fidelidad-carga-logo { width: 56px; height: 56px; object-fit: contain; display: block; animation: fid-carga-rebote 1.4s infinite; }
-.fidelidad-carga-espera .fidelidad-sellos { width: 100%; max-width: 260px; margin: 4px 0 0; }
-.fidelidad-carga-texto { margin: 0; color: var(--color-texto); font-size: 1rem; font-weight: 700; line-height: 1.3; }
-.fidelidad-carga-error .fidelidad-acciones { justify-content: center; }
+#fidelidad-cargando .fidelidad-inv-lineas li.fidelidad-carga-estado { font-size: 1.05rem; color: var(--color-texto); }
+.fidelidad-carga-estado[hidden] { display: none; }
+/* La letra chica se ve como en la tarjeta real; el botón reserva su alto (aparece Reintentar/Volver si falla) */
+.fidelidad-escaparate .fidelidad-carga-acciones { grid-area: boton; justify-content: center; visibility: hidden; }
+.fidelidad-cargando.con-error .fidelidad-carga-acciones { visibility: visible; }
+.fidelidad-cargando.con-error .fidelidad-carga-logo { animation: none; }
 .fidelidad-sello.destello { animation: fid-carga-destello 0.45s ease-out; }
+/* Íconos de los hitos (estrella y regalo) más legibles al tamaño real */
+.fidelidad-sello-icono { width: 56%; height: 56%; }
+.fidelidad-sello-icono path { stroke-width: 2.6; }
 @keyframes fid-carga-entra { from { opacity: 0; } to { opacity: 1; } }
 /* Rebote en el lugar: corto, espaciado y amortiguado (10, 5 y 2 px), con pausa; sin deformar el logo */
 @keyframes fid-carga-rebote {
