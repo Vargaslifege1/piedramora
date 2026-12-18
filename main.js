@@ -6673,7 +6673,8 @@ function fidelidadCacheParaTelefono(tel) {
 }
 
 // Consulta genérica con una sola promesa en curso por recurso, caché de 5 min y enfriamiento de 2 min tras un fallo.
-function fidelidadConsultar(recurso, rpc, tel, forzar) {
+// saltarEnfriamiento: solo para "Reintentar" (acción del cliente): no espera los 2 min posteriores a un fallo.
+function fidelidadConsultar(recurso, rpc, tel, forzar, saltarEnfriamiento) {
   if (!tel) return Promise.reject(new Error('sin-telefono'));
   const cache = fidelidadCacheParaTelefono(tel);
   const campo = recurso; // 'progreso' | 'premios'
@@ -6683,6 +6684,7 @@ function fidelidadConsultar(recurso, rpc, tel, forzar) {
   if (fresco && !forzar) return Promise.resolve(cache[campo]);
   const enCurso = fidelidadEnCurso[recurso];
   if (enCurso && enCurso.tel === tel) return enCurso.promesa;
+  if (saltarEnfriamiento) cache[campo + 'FalloHasta'] = 0;
   if (ahora < cache[campo + 'FalloHasta']) {
     // En enfriamiento: no se llama al servidor; si hay algo viejo se usa.
     return hayDato ? Promise.resolve(cache[campo]) : Promise.reject(new Error('enfriamiento'));
@@ -6711,16 +6713,16 @@ function fidelidadConsultar(recurso, rpc, tel, forzar) {
 }
 
 // Solo premios (checkout y tarjeta). Misma caché y misma promesa que el resto.
-function fidelidadObtenerPremios(telefono, forzar) {
-  return fidelidadConsultar('premios', 'mis_premios', fidelidadTelefonoDigitos(telefono), !!forzar);
+function fidelidadObtenerPremios(telefono, forzar, saltarEnfriamiento) {
+  return fidelidadConsultar('premios', 'mis_premios', fidelidadTelefonoDigitos(telefono), !!forzar, !!saltarEnfriamiento);
 }
 
 // Devuelve { progreso, premios }. Si el progreso respondió, un fallo de premios no lo oculta.
-async function fidelidadObtenerDatos(telefono, forzar) {
+async function fidelidadObtenerDatos(telefono, forzar, saltarEnfriamiento) {
   const tel = fidelidadTelefonoDigitos(telefono);
   const [rProgreso, rPremios] = await Promise.allSettled([
-    fidelidadConsultar('progreso', 'mi_progreso_fidelidad', tel, !!forzar),
-    fidelidadObtenerPremios(tel, !!forzar)
+    fidelidadConsultar('progreso', 'mi_progreso_fidelidad', tel, !!forzar, !!saltarEnfriamiento),
+    fidelidadObtenerPremios(tel, !!forzar, !!saltarEnfriamiento)
   ]);
   if (rProgreso.status !== 'fulfilled') throw rProgreso.reason;
   return { progreso: rProgreso.value, premios: rPremios.status === 'fulfilled' ? rPremios.value : [] };
