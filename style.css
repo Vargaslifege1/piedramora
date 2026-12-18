@@ -7090,3 +7090,5 @@ body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
 #checkout-lista-items .mini-selector-cantidad { padding: 0 2px; }
 #checkout-lista-items .mini-cantidad-btn { width: 44px; height: 44px; }
 #checkout-lista-items .btn-eliminar-item { width: 44px; height: 44px; }
+/* Total junto al texto del botón; si no entra, baja entero a otra línea (nunca se corta) */
+#checkout-btn-enviar[data-total]:not(:disabled)::after { content: " · " attr(data-total); white-space: nowrap; }

@@ -1716,10 +1716,12 @@ function actualizarBotonEnvioCheckout(e, fecha) {
     if (nota) nota.hidden = true;
     return;
   }
+  // Corto, porque al lado va el total: "Programar 20:30", "Programar mañana 20:30".
   let texto = '⏰ Programar pedido';
   if (fecha) {
     const hoy = claveDiaAR(new Date()) === claveDiaAR(fecha);
-    texto = hoy ? `⏰ Programar para las ${horaAR(fecha)}` : `⏰ Programar para ${cuandoTextoAR(fecha)}`;
+    const cuando = hoy ? horaAR(fecha) : cuandoTextoAR(fecha).replace(/^el /, '').replace(' a las ', ' ');
+    texto = `⏰ Programar ${cuando}`;
   }
   boton.textContent = texto;
   if (nota) nota.hidden = false;
@@ -3880,6 +3882,9 @@ function actualizarResumenPago(subtotal) {
     totalFinal = Math.max(0, totales.subtotal - fidelidadDescuentoPremio(totales.subtotal) + (envio.costo || 0));
   }
   if (elTotal) elTotal.textContent = formatearPrecioAR(totalFinal);
+  // El mismo valor va en el botón del pie (lo dibuja el CSS, sin pisar su texto).
+  const botonEnviar = document.getElementById('checkout-btn-enviar');
+  if (botonEnviar && elTotal) botonEnviar.dataset.total = elTotal.textContent;
   try { fidelidadActualizarLineaPremio(); } catch (e) {}
 
   if (lineaDescuento) {
@@ -5504,7 +5509,7 @@ document.getElementById('checkout-form')?.addEventListener('submit', async (e) =
   } finally {
     if (botonEnviar) {
       botonEnviar.disabled = false;
-      botonEnviar.textContent = botonEnviar.dataset.textoOriginal || 'ENVIAR PEDIDO POR WHATSAPP';
+      botonEnviar.textContent = botonEnviar.dataset.textoOriginal || 'ENVIAR POR WHATSAPP';
       try { actualizarProgramarUI(); } catch (e) {}
     }
     pedidoEnviando = false;
