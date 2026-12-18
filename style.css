@@ -6733,6 +6733,8 @@ body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
   .portada-canales .btn-pedido .icono-btn { width: 13px; height: 13px; }
 }
 .tema-navidad.portada-directa .pm-logo-hero { display: none; }
+/* Navidad: 8 px más de aire bajo el navbar para que las luces de la guirnalda no toquen la etiqueta */
+.tema-navidad.portada-directa .hero { padding-top: 86px; }
 .portada-directa .sucursales-lista { max-width: 548px; }
 
 /* Reserva de lugar (anti-saltos): la fila espera a su cupón y fidelidad sin mostrar nada, y la lista
