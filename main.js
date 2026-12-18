@@ -153,9 +153,27 @@ function trackearClic(tipoBoton, sucursal) {
     gtag('event', 'click_boton_pedido', {
       tipo_boton: tipoBoton,
       sucursal_id: sucursal.id,
-      sucursal_nombre: sucursal.nombre
+      sucursal_nombre: sucursal.nombre,
+      ubicacion: 'portada' // los botones de las tarjetas viven en la portada
     });
   }
+}
+
+// Sucursal de la portada en modo una sola sucursal (null con 2 o más o si todavía no cargó).
+function sucursalPortada() {
+  return portadaDirectaId ? (SUCURSALES[portadaDirectaId] || null) : null;
+}
+
+// Toques de la portada que no son un botón de tarjeta ("Pedí acá", fidelidad, Encargos).
+// Sale aunque todavía no haya sucursal cargada o falle lo que viene después.
+function trackearClicPortada(tipoBoton, sucursal) {
+  if (typeof gtag !== 'function') return;
+  const datos = { tipo_boton: tipoBoton, ubicacion: 'portada' };
+  if (sucursal) {
+    datos.sucursal_id = sucursal.id;
+    datos.sucursal_nombre = sucursal.nombre;
+  }
+  gtag('event', 'click_boton_pedido', datos);
 }
 
 function trackearClicCarta(tipoBoton, sucursalId, sucursalNombre, extra = {}) {
@@ -303,12 +321,12 @@ document.addEventListener('visibilitychange', () => {
   });
 });
 
-// Clic en cualquier enlace a WhatsApp (tarjetas de sucursal, botón de la carta, etc.)
+// Otros enlaces a WhatsApp (aviso de error, Encargos…). Los de las tarjetas y el de la carta ya mandan
+// click_boton_pedido (whatsapp / whatsapp_carta): no se cuentan dos veces.
 document.addEventListener('click', (e) => {
   const link = e.target.closest && e.target.closest('a[href*="wa.me"]');
-  if (!link) return;
-  const ubicacion = link.closest('#carta-whatsapp') ? 'carta' : (link.closest('.btn-whatsapp') ? 'tarjeta' : 'otro');
-  pmTrack('click_whatsapp', { ubicacion });
+  if (!link || link.closest('#carta-whatsapp, .btn-whatsapp')) return;
+  pmTrack('click_whatsapp', { ubicacion: 'otro' });
 });
 
 document.addEventListener('click', (e) => {
@@ -2145,6 +2163,7 @@ medirNavbarSucursales();
 document.addEventListener('click', (e) => {
   if (e.target.closest('[data-pedi-aca]') && document.body.classList.contains('portada-directa')) {
     e.preventDefault();
+    trackearClicPortada('pedi_aca', sucursalPortada()); // antes de cargar la carta: queda aunque la carga falle
     pediAca();
     return;
   }
@@ -7127,7 +7146,7 @@ function fidelidadIniciar() {
     // Accesos al bloque (línea de las tarjetas): delegados, sobreviven a re-renders.
     document.addEventListener('click', (e) => {
       const ir = e.target && e.target.closest ? e.target.closest('[data-fidelidad-ir]') : null;
-      if (ir) { e.preventDefault(); fidelidadIrAlBloque(); }
+      if (ir) { e.preventDefault(); trackearClicPortada('fidelidad', sucursalPortada()); fidelidadIrAlBloque(); }
     });
     fidelidadEl('fidelidad-btn-ver')?.addEventListener('click', fidelidadClickVer);
     fidelidadEl('fidelidad-form')?.addEventListener('submit', fidelidadEnviarFormulario);
