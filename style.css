@@ -7098,3 +7098,7 @@ body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
 .checkout-privacidad-mas summary span { color: var(--color-dorado); font-weight: 700; text-decoration: underline; }
 .checkout-privacidad-mas[open] summary span { font-size: 0; }
 .checkout-privacidad-mas[open] summary span::after { content: "Ver menos"; font-size: 0.8rem; }
+/* En celular angosto, menos espaciado para que texto y total entren mejor */
+@media (max-width: 430px) {
+  #checkout-btn-enviar { padding-left: 8px; padding-right: 8px; font-size: 0.82rem; letter-spacing: 0.2px; }
+}

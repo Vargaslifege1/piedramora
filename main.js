@@ -3823,7 +3823,7 @@ function actualizarLineaEnvio() {
   if (!tieneDireccionConfirmada()) {
     if (valor) valor.textContent = 'Se calcula con tu direcci\u00f3n';
     if (detalle) detalle.textContent = '';
-    return { visible: true, costo: 0 };
+    return { visible: true, costo: 0, pendiente: true };
   }
 
   if (envioCotizado) {
@@ -3841,12 +3841,12 @@ function actualizarLineaEnvio() {
   if (envioCotizando) {
     if (valor) valor.textContent = 'Calculando...';
     if (detalle) detalle.textContent = '';
-    return { visible: true, costo: 0 };
+    return { visible: true, costo: 0, pendiente: true };
   }
 
   if (valor) valor.textContent = 'A confirmar';
   if (detalle) detalle.textContent = '';
-  return { visible: true, costo: 0 };
+  return { visible: true, costo: 0, pendiente: true };
 }
 
 function actualizarResumenPago(subtotal) {
@@ -3883,8 +3883,9 @@ function actualizarResumenPago(subtotal) {
   }
   if (elTotal) elTotal.textContent = formatearPrecioAR(totalFinal);
   // El mismo valor va en el botón del pie (lo dibuja el CSS, sin pisar su texto).
+  // En delivery sin envío calculado se aclara que falta sumarlo.
   const botonEnviar = document.getElementById('checkout-btn-enviar');
-  if (botonEnviar && elTotal) botonEnviar.dataset.total = elTotal.textContent;
+  if (botonEnviar && elTotal) botonEnviar.dataset.total = elTotal.textContent + (envio.pendiente ? ' + envío' : '');
   try { fidelidadActualizarLineaPremio(); } catch (e) {}
 
   if (lineaDescuento) {
