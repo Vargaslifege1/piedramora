@@ -1196,20 +1196,6 @@ function aplicarModoPortada(visibles) {
   if (boton) boton.textContent = '↓ Elegir sucursal';
 }
 
-// Último día (inclusive, hora de Argentina) en que se ve "Ahora atendemos en…". Cambiar acá.
-const FRANJA_MUDANZA_HASTA = '2027-01-31';
-
-// Franja fina de arriba: "Ahora atendemos en <dirección>". La dirección sale de sucursales.json y
-// la franja vence sola (sin dejar hueco) pasado FRANJA_MUDANZA_HASTA.
-function actualizarFranjaMudanza() {
-  const el = document.getElementById('franja-mudanza');
-  if (!el) return;
-  const s = portadaDirectaId ? (SUCURSALES[sucursalOperativaId(portadaDirectaId)] || SUCURSALES[portadaDirectaId]) : null;
-  if (!s || !s.direccion || claveDiaAR(new Date()) > FRANJA_MUDANZA_HASTA) { el.hidden = true; return; }
-  el.textContent = `Ahora atendemos en ${s.direccion}`;
-  el.hidden = false;
-}
-
 let pediAcaEnCurso = false;
 async function pediAca() {
   if (pediAcaEnCurso) return; // doble toque mientras carga
@@ -1240,7 +1226,6 @@ async function cargarSucursales() {
     let visibles = datos.sucursales.filter((s) => s.visible !== false);
     if (!visibles.length) visibles = datos.sucursales;
     aplicarModoPortada(visibles);
-    actualizarFranjaMudanza();
     // La foto del esqueleto (ya pintada, es el LCP) pasa a la tarjeta real: así no se pide ni se pinta otra.
     const fotoEsqueleto = contenedor.querySelector('.sucursal-esqueleto img');
     contenedor.innerHTML = visibles.map(crearTarjetaSucursal).join('');
@@ -1270,7 +1255,6 @@ async function cargarSucursales() {
     }, 50);
   } catch (error) {
     window.PMArranque?.mostrarError(); // no pisa las tarjetas si ya se dibujaron
-    document.getElementById('franja-mudanza')?.setAttribute('hidden', ''); // sin datos no hay franja
     console.error(error);
   }
 }

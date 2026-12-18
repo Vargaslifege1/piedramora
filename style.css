@@ -6604,9 +6604,8 @@ body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
 .sucursales .encargos-boton-entrada:focus-visible { outline: 2px solid var(--color-dorado); outline-offset: -2px; }
 
 /* ===== Portada en modo una sola sucursal: todo en una pantalla, sin hero a pantalla completa =====
-   Orden: franja temporal, textos, estado, "Pedí acá", fila cupón + fidelidad, tarjeta, Encargos.
+   Orden: textos, estado, "Pedí acá", fila cupón + fidelidad, tarjeta, Encargos.
    Con 2 o más sucursales body pierde .portada-directa y vale el hero de siempre. */
-.franja-mudanza { display: none; }
 .portada-directa .hero {
   display: block;
   height: auto;
@@ -6623,23 +6622,6 @@ body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
   margin-top: 0;
   animation: none; /* el texto es el LCP: no arranca en opacity 0 */
 }
-.portada-directa .franja-mudanza {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  min-height: 28px;
-  padding: 4px 14px;
-  background: rgba(217, 164, 65, 0.1);
-  border-bottom: 1px solid rgba(217, 164, 65, 0.3);
-  color: var(--color-dorado);
-  font-size: 0.74rem;
-  font-weight: 600;
-  line-height: 1.2;
-  text-align: center;
-}
-.portada-directa .franja-mudanza[hidden] { display: none; }
-
 .portada-directa .hero-etiqueta { margin: 14px auto 6px; }
 .portada-directa .hero-title { font-size: clamp(2.5rem, 12vw, 3.5rem); line-height: 1.05; letter-spacing: 2px; }
 .portada-directa .hero-lema { margin-top: 6px; }
@@ -6723,7 +6705,6 @@ body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
     pointer-events: none;
   }
   .portada-directa .hero-overlay { width: min(520px, calc(100% - 28px)); margin: 0 auto; }
-  .portada-directa .franja-mudanza { width: min(520px, calc(100% - 28px)); margin: 0 auto; border: 1px solid rgba(217, 164, 65, 0.3); border-radius: 10px; }
 }
 
 /* Compactación para que todo entre en una pantalla de celular (390x844: hasta la franja de Encargos) */
@@ -6742,7 +6723,6 @@ body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
 .portada-directa .sucursal-info .botones-pedido.portada-canales { margin-top: 8px; }
 .portada-directa .sucursales .encargos-entrada { margin-top: 8px; padding-top: 6px; padding-bottom: 6px; }
 .portada-directa .sucursal-foto { aspect-ratio: 5 / 3; }
-.portada-directa .franja-mudanza { min-height: 26px; padding-top: 3px; padding-bottom: 3px; }
 .portada-estado { gap: 2px; }
 .portada-estado-sub { font-size: 0.7rem; line-height: 1.2; }
 .portada-directa .portada-fila:not([hidden]) { margin-top: 8px; }
@@ -6774,9 +6754,6 @@ body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
 }
 .sucursal-esqueleto .sucursal-foto { width: 100%; height: auto; aspect-ratio: 5 / 3; object-fit: cover; object-position: center 70%; display: block; }
 .sucursal-esqueleto p { margin: 0; padding: 14px; }
-
-/* Navidad: la guirnalda de luces cuelga del navbar; la franja baja para no quedar debajo */
-.tema-navidad.portada-directa .franja-mudanza { padding-top: 14px; }
 
 /* Escritorio de poco alto (notebooks): la foto de la tarjeta se achata para que se vean los cuatro botones sin scrollear.
    Solo con ancho de escritorio: el celular no cambia. */
@@ -6817,7 +6794,6 @@ body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
 
 /* Escritorio: el bloque de texto del hero respira y se lee cómodo (en celular no cambia nada) */
 @media (min-width: 900px) {
-  .portada-directa .franja-mudanza { min-height: 32px; padding-top: 6px; padding-bottom: 6px; font-size: 0.85rem; letter-spacing: 0.2px; }
   .portada-directa .hero-etiqueta { margin: 24px auto 10px; font-size: 0.95rem; letter-spacing: 0.2em; }
   .portada-directa .hero-title { font-size: clamp(3.6rem, 9vh, 5.2rem); letter-spacing: 3px; }
   .portada-directa .hero-lema { margin-top: 8px; font-size: clamp(1.6rem, 3.6vh, 2.1rem); }
@@ -6881,7 +6857,6 @@ body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
 
 /* Escritorio de 800 px de alto o menos: hero más compacto (va al final para ganarle al hero grande de escritorio) */
 @media (min-width: 900px) and (max-height: 800px) {
-  .portada-directa .franja-mudanza { min-height: 28px; }
   .portada-directa .hero-etiqueta { margin-top: 10px; margin-bottom: 6px; }
   .portada-directa .hero-title { font-size: clamp(3.2rem, 8vh, 4.6rem); }
   .portada-directa .hero-lema { font-size: clamp(1.5rem, 3.2vh, 1.9rem); margin-top: 6px; }
