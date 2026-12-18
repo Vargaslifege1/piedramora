@@ -6673,7 +6673,8 @@ function fidelidadCacheParaTelefono(tel) {
 }
 
 // Consulta genérica con una sola promesa en curso por recurso, caché de 5 min y enfriamiento de 2 min tras un fallo.
-function fidelidadConsultar(recurso, rpc, tel, forzar) {
+// saltarEnfriamiento: solo para "Reintentar" (acción del cliente): no espera los 2 min posteriores a un fallo.
+function fidelidadConsultar(recurso, rpc, tel, forzar, saltarEnfriamiento) {
   if (!tel) return Promise.reject(new Error('sin-telefono'));
   const cache = fidelidadCacheParaTelefono(tel);
   const campo = recurso; // 'progreso' | 'premios'
@@ -6683,6 +6684,7 @@ function fidelidadConsultar(recurso, rpc, tel, forzar) {
   if (fresco && !forzar) return Promise.resolve(cache[campo]);
   const enCurso = fidelidadEnCurso[recurso];
   if (enCurso && enCurso.tel === tel) return enCurso.promesa;
+  if (saltarEnfriamiento) cache[campo + 'FalloHasta'] = 0;
   if (ahora < cache[campo + 'FalloHasta']) {
     // En enfriamiento: no se llama al servidor; si hay algo viejo se usa.
     return hayDato ? Promise.resolve(cache[campo]) : Promise.reject(new Error('enfriamiento'));
@@ -6711,16 +6713,16 @@ function fidelidadConsultar(recurso, rpc, tel, forzar) {
 }
 
 // Solo premios (checkout y tarjeta). Misma caché y misma promesa que el resto.
-function fidelidadObtenerPremios(telefono, forzar) {
-  return fidelidadConsultar('premios', 'mis_premios', fidelidadTelefonoDigitos(telefono), !!forzar);
+function fidelidadObtenerPremios(telefono, forzar, saltarEnfriamiento) {
+  return fidelidadConsultar('premios', 'mis_premios', fidelidadTelefonoDigitos(telefono), !!forzar, !!saltarEnfriamiento);
 }
 
 // Devuelve { progreso, premios }. Si el progreso respondió, un fallo de premios no lo oculta.
-async function fidelidadObtenerDatos(telefono, forzar) {
+async function fidelidadObtenerDatos(telefono, forzar, saltarEnfriamiento) {
   const tel = fidelidadTelefonoDigitos(telefono);
   const [rProgreso, rPremios] = await Promise.allSettled([
-    fidelidadConsultar('progreso', 'mi_progreso_fidelidad', tel, !!forzar),
-    fidelidadObtenerPremios(tel, !!forzar)
+    fidelidadConsultar('progreso', 'mi_progreso_fidelidad', tel, !!forzar, !!saltarEnfriamiento),
+    fidelidadObtenerPremios(tel, !!forzar, !!saltarEnfriamiento)
   ]);
   if (rProgreso.status !== 'fulfilled') throw rProgreso.reason;
   return { progreso: rProgreso.value, premios: rPremios.status === 'fulfilled' ? rPremios.value : [] };
@@ -6905,9 +6907,201 @@ function fidelidadCambiarNumero() {
   fidelidadEl('fidelidad-nombre')?.focus({ preventScroll: true });
 }
 
-async function fidelidadMostrarProgreso(forzar) {
+/* --- Estado de carga de las acciones del cliente (Ver mi progreso, formulario, Actualizar) ---
+   La consulta pasiva de la barra NO lo usa: ahí no hay overlay. */
+const FIDELIDAD_CARGA_MIN_MS = 3000;    // una pasada completa de la secuencia (10º encendido ~2,75 s); solo con espera real y sin reduced-motion
+const FIDELIDAD_CARGA_YA_CASI_MS = 1500;
+const FIDELIDAD_CARGA_PASO_MS = 250;
+let fidelidadCarga = { timers: [], intervalo: 0, foco: null, alFin: null, activa: false };
+
+function fidelidadReducirMovimiento() {
+  try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
+}
+
+// ¿Ya hay progreso (y premios) frescos, o en enfriamiento con dato viejo? Entonces responde al instante.
+function fidelidadDatosFrescos(telefono, forzar) {
+  if (forzar) return false;
+  const c = fidelidadCacheParaTelefono(fidelidadTelefonoDigitos(telefono));
+  const ahora = Date.now();
+  const listo = (dato, en, falloHasta) => !!dato && (ahora - en <= FIDELIDAD_CACHE_MS || ahora < falloHasta);
+  return listo(c.progreso, c.progresoEn, c.progresoFalloHasta) && (listo(c.premios, c.premiosEn, c.premiosFalloHasta) || ahora < c.premiosFalloHasta);
+}
+
+function fidelidadCargaLimpiarTimers() {
+  fidelidadCarga.timers.forEach((t) => clearTimeout(t));
+  fidelidadCarga.timers = [];
+  if (fidelidadCarga.intervalo) clearInterval(fidelidadCarga.intervalo);
+  fidelidadCarga.intervalo = 0;
+}
+
+// Enciende los sellos en secuencia 1→N, hace una pausa y reinicia. 5º y 10º con destello corto.
+function fidelidadCargaSecuencia() {
+  const cont = fidelidadEl('fidelidad-carga-sellos');
+  if (!cont || !fidelidadConfig) return;
+  fidelidadLlenarSellos(cont, fidelidadConfig, 0);
+  if (fidelidadReducirMovimiento()) return; // quieto: círculos en reposo
+  const sellos = Array.from(cont.children);
+  const total = sellos.length;
+  let paso = 0;
+  fidelidadCarga.intervalo = setInterval(() => {
+    const p = paso % (total + 4);
+    if (p === 0) sellos.forEach((s) => s.classList.remove('encendido', 'destello'));
+    else if (p <= total) {
+      const s = sellos[p - 1];
+      s.classList.add('encendido');
+      if (s.classList.contains('hito')) { s.classList.remove('destello'); void s.offsetWidth; s.classList.add('destello'); }
+    }
+    paso++;
+  }, FIDELIDAD_CARGA_PASO_MS);
+}
+
+function fidelidadCargaEmpezarEspera() {
+  fidelidadCargaLimpiarTimers();
+  const espera = fidelidadEl('fidelidad-carga-espera');
+  const error = fidelidadEl('fidelidad-carga-error');
+  const texto = fidelidadEl('fidelidad-carga-texto');
+  fidelidadEl('fidelidad-cargando')?.classList.remove('con-error');
+  if (error) error.hidden = true;
+  if (espera) espera.hidden = false;
+  if (texto) texto.textContent = 'Revisando la parrilla…';
+  fidelidadCarga.timers.push(setTimeout(() => {
+    const t = fidelidadEl('fidelidad-carga-texto');
+    if (t) t.textContent = 'Ya casi, no te vayas…';
+  }, FIDELIDAD_CARGA_YA_CASI_MS));
+  fidelidadCargaSecuencia();
+}
+
+function fidelidadCargaAbrir() {
+  const inner = document.querySelector('#fidelidad-tarjeta .fidelidad-bloque-int');
+  const capa = fidelidadEl('fidelidad-cargando');
+  if (!inner || !capa) return false;
+  fidelidadCarga.foco = document.activeElement && inner.contains(document.activeElement) ? document.activeElement : null;
+  // La capa copia la tarjeta de entrada: mismo título y misma letra chica.
+  const cfg = fidelidadConfig;
+  const t = fidelidadEl('fidelidad-carga-titulo');
+  if (t) t.textContent = (fidelidadEl('fidelidad-inv-titulo')?.textContent || '').trim();
+  const letra = fidelidadEl('fidelidad-carga-letra');
+  if (letra) letra.textContent = cfg ? fidelidadTextoCondiciones(cfg) : '';
+  const reducir = fidelidadReducirMovimiento();
+  const desde = inner.offsetHeight;
+  inner.classList.add('cargando');
+  Array.from(inner.children).forEach((h) => { if (h !== capa) h.setAttribute('inert', ''); });
+  capa.classList.remove('saliendo');
+  capa.hidden = false;
+  fidelidadCarga.activa = true;
+  fidelidadCargaEmpezarEspera();
+  // Alto de la tarjeta real (el de la capa + bordes): sin franjas vacías y sin saltos.
+  const hasta = capa.offsetHeight + (inner.offsetHeight - inner.clientHeight);
+  if (!reducir && Math.abs(hasta - desde) > 1) {
+    inner.style.transition = 'none';
+    inner.style.height = desde + 'px';
+    void inner.offsetHeight;
+    inner.style.transition = 'height 0.25s ease, border-color 0.4s ease, box-shadow 0.4s ease';
+  } else inner.style.transition = 'none';
+  inner.style.height = hasta + 'px';
+  return true;
+}
+
+// Cierra la capa: el resultado ya está pintado debajo (invisible); se anima el alto y se funde.
+function fidelidadCargaCerrar(volverFoco) {
+  fidelidadCargaLimpiarTimers();
+  const inner = document.querySelector('#fidelidad-tarjeta .fidelidad-bloque-int');
+  const capa = fidelidadEl('fidelidad-cargando');
+  if (!inner || !capa || !fidelidadCarga.activa) return;
+  fidelidadCarga.activa = false;
+  const reducir = fidelidadReducirMovimiento();
+  const desde = inner.offsetHeight;
+  inner.style.height = 'auto';
+  const hasta = inner.offsetHeight;
+  if (!reducir && Math.abs(hasta - desde) > 1) {
+    inner.style.height = desde + 'px';
+    void inner.offsetHeight;
+    inner.style.transition = 'height 0.3s ease, border-color 0.4s ease, box-shadow 0.4s ease';
+    inner.style.height = hasta + 'px';
+    setTimeout(() => { inner.style.height = ''; inner.style.transition = ''; }, 330);
+  } else {
+    inner.style.height = '';
+    inner.style.transition = '';
+  }
+  inner.classList.remove('cargando');
+  Array.from(inner.children).forEach((h) => h.removeAttribute('inert'));
+  if (reducir) capa.hidden = true;
+  else {
+    capa.classList.add('saliendo');
+    fidelidadCarga.timers.push(setTimeout(() => { capa.hidden = true; capa.classList.remove('saliendo'); }, 270));
+  }
+  const foco = fidelidadCarga.foco;
+  fidelidadCarga.foco = null;
+  if (volverFoco && foco && document.contains(foco) && foco.offsetParent) foco.focus({ preventScroll: true });
+  const fin = fidelidadCarga.alFin;
+  fidelidadCarga.alFin = null;
+  if (fin) fin();
+}
+
+function fidelidadCargaMostrarError() {
+  fidelidadCargaLimpiarTimers();
+  const espera = fidelidadEl('fidelidad-carga-espera');
+  const error = fidelidadEl('fidelidad-carga-error');
+  fidelidadEl('fidelidad-cargando')?.classList.add('con-error');
+  if (espera) espera.hidden = true;
+  if (error) error.hidden = false;
+  fidelidadEl('fidelidad-carga-reintentar')?.focus({ preventScroll: true });
+}
+
+/* Corre una acción con el estado de carga.
+   trabajo(saltar): hace la consulta (saltar = true en "Reintentar": se salta el enfriamiento).
+   alExito(res): pinta el resultado (la capa todavía lo tapa). alError(e): devuelve true si el error se mostró inline.
+   alFin(): se llama una vez cuando todo terminó (éxito, error inline o "Volver"). */
+async function fidelidadConCarga({ trabajo, alExito, alError, alFin }) {
+  const token = ++fidelidadConsultaToken;
+  if (!fidelidadCargaAbrir()) {
+    // Sin capa en la página: se corre igual, sin animación.
+    try { alExito(await trabajo(false)); } catch (e) { if (!(alError && alError(e))) fidelidadMostrarEstado(FIDELIDAD_MSG_PROGRESO, true); }
+    if (alFin) alFin();
+    return;
+  }
+  fidelidadCarga.alFin = alFin || null;
+  const ejecutar = async (saltar) => {
+    const inicio = Date.now();
+    let resultado;
+    try {
+      resultado = await trabajo(saltar);
+    } catch (error) {
+      if (token !== fidelidadConsultaToken) return;
+      if (alError && alError(error)) { fidelidadCargaCerrar(true); return; }
+      fidelidadCargaMostrarError(); // el error se muestra enseguida, sin espera falsa
+      return;
+    }
+    const resto = fidelidadReducirMovimiento() ? 0 : FIDELIDAD_CARGA_MIN_MS - (Date.now() - inicio);
+    if (resto > 0) await new Promise((r) => setTimeout(r, resto));
+    if (token !== fidelidadConsultaToken) return;
+    alExito(resultado);
+    fidelidadCargaCerrar(false);
+  };
+  fidelidadCarga.reintentar = () => { fidelidadCargaEmpezarEspera(); return ejecutar(true); };
+  fidelidadCarga.volver = () => { fidelidadConsultaToken++; fidelidadCargaCerrar(true); };
+  return ejecutar(false);
+}
+
+function fidelidadCargaClickReintentar() {
+  if (fidelidadCarga.activa && fidelidadCarga.reintentar) fidelidadCarga.reintentar();
+}
+
+function fidelidadCargaClickVolver() {
+  if (fidelidadCarga.activa && fidelidadCarga.volver) fidelidadCarga.volver();
+}
+
+// conCarga: solo las acciones del cliente (nunca el refresco tras un pedido ni la consulta pasiva).
+async function fidelidadMostrarProgreso(forzar, conCarga) {
   const cliente = fidelidadLeerCliente();
   if (!cliente) { fidelidadMostrarVista('form'); return; }
+  if (conCarga && !fidelidadDatosFrescos(cliente.telefono, forzar)) {
+    fidelidadMostrarEstado('', false);
+    return fidelidadConCarga({
+      trabajo: (saltar) => fidelidadObtenerDatos(cliente.telefono, !!forzar, !!saltar),
+      alExito: (datos) => { fidelidadDibujarProgreso(cliente, datos); fidelidadMostrarVista('progreso'); }
+    });
+  }
   const token = ++fidelidadConsultaToken;
   fidelidadMostrarEstado('Consultando tu progreso...', false);
   try {
@@ -6945,29 +7139,44 @@ async function fidelidadEnviarFormulario(evento) {
   const boton = fidelidadEl('fidelidad-btn-enviar');
   fidelidadOcupada = true;
   if (boton) boton.disabled = true;
-  try {
-    const data = await fidelidadRpc('registrar_cliente', {
-      p_nombre: nombre, p_apellido: apellido, p_telefono: telefono, p_acepta_promos: acepta
-    });
-    if (!data || !data.ok) {
-      fidelidadMostrarErrorForm((data && data.mensaje) || FIDELIDAD_MSG_ERROR);
-      return;
+  // registrar_cliente es idempotente (teléfono único), pero si el registro ya salió bien, "Reintentar" solo repite la consulta.
+  let registrado = false;
+  await fidelidadConCarga({
+    trabajo: async (saltar) => {
+      if (!registrado) {
+        const data = await fidelidadRpc('registrar_cliente', {
+          p_nombre: nombre, p_apellido: apellido, p_telefono: telefono, p_acepta_promos: acepta
+        });
+        if (!data || !data.ok) {
+          const rechazo = new Error('registro-rechazado');
+          rechazo.mensajeServidor = (data && data.mensaje) || FIDELIDAD_MSG_ERROR;
+          throw rechazo;
+        }
+        registrado = true;
+        fidelidadGuardarCliente({ nombre, apellido, telefono });
+        fidelidadInvalidarCache();
+      }
+      return fidelidadObtenerDatos(telefono, true, !!saltar);
+    },
+    alExito: (datos) => {
+      fidelidadDibujarProgreso({ nombre, apellido, telefono }, datos);
+      fidelidadMostrarVista('progreso');
+    },
+    alError: (error) => {
+      if (error && error.mensajeServidor) { fidelidadMostrarErrorForm(error.mensajeServidor); return true; }
+      console.warn('Fidelidad: no se pudo registrar o consultar.', error);
+      return false; // red/tiempo: panel de error con "Reintentar"
+    },
+    alFin: () => {
+      fidelidadOcupada = false;
+      if (boton) boton.disabled = false;
     }
-    fidelidadGuardarCliente({ nombre, apellido, telefono });
-    fidelidadInvalidarCache();
-    await fidelidadMostrarProgreso(true);
-  } catch (error) {
-    console.warn('Fidelidad: no se pudo registrar.', error);
-    fidelidadMostrarErrorForm(FIDELIDAD_MSG_ERROR);
-  } finally {
-    fidelidadOcupada = false;
-    if (boton) boton.disabled = false;
-  }
+  });
 }
 
 function fidelidadClickVer() {
   fidelidadMostrarEstado('', false);
-  if (fidelidadLeerCliente()) fidelidadMostrarProgreso(false);
+  if (fidelidadLeerCliente()) fidelidadMostrarProgreso(false, true);
   else {
     fidelidadMostrarErrorForm('');
     fidelidadMostrarVista('form');
@@ -6978,7 +7187,7 @@ function fidelidadClickActualizar() {
   const ahora = Date.now();
   if (ahora < fidelidadActualizarBloqueadoHasta) return;
   fidelidadActualizarBloqueadoHasta = ahora + 10000;
-  fidelidadMostrarProgreso(true);
+  fidelidadMostrarProgreso(true, true);
 }
 
 /* --- Premios en el checkout --- */
@@ -7156,6 +7365,8 @@ function fidelidadIniciar() {
     });
     fidelidadEl('fidelidad-btn-actualizar')?.addEventListener('click', fidelidadClickActualizar);
     fidelidadEl('fidelidad-btn-volver-entrada')?.addEventListener('click', fidelidadVolverAEntrada);
+    fidelidadEl('fidelidad-carga-reintentar')?.addEventListener('click', fidelidadCargaClickReintentar);
+    fidelidadEl('fidelidad-carga-volver')?.addEventListener('click', fidelidadCargaClickVolver);
     fidelidadEl('fidelidad-btn-cambiar')?.addEventListener('click', fidelidadCambiarNumero);
     fidelidadEl('cliente-telefono')?.addEventListener('input', fidelidadProgramarConsultaPremios);
     // La config y el progreso se piden después del primer render, sin bloquear nada.

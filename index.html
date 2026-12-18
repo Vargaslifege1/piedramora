@@ -360,6 +360,22 @@
       </div>
 
       <p id="fidelidad-estado" class="fidelidad-estado" role="status" aria-live="polite" hidden></p>
+
+      <!-- Carga de las acciones del cliente (la maneja main.js): copia la composición de la tarjeta de entrada -->
+      <div id="fidelidad-cargando" class="fidelidad-cargando fidelidad-escaparate" hidden>
+        <img class="fidelidad-carga-logo" src="assets/logo.webp" alt="" width="96" height="96" decoding="async">
+        <h3 id="fidelidad-carga-titulo" class="fidelidad-titulo fidelidad-inv-titulo" aria-hidden="true"></h3>
+        <div id="fidelidad-carga-sellos" class="fidelidad-sellos" aria-hidden="true"></div>
+        <ul id="fidelidad-carga-lineas" class="fidelidad-inv-lineas">
+          <li id="fidelidad-carga-espera" class="fidelidad-carga-estado" role="status" aria-live="polite"><span id="fidelidad-carga-texto"></span></li>
+          <li id="fidelidad-carga-error" class="fidelidad-carga-estado" role="alert" hidden>No pudimos buscar tus datos</li>
+        </ul>
+        <p id="fidelidad-carga-letra" class="fidelidad-inv-letra fidelidad-carga-letra" aria-hidden="true"></p>
+        <div class="fidelidad-acciones fidelidad-carga-acciones">
+          <button type="button" id="fidelidad-carga-reintentar" class="fidelidad-btn">Reintentar</button>
+          <button type="button" id="fidelidad-carga-volver" class="fidelidad-btn-link">Volver</button>
+        </div>
+      </div>
     </div>
   </section>
 
