@@ -2888,7 +2888,6 @@ function abrirModalPersonalizacion(prod) {
   const contLista = document.getElementById('adicionales-lista-container');
   const cantVal = document.getElementById('adicionales-cantidad-valor');
   const btnMenos = document.getElementById('adicionales-cantidad-menos');
-  const validacionEl = document.getElementById('adicionales-validacion');
 
   if (!panel || !overlay) return;
 
@@ -2914,13 +2913,6 @@ function abrirModalPersonalizacion(prod) {
   }
   if (cantVal) cantVal.textContent = '1';
   if (btnMenos) btnMenos.disabled = true;
-  if (validacionEl) {
-    validacionEl.hidden = true;
-    validacionEl.textContent = soloPan
-      ? 'Elegí el tipo de pan para continuar.'
-      : 'Elegí una opción para continuar.';
-  }
-
   if (variaciones && Array.isArray(variaciones.opciones) && variaciones.opciones.length > 0) {
     const wrap = document.createElement('div');
     wrap.className = 'modal-seccion-opciones';
@@ -3043,7 +3035,6 @@ function actualizarPrecioModalPersonalizacion() {
   const totalConCantidad = unitarioFinal * cantidadPersonalizacion;
 
   const btnConfirmar = document.getElementById('btn-confirmar-adicionales');
-  const validacionEl = document.getElementById('adicionales-validacion');
 
   const variaciones = obtenerVariacionesModal(productoEnPersonalizacion);
   const esObligatorio = !!(variaciones && variaciones.obligatorio);
@@ -3052,16 +3043,20 @@ function actualizarPrecioModalPersonalizacion() {
   if (esObligatorio && !tieneSeleccion) {
     if (btnConfirmar) {
       btnConfirmar.disabled = true;
-      btnConfirmar.textContent = 'ELEGÍ UNA OPCIÓN PARA CONTINUAR';
+      btnConfirmar.textContent = textoFaltaElegir(variaciones);
     }
-    if (validacionEl) validacionEl.hidden = false;
   } else {
     if (btnConfirmar) {
       btnConfirmar.disabled = false;
       btnConfirmar.textContent = `AGREGAR ${cantidadPersonalizacion} AL PEDIDO — ${formatearPrecioAR(totalConCantidad)}`;
     }
-    if (validacionEl) validacionEl.hidden = true;
   }
+}
+
+// El botón deshabilitado dice qué falta: "Falta elegir: como la deseas" / "Elegí el tipo de pan".
+function textoFaltaElegir(variaciones) {
+  const titulo = String((variaciones && variaciones.titulo) || 'una opción').replace(/[¿?:]/g, '').trim();
+  return /^eleg/i.test(titulo) ? titulo : `Falta elegir: ${titulo}`;
 }
 
 document.getElementById('adicionales-cantidad-mas')?.addEventListener('click', () => {
@@ -3706,6 +3701,11 @@ function mostrarPedidoRecibido({ pedido, esFallback, total, modalidad, premioTex
 }
 
 document.getElementById('pedido-recibido-cerrar')?.addEventListener('click', () => {
+  cerrarPedidoRecibido();
+  cerrarModalCheckout();
+});
+
+document.getElementById('pedido-recibido-x')?.addEventListener('click', () => {
   cerrarPedidoRecibido();
   cerrarModalCheckout();
 });
@@ -5232,7 +5232,7 @@ document.getElementById('checkout-form')?.addEventListener('submit', async (e) =
     cupon: premioUsado ? null : (cuponAplicado ? cuponAplicado.codigo : null),
     premioId: premioUsado ? premioUsado.id : null
   }));
-  const botonEnviar = document.querySelector('#checkout-form button[type="submit"]');
+  const botonEnviar = document.getElementById('checkout-btn-enviar');
   if (botonEnviar) {
     botonEnviar.disabled = true;
     botonEnviar.dataset.textoOriginal = botonEnviar.textContent;

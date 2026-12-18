@@ -3120,18 +3120,6 @@ box-shadow:0 8px 30px rgba(0,0,0,.35);
   white-space: nowrap;
 }
 
-.adicionales-validacion {
-  margin: 0 0 10px;
-  color: #ff9a9d;
-  font-size: 0.76rem;
-  font-weight: 600;
-  line-height: 1.4;
-}
-
-.adicionales-validacion[hidden] {
-  display: none;
-}
-
 .adicionales-cantidad-fila {
   display: flex;
   align-items: center;
@@ -3205,10 +3193,6 @@ box-shadow:0 8px 30px rgba(0,0,0,.35);
   letter-spacing: 0.5px;
 }
 
-.adicionales-panel .btn-confirmar-whatsapp {
-  margin-top: 14px;
-}
-
 .adicionales-panel .btn-confirmar-whatsapp:disabled,
 .adicionales-panel .btn-confirmar-whatsapp:disabled:hover {
   opacity: 0.45;
@@ -3216,12 +3200,6 @@ box-shadow:0 8px 30px rgba(0,0,0,.35);
   filter: none;
   transform: none;
   box-shadow: none;
-}
-
-@media (max-width: 767px) {
-  .adicionales-panel {
-    max-height: 90vh;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -7001,4 +6979,77 @@ body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
   .fidelidad-bloque-int > * { transition: none; }
   .fidelidad-cargando, .fidelidad-cargando.saliendo { animation: none; transition: none; }
   .fidelidad-carga-logo, .fidelidad-sello.destello { animation: none; }
+}
+
+/* ===== Paneles que suben desde abajo: encabezado y pie fijos, solo scrollea el medio ===== */
+.checkout-body { min-height: 0; overscroll-behavior: contain; padding-bottom: 16px; }
+.panel-pie {
+  flex: 0 0 auto;
+  padding: 10px 18px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: var(--color-fondo);
+  border-top: 1px solid rgba(227, 30, 36, 0.25);
+}
+.panel-pie .btn-confirmar-whatsapp { margin: 0; min-height: 50px; }
+.panel-pie .checkout-boton-nota { margin: 6px 0 0; }
+.checkout-cerrar-btn,
+.pedido-recibido-x {
+  width: 44px;
+  height: 44px;
+  border: 1.5px solid var(--color-texto);
+  border-radius: 50%;
+  background: var(--color-card);
+  color: var(--color-texto);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+.checkout-cerrar-btn svg { width: 22px; height: 22px; }
+/* Pedido recibido y calificación scrollean enteros: la X y el botón quedan pegados */
+.pedido-recibido-x {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  float: right;
+  margin: -16px -12px 0 0;
+  font-size: 1.6rem;
+  line-height: 1;
+}
+.calificar-x {
+  position: sticky;
+  top: -22px;
+  z-index: 2;
+  float: right;
+  margin: -22px -14px 0 0;
+  border: 1.5px solid var(--color-texto);
+  border-radius: 50%;
+  background: var(--color-card);
+  color: var(--color-texto);
+}
+.panel-pie-fijo { position: sticky; z-index: 1; background: var(--color-fondo); clear: both; }
+.pedido-recibido .panel-pie-fijo { bottom: -24px; margin: 0 -22px -24px; padding: 10px 22px calc(14px + env(safe-area-inset-bottom, 0px)); }
+.calificar-panel .panel-pie-fijo { bottom: -22px; margin: 12px -18px -22px; padding: 10px 18px calc(12px + env(safe-area-inset-bottom, 0px)); }
+.calificar-panel .panel-pie-fijo .calificar-enviar { margin-top: 0; }
+.confirmacion-panel { max-height: calc(100dvh - 32px); }
+
+/* Alto real visible (no 92vh, que no descuenta las barras del navegador). El % es el respaldo sin dvh. */
+@media (max-width: 767px) {
+  .checkout-panel,
+  .pedido-recibido,
+  .calificar-panel {
+    max-height: calc(100% - 12px);
+    max-height: calc(100dvh - 12px);
+  }
+}
+/* Pantallas bajas (o con las barras puestas): encabezado y pie compactos */
+@media (max-width: 767px) and (max-height: 720px) {
+  .checkout-panel .checkout-header { padding: 6px 12px; }
+  .checkout-panel .checkout-header h3 { font-size: 1.05rem; }
+  .adicionales-panel .adicionales-eyebrow { font-size: 0.6rem; }
+  .checkout-body { padding-top: 10px; padding-bottom: 10px; }
+  .panel-pie { padding: 6px 12px calc(6px + env(safe-area-inset-bottom, 0px)); }
+  .panel-pie .btn-confirmar-whatsapp { min-height: 46px; padding-top: 10px; padding-bottom: 10px; }
+  .panel-pie .checkout-boton-nota { margin-top: 2px; font-size: 0.72rem; }
+}
+/* Con el teclado abierto queda muy poco alto: se oculta la nota */
+@media (max-height: 460px) {
+  .panel-pie .checkout-boton-nota { display: none; }
 }
