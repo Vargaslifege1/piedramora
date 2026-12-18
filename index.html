@@ -99,6 +99,7 @@
   <!-- Google Analytics 4 -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-03X6WP8YYT"></script>
   <script>
+    var pmDebugGA = false;
     // Visitas propias: ?pm_nomedir=1 activa, ?pm_nomedir=0 desactiva (flag en localStorage).
     // También lo activa el login del admin. Con el flag, GA queda apagado en este navegador.
     try {
@@ -106,8 +107,14 @@
       var pmParam = pmUrl.searchParams.get('pm_nomedir');
       if (pmParam === '1') window.localStorage.setItem('pm_no_medir', '1');
       else if (pmParam === '0') window.localStorage.removeItem('pm_no_medir');
-      if (pmParam !== null) {
+      // Depuración (DebugView de GA4): ?pm_debug=1 vale solo para esta pestaña (sessionStorage); ?pm_debug=0 la apaga.
+      var pmDbg = pmUrl.searchParams.get('pm_debug');
+      if (pmDbg === '1') window.sessionStorage.setItem('pm_debug', '1');
+      else if (pmDbg === '0') window.sessionStorage.removeItem('pm_debug');
+      pmDebugGA = window.sessionStorage.getItem('pm_debug') === '1';
+      if (pmParam !== null || pmDbg !== null) {
         pmUrl.searchParams.delete('pm_nomedir');
+        pmUrl.searchParams.delete('pm_debug');
         window.history.replaceState(null, '', pmUrl.pathname + pmUrl.search + pmUrl.hash);
       }
       if (window.localStorage.getItem('pm_no_medir') === '1') window['ga-disable-G-03X6WP8YYT'] = true;
@@ -115,7 +122,7 @@
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
-    gtag('config', 'G-03X6WP8YYT');
+    gtag('config', 'G-03X6WP8YYT', pmDebugGA ? { debug_mode: true } : {});
   </script>
 
   <script type="application/ld+json">
@@ -825,7 +832,7 @@
         </label>
 
         <p id="checkout-privacidad" class="checkout-privacidad">
-          Usamos tu nombre, teléfono y dirección o ubicación solo para gestionar tu pedido y contactarte por él. Los datos se guardan en nuestro sistema. Podés pedir acceso, rectificación o supresión de tus datos <span id="checkout-privacidad-wa">escribiéndonos por WhatsApp</span>. La Agencia de Acceso a la Información Pública es el órgano de control de la Ley 25.326.
+          Usamos tu nombre, teléfono y dirección o ubicación solo para gestionar tu pedido y contactarte por él. Los datos se guardan en nuestro sistema. Podés pedir acceso, rectificación o supresión de tus datos <span id="checkout-privacidad-wa">escribiéndonos por WhatsApp</span>. La Agencia de Acceso a la Información Pública es el órgano de control de la Ley 25.326. Usamos Google Analytics para estadísticas de uso, sin datos personales.
         </p>
 
         <button type="submit" id="checkout-btn-enviar" class="btn-confirmar-whatsapp">

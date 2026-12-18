@@ -517,6 +517,9 @@
     focoPrevio?.focus?.();
   }
 
+  $('encargos-abrir')?.addEventListener('click', () => {
+    try { trackearClicPortada('encargos', sucursalPortada()); } catch (e) { /* sin analítica */ }
+  });
   $('encargos-abrir')?.addEventListener('click', abrir);
   $('encargos-cerrar').addEventListener('click', cerrar);
   $('encargos-ok-listo').addEventListener('click', cerrar);
