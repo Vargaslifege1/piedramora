@@ -6909,9 +6909,9 @@ function fidelidadCambiarNumero() {
 
 /* --- Estado de carga de las acciones del cliente (Ver mi progreso, formulario, Actualizar) ---
    La consulta pasiva de la barra NO lo usa: ahí no hay overlay. */
-const FIDELIDAD_CARGA_MIN_MS = 1800;    // una pasada completa de la secuencia (10º encendido ~1,65 s); solo con espera real y sin reduced-motion
+const FIDELIDAD_CARGA_MIN_MS = 3000;    // una pasada completa de la secuencia (10º encendido ~2,75 s); solo con espera real y sin reduced-motion
 const FIDELIDAD_CARGA_YA_CASI_MS = 1500;
-const FIDELIDAD_CARGA_PASO_MS = 150;
+const FIDELIDAD_CARGA_PASO_MS = 250;
 let fidelidadCarga = { timers: [], intervalo: 0, foco: null, alFin: null, activa: false };
 
 function fidelidadReducirMovimiento() {
