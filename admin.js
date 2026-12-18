@@ -5,8 +5,8 @@
   const RUTA_CARTA_LOCAL = 'data/cartas.json';
   const BUCKET_IMAGENES = 'carta-imagenes';
   const TAMANO_MAXIMO_IMAGEN = 5 * 1024 * 1024;
-  const LADO_MAXIMO_IMAGEN = 800; // lado largo al subir (la foto más grande se ve a ~250 px)
-  const CALIDAD_IMAGEN = 0.78;
+  const LADO_MAXIMO_IMAGEN = 600; // lado largo al subir (la foto más grande se ve a 240 px; 600 cubre pantallas 2x con margen)
+  const CALIDAD_IMAGEN = 0.75;
   const TIPOS_IMAGEN = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif'];
   const CLAVE_PREF_SONIDO = 'piedraMoraAdminSonido';
   const CLAVE_PREF_VOLUMEN = 'piedraMoraAdminVolumen';
