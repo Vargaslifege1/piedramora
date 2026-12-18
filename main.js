@@ -4151,19 +4151,21 @@ function renderizarListaCheckout() {
 
     const nombre = document.createElement('span');
     nombre.className = 'checkout-item-nombre';
-    nombre.textContent = `${item.cantidad} × ${item.nombre}`;
+    nombre.textContent = item.nombre; // la cantidad ya está en el selector
     info.appendChild(nombre);
-
-    const unitario = document.createElement('span');
-    unitario.className = 'checkout-item-unitario';
-    unitario.textContent = `${formatearPrecioAR(item.precio)} c/u`;
-    info.appendChild(unitario);
 
     const especificaciones = obtenerEspecificacionesLinea(item);
     if (especificaciones.length > 0) {
       const extras = document.createElement('span');
       extras.className = 'checkout-item-extras';
-      extras.textContent = especificaciones.join(' · ');
+      // Primero la variante; los adicionales con "+" y sin el "Extra" final. Cada parte no se corta sola.
+      const conVariante = item.variacion && item.variacion.nombre ? 1 : 0;
+      especificaciones.forEach((parte, i) => {
+        const trozo = document.createElement('span');
+        const texto = i < conVariante ? parte : `+ ${String(parte).replace(/\s+extra$/i, '')}`;
+        trozo.textContent = i < especificaciones.length - 1 ? `${texto} ·` : texto;
+        extras.append(trozo, ' ');
+      });
       info.appendChild(extras);
     }
 
@@ -4179,11 +4181,20 @@ function renderizarListaCheckout() {
     acciones.className = 'checkout-item-acciones';
     acciones.append(crearSelectorCantidadMini(item), crearBotonEliminarLinea(item, 'btn-eliminar-item'));
 
+    const precio = document.createElement('div');
+    precio.className = 'checkout-item-precio';
     const subtotal = document.createElement('span');
     subtotal.className = 'checkout-item-subtotal';
     subtotal.textContent = formatearPrecioAR(subtotalItem);
+    precio.appendChild(subtotal);
+    if (item.cantidad > 1) {
+      const unitario = document.createElement('span');
+      unitario.className = 'checkout-item-unitario';
+      unitario.textContent = `${formatearPrecioAR(item.precio)} c/u`;
+      precio.appendChild(unitario);
+    }
 
-    fila.append(info, acciones, subtotal);
+    fila.append(info, precio, acciones);
     contLista.appendChild(fila);
   });
 

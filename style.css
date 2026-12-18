@@ -7071,3 +7071,22 @@ body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
 @media (max-width: 767px) {
   .pm-avisos { bottom: calc(104px + env(safe-area-inset-bottom, 0px)); pointer-events: none; }
 }
+
+/* Resumen del pedido: tarjeta compacta, precio a la derecha del nombre y controles abajo */
+#checkout-lista-items .checkout-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "info precio" "acciones acciones";
+  align-items: start;
+  gap: 6px 10px;
+  padding: 10px 12px;
+}
+#checkout-lista-items .checkout-item-info { grid-area: info; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+#checkout-lista-items .checkout-item-nombre { overflow-wrap: anywhere; }
+#checkout-lista-items .checkout-item-extras > span { display: inline-block; }
+#checkout-lista-items .checkout-item-precio { grid-area: precio; display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; }
+#checkout-lista-items .checkout-item-subtotal { margin: 0; text-align: right; }
+#checkout-lista-items .checkout-item-acciones { grid-area: acciones; margin: 0; justify-content: flex-start; }
+#checkout-lista-items .mini-selector-cantidad { padding: 0 2px; }
+#checkout-lista-items .mini-cantidad-btn { width: 44px; height: 44px; }
+#checkout-lista-items .btn-eliminar-item { width: 44px; height: 44px; }
