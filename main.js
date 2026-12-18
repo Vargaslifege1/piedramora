@@ -6909,7 +6909,7 @@ function fidelidadCambiarNumero() {
 
 /* --- Estado de carga de las acciones del cliente (Ver mi progreso, formulario, Actualizar) ---
    La consulta pasiva de la barra NO lo usa: ahí no hay overlay. */
-const FIDELIDAD_CARGA_MIN_MS = 800;     // mínimo visible cuando hubo espera real
+const FIDELIDAD_CARGA_MIN_MS = 1800;    // una pasada completa de la secuencia (10º encendido ~1,65 s); solo con espera real y sin reduced-motion
 const FIDELIDAD_CARGA_YA_CASI_MS = 1500;
 const FIDELIDAD_CARGA_PASO_MS = 150;
 let fidelidadCarga = { timers: [], intervalo: 0, foco: null, alFin: null, activa: false };
@@ -7072,7 +7072,7 @@ async function fidelidadConCarga({ trabajo, alExito, alError, alFin }) {
       fidelidadCargaMostrarError(); // el error se muestra enseguida, sin espera falsa
       return;
     }
-    const resto = FIDELIDAD_CARGA_MIN_MS - (Date.now() - inicio);
+    const resto = fidelidadReducirMovimiento() ? 0 : FIDELIDAD_CARGA_MIN_MS - (Date.now() - inicio);
     if (resto > 0) await new Promise((r) => setTimeout(r, resto));
     if (token !== fidelidadConsultaToken) return;
     alExito(resultado);
