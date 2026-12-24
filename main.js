@@ -3649,7 +3649,7 @@ function cerrarPedidoRecibido() {
   }, 200);
 }
 
-function mostrarPedidoRecibido({ pedido, esFallback, total, modalidad, premioTexto, programadoPara }) {
+function mostrarPedidoRecibido({ pedido, esFallback, total, modalidad, premioTexto, programadoPara, linkWhatsapp }) {
   const overlay = document.getElementById('pedido-recibido-overlay');
   const panel = document.getElementById('pedido-recibido');
   if (!overlay || !panel) return;
@@ -3669,10 +3669,11 @@ function mostrarPedidoRecibido({ pedido, esFallback, total, modalidad, premioTex
 
   const numeroOrden = pedido && pedido.numero_orden ? String(pedido.numero_orden) : '';
 
-  if (titulo) titulo.textContent = esFallback ? 'Pedido enviado por WhatsApp' : (programadoPara ? '¡Pedido programado!' : '¡Pedido recibido!');
+  // El pedido todavía no llegó al local hasta que el cliente toca Enviar en WhatsApp: sin ✓ ni "recibido".
+  if (titulo) titulo.textContent = '¡Casi listo! Falta un paso';
   if (icono) {
-    icono.classList.toggle('es-aviso', !!esFallback);
-    icono.textContent = esFallback ? '!' : '✓';
+    icono.classList.add('es-aviso');
+    icono.textContent = '!';
   }
   if (numero) {
     numero.hidden = esFallback || !numeroOrden;
@@ -3681,14 +3682,19 @@ function mostrarPedidoRecibido({ pedido, esFallback, total, modalidad, premioTex
   if (totalEl) totalEl.textContent = formatearPrecioAR(Number(total) || 0);
   if (modalidadEl) modalidadEl.textContent = modalidad || '-';
   if (aviso) {
-    const textoProgramado = programadoPara
-      ? `Pedido PROGRAMADO para el ${diaMesAR(programadoPara)} a las ${horaAR(programadoPara)}. Lo confirmamos cuando abramos.`
-      : '';
-    aviso.textContent = textoProgramado
-      ? textoProgramado
-      : (esFallback
-        ? 'Tu pedido se envía por WhatsApp. Esperá nuestra confirmación.'
-        : 'Enviá el mensaje de WhatsApp que se abrió para que lo confirmemos.');
+    aviso.textContent = esFallback
+      ? 'Tu pedido todavía no quedó registrado. Tocá Enviar en WhatsApp para que nos llegue.'
+      : (programadoPara
+        ? `Tu pedido quedó guardado y programado para el ${diaMesAR(programadoPara)} a las ${horaAR(programadoPara)}. Tocá Enviar en WhatsApp para que lo confirmemos.`
+        : 'Tu pedido quedó guardado. Tocá Enviar en WhatsApp para que lo preparemos.');
+  }
+  // Toque directo del cliente sobre un enlace: el navegador no lo bloquea como una ventana emergente.
+  const reabrir = document.getElementById('pedido-recibido-reabrir');
+  if (reabrir) {
+    const hayLink = typeof linkWhatsapp === 'string' && linkWhatsapp.indexOf('https://wa.me/') === 0;
+    if (hayLink) reabrir.setAttribute('href', linkWhatsapp);
+    else reabrir.removeAttribute('href');
+    reabrir.hidden = !hayLink;
   }
   if (filaTiempo) filaTiempo.hidden = true;
   if (tiempoEl) tiempoEl.textContent = '';
@@ -3721,15 +3727,7 @@ document.getElementById('pedido-recibido-cerrar')?.addEventListener('click', () 
   cerrarModalCheckout();
 });
 
-document.getElementById('pedido-recibido-x')?.addEventListener('click', () => {
-  cerrarPedidoRecibido();
-  cerrarModalCheckout();
-});
-
-document.getElementById('pedido-recibido-overlay')?.addEventListener('click', () => {
-  cerrarPedidoRecibido();
-  cerrarModalCheckout();
-});
+// Esta pantalla solo se cierra con "Volver a la carta": ni la X, ni tocar afuera, ni Escape.
 
 function actualizarEtiquetasPago() {
   document.querySelectorAll('[data-tipo-pago]').forEach(btn => {
@@ -5470,7 +5468,8 @@ document.getElementById('checkout-form')?.addEventListener('submit', async (e) =
       total: totalesMensaje.total,
       modalidad: tipoEntrega,
       premioTexto: pedidoGuardado && premioUsado ? fidelidadDescribirPremio(premioUsado) : '',
-      programadoPara: programadoMostrar
+      programadoPara: programadoMostrar,
+      linkWhatsapp: link
     });
 
     pmPedidoConfirmado = true;
@@ -5898,7 +5897,6 @@ document.addEventListener('keydown', (e) => {
   if (pedidoRecibido && !pedidoRecibido.hidden) {
     if (e.key === 'Escape') {
       e.preventDefault();
-      cerrarPedidoRecibido();
       return;
     }
     if (e.key === 'Tab') {
