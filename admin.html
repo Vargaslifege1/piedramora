@@ -152,18 +152,55 @@
             <p class="admin-ayuda">Cambios en cómo se ve la página pública.</p>
           </div>
         </div>
-        <section class="admin-card" aria-labelledby="tema-navidad-titulo">
+        <section class="admin-card admin-card-tema" aria-labelledby="tema-navidad-titulo">
           <h3 id="tema-navidad-titulo">Tema navideño</h3>
-          <p class="admin-ayuda">Nieve, gorrito en el logo, guirnalda y saludo. Se mantiene hasta que lo apagues. Quien tenga la página abierta lo ve al recargar.</p>
-          <label class="admin-campo admin-campo-check">
-            <span>Mostrar el tema navideño</span>
-            <input id="tema-navidad-activo" type="checkbox" disabled>
+          <p class="admin-ayuda">Nieve, gorrito de Santa en el logo, guirnalda y saludo. En "Automático" se apaga solo en la fecha indicada. Las fechas son hora de Argentina. Quien tenga la página abierta lo ve al recargar.</p>
+          <label class="admin-campo">
+            <span>Cómo se prende</span>
+            <select id="tema-navidad-modo" disabled>
+              <option value="auto">Automático (por las fechas de abajo)</option>
+              <option value="on">Siempre prendido</option>
+              <option value="off">Siempre apagado</option>
+            </select>
+          </label>
+          <label class="admin-campo">
+            <span>Se apaga el (hora de Argentina)</span>
+            <input id="tema-navidad-hasta" type="datetime-local" disabled>
           </label>
           <div class="admin-pedidos-acciones">
             <button type="button" id="btn-tema-navidad-guardar" class="btn-primario" disabled>Guardar</button>
             <a class="btn-secundario" href="index.html?tema=navidad" target="_blank" rel="noopener">Ver vista previa</a>
           </div>
+          <p id="tema-navidad-resumen" class="admin-ayuda"></p>
           <p id="tema-navidad-estado" class="admin-estado" aria-live="polite"></p>
+        </section>
+        <section class="admin-card admin-card-tema" aria-labelledby="tema-ano-nuevo-titulo">
+          <h3 id="tema-ano-nuevo-titulo">Tema Año Nuevo</h3>
+          <p class="admin-ayuda">Dorado: destellos, gorro de fiesta en el logo, tarjeta de bienvenida y "¡Feliz 2027!". En "Automático" se prende y se apaga solo en las fechas indicadas. Si los dos temas quedan prendidos, gana este. Los textos están en js/core/festivo.js.</p>
+          <label class="admin-campo">
+            <span>Cómo se prende</span>
+            <select id="tema-ano-nuevo-modo" disabled>
+              <option value="auto">Automático (por las fechas de abajo)</option>
+              <option value="on">Siempre prendido</option>
+              <option value="off">Siempre apagado</option>
+            </select>
+          </label>
+          <label class="admin-campo">
+            <span>Se prende el (hora de Argentina)</span>
+            <input id="tema-ano-nuevo-desde" type="datetime-local" disabled>
+          </label>
+          <label class="admin-campo">
+            <span>Se apaga el (hora de Argentina)</span>
+            <input id="tema-ano-nuevo-hasta" type="datetime-local" disabled>
+          </label>
+          <div class="admin-pedidos-acciones">
+            <button type="button" id="btn-tema-ano-nuevo-guardar" class="btn-primario" disabled>Guardar</button>
+            <a class="btn-secundario" href="index.html?tema=ano-nuevo" target="_blank" rel="noopener">Ver vista previa</a>
+            <a class="btn-secundario" href="index.html?tema=ano-nuevo&amp;bienvenida=antes" target="_blank" rel="noopener">Tarjeta de antes del 1/1</a>
+            <a class="btn-secundario" href="index.html?tema=ano-nuevo&amp;bienvenida=feliz" target="_blank" rel="noopener">Tarjeta del 1/1</a>
+          </div>
+          <p id="tema-ano-nuevo-resumen" class="admin-ayuda"></p>
+          <p id="tema-ano-nuevo-estado" class="admin-estado" aria-live="polite"></p>
         </section>
       </section>
 
@@ -1096,6 +1133,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous" defer></script>
   <script src="js/core/utils.js" defer></script>
+  <script src="js/core/festivo.js" defer></script>
   <script src="js/core/carta-ids.js" defer></script>
   <script src="js/admin-encargos.js" defer></script>
   <script src="admin.js" defer></script>

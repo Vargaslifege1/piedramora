@@ -5142,59 +5142,132 @@
     return adminRol === 'dueno' && !adminRolError;
   }
 
-  function temaNavidadEls() {
+  // Temas de fiesta (Año Nuevo): filas config_negocio 'tema_navidad' y 'tema_ano_nuevo' con
+  // { modo: 'auto' | 'on' | 'off', desde, hasta } (fechas ISO con -03:00). Reglas: js/core/festivo.js.
+  const TEMAS_FESTIVOS = {
+    navidad: { id: 'navidad', clave: 'tema_navidad', cfg: 'navidad', conDesde: false, nombre: 'Navidad' },
+    'ano-nuevo': { id: 'ano-nuevo', clave: 'tema_ano_nuevo', cfg: 'anoNuevo', conDesde: true, nombre: 'Año Nuevo' }
+  };
+
+  function temaFestivoEls(id) {
     return {
-      activo: document.getElementById('tema-navidad-activo'),
-      guardar: document.getElementById('btn-tema-navidad-guardar'),
-      estado: document.getElementById('tema-navidad-estado')
+      modo: document.getElementById('tema-' + id + '-modo'),
+      desde: document.getElementById('tema-' + id + '-desde'),
+      hasta: document.getElementById('tema-' + id + '-hasta'),
+      guardar: document.getElementById('btn-tema-' + id + '-guardar'),
+      resumen: document.getElementById('tema-' + id + '-resumen'),
+      estado: document.getElementById('tema-' + id + '-estado')
     };
   }
 
-  async function cargarTemaNavidad() {
-    const e = temaNavidadEls();
-    if (!cliente || !e.activo || !puedeVerSitio()) return;
-    e.activo.disabled = true;
-    e.guardar.disabled = true;
-    mostrarEstado(e.estado, 'Cargando...');
+  function fechaLegibleAR(ms) {
+    const campo = window.PM_FESTIVO.aCampoAR(ms); // AAAA-MM-DDTHH:mm en hora de Argentina
+    if (!campo) return '';
+    return campo.slice(8, 10) + '/' + campo.slice(5, 7) + '/' + campo.slice(0, 4) + ' ' + campo.slice(11, 16);
+  }
+
+  // Qué está pasando ahora con ese tema, en palabras (con los valores que hay en pantalla).
+  function resumenTemaFestivo(tema) {
+    const F = window.PM_FESTIVO;
+    const e = temaFestivoEls(tema.id);
+    const t = {
+      modo: e.modo.value,
+      desde: tema.conDesde ? F.deCampoAR(e.desde.value) : null,
+      hasta: F.deCampoAR(e.hasta.value)
+    };
+    const ahora = Date.now();
+    if (t.modo === 'on') return 'Ahora: prendido, sin fecha de fin (manual).';
+    if (t.modo === 'off') return 'Ahora: apagado (manual).';
+    if (F.activo(t, ahora)) return 'Ahora: prendido. Se apaga solo el ' + fechaLegibleAR(t.hasta) + '.';
+    if (t.desde !== null && ahora < t.desde) return 'Ahora: apagado. Se prende solo el ' + fechaLegibleAR(t.desde) + '.';
+    return 'Ahora: apagado. Terminó el ' + fechaLegibleAR(t.hasta) + '.';
+  }
+
+  function pintarTemaFestivo(tema, valor) {
+    const F = window.PM_FESTIVO;
+    const e = temaFestivoEls(tema.id);
+    const t = F.normalizar(valor, F.CONFIG[tema.cfg]);
+    e.modo.value = t.modo;
+    if (tema.conDesde) e.desde.value = F.aCampoAR(t.desde);
+    e.hasta.value = F.aCampoAR(t.hasta);
+    e.resumen.textContent = resumenTemaFestivo(tema);
+  }
+
+  async function cargarTemasFestivos() {
+    if (!cliente || !puedeVerSitio() || !window.PM_FESTIVO) return;
+    const temas = Object.values(TEMAS_FESTIVOS);
+    temas.forEach(tema => {
+      const e = temaFestivoEls(tema.id);
+      [e.modo, e.desde, e.hasta, e.guardar].forEach(c => { if (c) c.disabled = true; });
+      mostrarEstado(e.estado, 'Cargando...');
+    });
     try {
       const { data, error } = await cliente
         .from('config_negocio')
-        .select('valor')
-        .eq('clave', 'tema_navidad')
-        .maybeSingle();
+        .select('clave,valor')
+        .in('clave', temas.map(t => t.clave));
       if (error) throw error;
-      if (!data) {
-        mostrarEstado(e.estado, 'Falta aplicar la migración 038 en la base.', 'error');
-        return;
-      }
-      e.activo.checked = !!(data.valor && data.valor.activo === true);
-      e.activo.disabled = false;
-      e.guardar.disabled = false;
-      mostrarEstado(e.estado, e.activo.checked ? 'Ahora está prendido.' : 'Ahora está apagado.');
+      temas.forEach(tema => {
+        const e = temaFestivoEls(tema.id);
+        const fila = (data || []).find(f => f.clave === tema.clave);
+        pintarTemaFestivo(tema, fila ? fila.valor : null);
+        [e.modo, e.desde, e.hasta, e.guardar].forEach(c => { if (c) c.disabled = false; });
+        mostrarEstado(e.estado, fila ? '' : 'Todavía no se guardó nada: rigen las fechas de por defecto.');
+      });
     } catch (error) {
-      console.warn('No se pudo leer el tema navideño:', error);
-      mostrarEstado(e.estado, 'No se pudo leer el estado. Volvé a abrir la pestaña.', 'error');
+      console.warn('No se pudo leer el estado de los temas:', error);
+      temas.forEach(tema => mostrarEstado(temaFestivoEls(tema.id).estado, 'No se pudo leer el estado. Volvé a abrir la pestaña.', 'error'));
     }
   }
 
-  async function guardarTemaNavidad() {
-    const e = temaNavidadEls();
-    if (!cliente || !e.activo || !puedeVerSitio()) return;
-    const activo = e.activo.checked;
+  async function guardarTemaFestivo(tema) {
+    const F = window.PM_FESTIVO;
+    const e = temaFestivoEls(tema.id);
+    if (!cliente || !e.modo || !puedeVerSitio() || !F) return;
+    const modo = e.modo.value;
+    const desde = tema.conDesde ? F.deCampoAR(e.desde.value) : null;
+    const hasta = F.deCampoAR(e.hasta.value);
+    if (modo === 'auto') {
+      if (hasta === null || (tema.conDesde && desde === null)) {
+        mostrarEstado(e.estado, 'En automático hace falta completar ' + (tema.conDesde ? 'las dos fechas.' : 'la fecha de fin.'), 'error');
+        return;
+      }
+      if (desde !== null && hasta <= desde) {
+        mostrarEstado(e.estado, 'La fecha de fin tiene que ser posterior a la de inicio.', 'error');
+        return;
+      }
+    }
+    const valor = { modo };
+    if (desde !== null) valor.desde = F.aISOAR(desde);
+    if (hasta !== null) valor.hasta = F.aISOAR(hasta);
+    // Compatibilidad con la página que todavía tenga cargada la versión anterior (lee "activo").
+    if (tema.id === 'navidad') valor.activo = modo !== 'off';
     e.guardar.disabled = true;
     mostrarEstado(e.estado, 'Guardando...');
     try {
       const { error } = await cliente
         .from('config_negocio')
-        .upsert([{ clave: 'tema_navidad', valor: { activo } }], { onConflict: 'clave' });
+        .upsert([{ clave: tema.clave, valor }], { onConflict: 'clave' });
       if (error) throw error;
-      mostrarEstado(e.estado, activo ? 'Guardado: el tema está prendido.' : 'Guardado: el tema está apagado.', 'ok');
+      e.resumen.textContent = resumenTemaFestivo(tema);
+      mostrarEstado(e.estado, 'Guardado. ' + e.resumen.textContent.replace('Ahora: ', 'Queda: '), 'ok');
     } catch (error) {
-      console.warn('No se pudo guardar el tema navideño:', error);
+      console.warn('No se pudo guardar el tema ' + tema.nombre + ':', error);
       mostrarEstado(e.estado, esErrorPermiso(error) ? 'No tenés permiso para cambiarlo.' : 'No se pudo guardar. Probá de nuevo.', 'error');
     } finally {
       e.guardar.disabled = false;
     }
+  }
+
+  function enlazarTemasFestivos() {
+    Object.values(TEMAS_FESTIVOS).forEach(tema => {
+      const e = temaFestivoEls(tema.id);
+      if (!e.modo) return;
+      e.guardar?.addEventListener('click', () => guardarTemaFestivo(tema));
+      [e.modo, e.desde, e.hasta].forEach(campo => {
+        campo?.addEventListener('change', () => { e.resumen.textContent = resumenTemaFestivo(tema); });
+      });
+    });
   }
 
   function actualizarEtiquetaValorCupon() {
@@ -7679,7 +7752,7 @@
     const esSitio = vista === 'sitio';
     const vistaSitio = document.getElementById('admin-vista-sitio');
     if (vistaSitio) vistaSitio.hidden = !esSitio;
-    if (esSitio && cliente) cargarTemaNavidad();
+    if (esSitio && cliente) cargarTemasFestivos();
     const esStats = vista === 'estadisticas';
     const vistaStats = document.getElementById('admin-vista-estadisticas');
     if (vistaStats) vistaStats.hidden = !esStats;
@@ -7886,7 +7959,7 @@
     if (el.btnNuevoCupon) el.btnNuevoCupon.addEventListener('click', () => abrirFormCupon(null));
     if (el.btnCuponesRecargar) el.btnCuponesRecargar.addEventListener('click', () => cargarCupones());
     conectarEventosCartelCupon();
-    temaNavidadEls().guardar?.addEventListener('click', guardarTemaNavidad);
+    enlazarTemasFestivos();
     [el.btnCancelarCupon, el.btnCerrarCupon].forEach(boton => {
       if (boton) boton.addEventListener('click', () => cerrarFormCupon());
     });
