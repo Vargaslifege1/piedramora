@@ -166,6 +166,9 @@
     btnPedidosActualizar: document.getElementById('btn-pedidos-actualizar'),
     pedidosEstado: document.getElementById('pedidos-estado'),
     pedidosAviso: document.getElementById('pedidos-aviso'),
+    pedidosAtrasados: document.getElementById('pedidos-atrasados'),
+    pedidosAtrasadosTexto: document.getElementById('pedidos-atrasados-texto'),
+    btnPedidosAtrasadosVer: document.getElementById('btn-pedidos-atrasados-ver'),
     agotadosEditando: document.getElementById('agotados-editando-nombre'),
     vistaDisponibilidad: document.getElementById('admin-vista-disponibilidad'),
     agotadosSucursalCampo: document.getElementById('agotados-sucursal-campo'),
@@ -2878,10 +2881,62 @@
   }
 
   function actualizarBadgePedidos() {
+    actualizarAvisoAtrasados();
     if (!el.pedidosBadge) return;
     const pendientes = contarPedidosNuevos();
     el.pedidosBadge.textContent = String(pendientes);
     el.pedidosBadge.hidden = pendientes === 0;
+  }
+
+  // Pendientes de días anteriores que el filtro actual no está mostrando (ej. el cliente no mandó el
+  // WhatsApp). Un programado a futuro no cuenta. Sin ninguno, el aviso queda oculto.
+  function pedidosPendientesAtrasados() {
+    const hoy = fechaArgentinaHoy();
+    return pedidos.filter(pedido => {
+      if (!pedidoCuentaComoVenta(pedido) || pedido.estado !== 'pendiente') return false;
+      if (!pedidoVisiblePorRol(pedido) || !pedidoRequiereAtencion(pedido)) return false;
+      const fecha = fechaPedidoArgentina(pedido.created_at);
+      return !!fecha && fecha < hoy && !pedidoCoincideFiltros(pedido);
+    });
+  }
+
+  function actualizarAvisoAtrasados() {
+    if (!el.pedidosAtrasados || !el.pedidosAtrasadosTexto) return;
+    const lista = pedidosPendientesAtrasados();
+    if (!lista.length) {
+      el.pedidosAtrasados.hidden = true;
+      el.pedidosAtrasadosTexto.textContent = '';
+      return;
+    }
+    const ayer = sumarDiasFecha(fechaArgentinaHoy(), -1);
+    const todosAyer = lista.every(pedido => fechaPedidoArgentina(pedido.created_at) === ayer);
+    const cantidad = lista.length;
+    el.pedidosAtrasadosTexto.textContent = `Tenés ${cantidad} ${cantidad === 1 ? 'pedido pendiente' : 'pedidos pendientes'} de ${todosAyer ? 'ayer' : 'días anteriores'}.`;
+    el.pedidosAtrasados.hidden = false;
+  }
+
+  // Lleva el tablero al día (o al rango) de esos pedidos, sin filtros de sucursal ni modalidad que los oculten.
+  function verPedidosAtrasados() {
+    const lista = pedidosPendientesAtrasados();
+    if (!lista.length) { actualizarAvisoAtrasados(); return; }
+    const fechas = lista.map(pedido => fechaPedidoArgentina(pedido.created_at)).sort();
+    const desde = fechas[0];
+    const hasta = fechas[fechas.length - 1];
+    pedidosModalidad = '';
+    pedidosVista = 'tablero';
+    if (el.pedidosFiltroSucursal && !el.pedidosFiltroSucursal.disabled) el.pedidosFiltroSucursal.value = '';
+    if (desde === hasta) {
+      pedidosPeriodo = 'dia';
+      pedidosFechaDia = desde;
+    } else {
+      pedidosPeriodo = 'personalizado';
+      pedidosFechaDia = desde;
+    }
+    if (el.pedidosFiltroDesde) el.pedidosFiltroDesde.value = desde;
+    if (el.pedidosFiltroHasta) el.pedidosFiltroHasta.value = hasta;
+    actualizarControlesPedidos();
+    renderPedidos();
+    if (el.pedidosTablero && el.pedidosTablero.scrollIntoView) el.pedidosTablero.scrollIntoView({ block: 'start' });
   }
 
   function columnaPedido(pedido) {
@@ -2988,6 +3043,7 @@
     el.pedidosLista.hidden = !esLista;
     if (esLista) renderPedidosLista();
     else renderPedidosTablero();
+    actualizarAvisoAtrasados();
   }
 
   function renderPedidosTablero() {
@@ -7724,6 +7780,7 @@
       el.pedidosFiltroHasta.addEventListener('change', () => aplicarCambioRangoPedidos('hasta'));
     }
     if (el.pedidosFiltroSucursal) el.pedidosFiltroSucursal.addEventListener('change', renderPedidos);
+    if (el.btnPedidosAtrasadosVer) el.btnPedidosAtrasadosVer.addEventListener('click', verPedidosAtrasados);
     el.pedidosVistaBtns.forEach(boton => {
       boton.addEventListener('click', () => {
         pedidosVista = boton.dataset.pedidosVista === 'lista' ? 'lista' : 'tablero';

@@ -398,6 +398,17 @@ p {
   font-size: 0.86rem;
 }
 
+.admin-pedidos-atrasados {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.admin-pedidos-atrasados[hidden] { display: none; }
+.admin-pedidos-atrasados .btn-secundario { flex: 0 0 auto; }
+
 .admin-aviso[data-tipo="error"] {
   border-color: rgba(227, 30, 36, 0.42);
   background: rgba(227, 30, 36, 0.09);
