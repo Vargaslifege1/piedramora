@@ -872,9 +872,8 @@
   <!-- MODAL DE PEDIDO RECIBIDO -->
   <div id="pedido-recibido-overlay" class="carta-overlay" hidden></div>
   <div id="pedido-recibido" class="pedido-recibido" role="dialog" aria-modal="true" aria-labelledby="pedido-recibido-titulo" hidden tabindex="-1">
-    <button type="button" id="pedido-recibido-x" class="pedido-recibido-x" aria-label="Cerrar">&times;</button>
-    <div id="pedido-recibido-icono" class="pedido-recibido-icono" aria-hidden="true">✓</div>
-    <h3 id="pedido-recibido-titulo" class="pedido-recibido-titulo">¡Pedido recibido!</h3>
+    <div id="pedido-recibido-icono" class="pedido-recibido-icono es-aviso" aria-hidden="true">!</div>
+    <h3 id="pedido-recibido-titulo" class="pedido-recibido-titulo">¡Casi listo! Falta un paso</h3>
     <p id="pedido-recibido-numero" class="pedido-recibido-numero"></p>
     <dl class="pedido-recibido-datos">
       <div>
@@ -893,7 +892,8 @@
     <p id="pedido-recibido-premio" class="pedido-recibido-premio" hidden></p>
     <p id="pedido-recibido-aviso" class="pedido-recibido-aviso"></p>
     <div class="panel-pie-fijo">
-      <button type="button" id="pedido-recibido-cerrar" class="btn-confirmar-whatsapp pedido-recibido-boton">Volver a la carta</button>
+      <a id="pedido-recibido-reabrir" class="btn-confirmar-whatsapp pedido-recibido-boton pedido-recibido-reabrir" href="#" target="_blank" rel="noopener noreferrer" hidden>Abrir WhatsApp de nuevo</a>
+      <button type="button" id="pedido-recibido-cerrar" class="pedido-recibido-secundario">Volver a la carta</button>
     </div>
   </div>
 

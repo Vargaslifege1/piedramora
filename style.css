@@ -2818,6 +2818,32 @@ box-shadow:0 8px 30px rgba(0,0,0,.35);
   margin-top: 0;
 }
 
+/* "Abrir WhatsApp de nuevo" es un enlace: se acomoda como el boton */
+.pedido-recibido-reabrir {
+  display: block;
+  box-sizing: border-box;
+  text-align: center;
+  text-decoration: none;
+}
+.pedido-recibido-reabrir[hidden] { display: none; }
+
+.pedido-recibido-secundario {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 10px;
+  padding: 10px 18px;
+  background: transparent;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  color: var(--color-texto);
+  font-family: 'Inter', sans-serif;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pedido-recibido-secundario:first-child { margin-top: 0; }
+
 @media (min-width: 768px) {
   .pedido-recibido {
     top: 50%;
