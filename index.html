@@ -153,13 +153,29 @@
 </head>
 
 <body class="portada-directa">
-  <!-- Tema navideño (038): clase antes de dibujar, con el último valor conocido (sin parpadeo) -->
+  <!-- Temas de fiesta (038, Año Nuevo): clase antes de dibujar, con la última configuración conocida
+       (sin parpadeo). Reglas completas y confirmación con el servidor: js/core/tema-festivo.js.
+       Cache pm_tema_cfg = { n: Navidad, a: Año Nuevo } con { m: modo, d: desde (ms), h: hasta (ms) }. -->
   <script>
     try {
-      var pmTema = new URLSearchParams(window.location.search).get('tema');
-      if (pmTema ? pmTema === 'navidad'
-        : (window.sessionStorage.getItem('pm_tema_vista') === '1' || window.localStorage.getItem('pm_tema_navidad') === '1')) {
-        document.body.classList.add('tema-navidad');
+      var pmQ = new URLSearchParams(window.location.search).get('tema'), pmT = null;
+      if (pmQ) {
+        pmT = pmQ === 'navidad' || pmQ === 'ano-nuevo' ? pmQ : null;
+      } else {
+        var pmV = window.sessionStorage.getItem('pm_tema_vista');
+        if (pmV) pmT = pmV === 'ano-nuevo' ? 'ano-nuevo' : 'navidad';
+        else {
+          var pmC = JSON.parse(window.localStorage.getItem('pm_tema_cfg') || 'null'), pmAhora = Date.now();
+          var pmOn = function (t) { return t.m === 'on' || (t.m === 'auto' && (t.d == null || pmAhora >= t.d) && (t.h == null || pmAhora < t.h)); };
+          if (pmC) pmT = pmOn(pmC.a) ? 'ano-nuevo' : (pmOn(pmC.n) ? 'navidad' : null);
+        }
+      }
+      if (pmT) {
+        document.body.classList.add('tema-' + pmT);
+        if (pmT === 'ano-nuevo') {
+          var pmL = document.createElement('link'); pmL.rel = 'stylesheet'; pmL.href = 'tema-ano-nuevo.css';
+          document.head.appendChild(pmL);
+        }
       }
     } catch (e) {}
   </script>
@@ -891,6 +907,7 @@
     </dl>
     <p id="pedido-recibido-premio" class="pedido-recibido-premio" hidden></p>
     <p id="pedido-recibido-aviso" class="pedido-recibido-aviso"></p>
+    <p id="pedido-recibido-festivo" class="pedido-recibido-festivo" hidden></p>
     <div class="panel-pie-fijo">
       <a id="pedido-recibido-reabrir" class="btn-confirmar-whatsapp pedido-recibido-boton pedido-recibido-reabrir" href="#" target="_blank" rel="noopener noreferrer" hidden>Abrir WhatsApp de nuevo</a>
       <button type="button" id="pedido-recibido-cerrar" class="pedido-recibido-secundario">Volver a la carta</button>
@@ -1161,6 +1178,8 @@
   <script src="js/core/utils.js" defer></script>
   <script src="js/core/mapa.js" defer></script>
   <script src="js/core/analitica.js" defer></script>
+  <script src="js/core/festivo.js" defer></script>
+  <script src="js/core/tema-festivo.js" defer></script>
   <script src="js/core/tema-navidad.js" defer></script>
   <script src="js/core/carta-ids.js" defer></script>
   <script src="main.js" defer></script>
