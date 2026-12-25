@@ -1,6 +1,6 @@
-/* Tema navideño (038). El interruptor es config_negocio 'tema_navidad' {activo}.
- * El script inline de index.html pone la clase con el último valor conocido (sin
- * parpadeo); acá se confirma con el servidor y se maneja la nieve.
+/* Tema navideño (038). Cuándo está prendido lo decide js/core/tema-festivo.js (modo del admin y
+ * fechas, ver festivo.js): pone la clase tema-navidad y avisa por window.PMTema. Acá solo está lo
+ * que se mueve: nieve, ráfaga y trineo (el resto es CSS en tema-navidad.css).
  * Vista previa: ?tema=navidad (solo en esa pestaña; ?tema=normal la saca).
  *
  * Efectos: ráfaga al tocar los botones de entrada y trineo en "pedido recibido"
@@ -12,29 +12,12 @@
   'use strict';
 
   var CLASE = 'tema-navidad';
-  var CLAVE_ACTIVO = 'pm_tema_navidad'; // localStorage: '1' si el servidor dijo activo
-  var CLAVE_VISTA = 'pm_tema_vista';    // sessionStorage: vista previa
   // Ventanas sobre las que no tiene que haber nieve
   var VENTANAS = ['carta-panel', 'checkout-panel', 'pedido-recibido', 'calificar-panel',
     'confirmacion-panel', 'modal-adicionales', 'modal-mapa-fullscreen', 'encargos-panel'];
 
   var nieve = null;
   var reducir = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-
-  function enVistaPrevia() {
-    try {
-      var q = new URLSearchParams(window.location.search).get('tema');
-      if (q) return q === 'navidad';
-      return window.sessionStorage.getItem(CLAVE_VISTA) === '1';
-    } catch (e) { return false; }
-  }
-
-  function guardarCache(activo) {
-    try {
-      if (activo) window.localStorage.setItem(CLAVE_ACTIVO, '1');
-      else window.localStorage.removeItem(CLAVE_ACTIVO);
-    } catch (e) {}
-  }
 
   // "Reducir movimiento" o ahorro de datos: sin animaciones.
   function sinMovimiento() {
@@ -252,8 +235,8 @@
     if (trineoPendiente && !document.hidden) programarTrineo();
   }
 
+  // La clase del body la maneja tema-festivo.js; acá se prende o apaga lo que se mueve.
   function aplicar(activo) {
-    document.body.classList.toggle(CLASE, activo);
     if (activo) {
       crearNieve();
     } else {
@@ -265,28 +248,6 @@
   }
 
   window.PMNavidad = { lanzarTrineo: lanzarTrineo };
-
-  // Lectura pública directa por REST (no depende de main.js ni de supabase-js).
-  function leerServidor() {
-    var corte = window.AbortController ? new AbortController() : null;
-    var reloj = corte ? setTimeout(function () { corte.abort(); }, 6000) : null;
-    return fetch('data/nube.json', { cache: 'no-store' })
-      .then(function (r) { if (!r.ok) throw new Error('sin-config'); return r.json(); })
-      .then(function (cfg) {
-        return fetch(cfg.supabaseUrl + '/rest/v1/config_negocio?select=valor&clave=eq.tema_navidad', {
-          cache: 'no-store',
-          headers: { apikey: cfg.supabaseAnonKey, Authorization: 'Bearer ' + cfg.supabaseAnonKey },
-          signal: corte ? corte.signal : undefined
-        });
-      })
-      .then(function (r) { if (!r.ok) throw new Error('sin-respuesta'); return r.json(); })
-      .then(function (filas) {
-        if (!Array.isArray(filas)) throw new Error('respuesta-invalida');
-        var valor = filas[0] && filas[0].valor;
-        return !!valor && valor.activo === true;
-      })
-      .finally(function () { if (reloj) clearTimeout(reloj); });
-  }
 
   function iniciar() {
     try {
@@ -307,21 +268,10 @@
         });
       }
 
-      if (enVistaPrevia()) {
-        try { window.sessionStorage.setItem(CLAVE_VISTA, '1'); } catch (e) {}
-        aplicar(true);
-        return;
+      // tema-festivo.js llama ya con el tema actual y después en cada cambio (fechas o admin).
+      if (window.PMTema) {
+        window.PMTema.alCambiar(function (tema) { aplicar(tema === 'navidad'); });
       }
-      try { window.sessionStorage.removeItem(CLAVE_VISTA); } catch (e) {}
-
-      // Último valor conocido mientras responde el servidor
-      aplicar(document.body.classList.contains(CLASE));
-      leerServidor().then(function (activo) {
-        guardarCache(activo);
-        aplicar(activo);
-      }).catch(function () {
-        // Sin red o sin respuesta: queda como estaba.
-      });
     } catch (e) {
       console.warn('Tema navideño: no se pudo iniciar.', e);
     }

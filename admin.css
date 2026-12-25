@@ -132,6 +132,17 @@ p {
   box-shadow: var(--admin-sombra);
 }
 
+/* Tarjetas de los temas de fiesta (pestaña Sitio) */
+.admin-card-tema {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: clamp(16px, 3vw, 22px);
+}
+.admin-card-tema h3,
+.admin-card-tema p { margin: 0; }
+.admin-card-tema .admin-pedidos-acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+
 .admin-login {
   width: min(560px, 100%);
   margin: 4vh auto 0;

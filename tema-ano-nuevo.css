@@ -1,0 +1,367 @@
+/* ===== Tema Año Nuevo (dorado elegante) =====
+   Todo cuelga de .tema-ano-nuevo (la pone js/core/tema-festivo.js en el body). Sin la clase no
+   cambia nada. Se pide solo cuando el tema está prendido (index.html / tema-festivo.js).
+   Dorado = --color-dorado de la marca; los tonos claro/oscuro son solo para dar volumen.
+   Textos: js/core/festivo.js (el saludo de la portada es --saludo-portada, acá abajo). */
+
+.tema-ano-nuevo {
+  --ano-dorado: var(--color-dorado);
+  --ano-brillo: #f6e3b0;
+  --ano-oscuro: #a97c28;
+  --ano-crema: #f5f5f0;
+  --saludo-portada: "\0000A1Feliz 2027!"; /* 6 dígitos: si no, CSS se come la "Fe" */
+}
+
+/* ----- Gorro de fiesta sobre el logo: misma caja, posición y giro que el de Santa -----
+   (el logo en sí no se toca; el gorro es un ::after del contenedor .pm-logo) */
+.tema-ano-nuevo .pm-logo {
+  display: block;
+  position: relative;
+  width: fit-content;
+  flex: 0 0 auto;
+}
+.tema-ano-nuevo .pm-logo > img { display: block; }
+.tema-ano-nuevo .pm-logo::after {
+  content: "";
+  position: absolute;
+  left: -4%;
+  top: -3%;
+  width: 44%;
+  aspect-ratio: 1;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M9 56L38 8L57 56z' fill='%23d9a441'/%3E%3Cpath d='M38 8L57 56H37z' fill='%23a97c28'/%3E%3Cpath d='M21.6 36h27l2.5 8H17.1z' fill='%23f5f5f0'/%3E%3Cpath d='M28.2 24h16.6l1.6 4.800H26.600z' fill='%23f5f5f0'/%3E%3Crect x='7' y='52' width='52' height='8' rx='4' fill='%23f5f5f0'/%3E%3Cpath d='M38 0l2.300 5.200L46 7.500l-5.700 2.300L38 15l-2.300-5.200L30 7.500l5.700-2.300z' fill='%23f6e3b0'/%3E%3Ccircle cx='38' cy='7.500' r='1.800' fill='%23d9a441'/%3E%3C/svg%3E") center / contain no-repeat;
+  transform: rotate(-24deg);
+  pointer-events: none;
+}
+/* Los márgenes del logo pasan al contenedor para no mover el gorro. */
+.tema-ano-nuevo .pm-logo-hero { margin: 0 auto 10px; }
+.tema-ano-nuevo .pm-logo-hero > img { margin: 0; }
+.tema-ano-nuevo .pm-logo-footer { margin: 0 auto 20px; }
+.tema-ano-nuevo .pm-logo-footer > img { margin: 0; }
+
+/* ----- Hilo dorado fino en el borde inferior del navbar (estático) ----- */
+.tema-ano-nuevo .navbar::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--ano-dorado) 18%, var(--ano-brillo) 50%, var(--ano-dorado) 82%, transparent);
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+/* ----- Brillo dorado sutil en los títulos (solo sombra: no cambia el color del texto) ----- */
+.tema-ano-nuevo .hero-title,
+.tema-ano-nuevo .titulo-seccion h2:not(#titulo-fidelidad),
+.tema-ano-nuevo .carta-titulo-categoria-activa {
+  text-shadow: 0 0 12px rgba(217, 164, 65, 0.24), 0 0 1px rgba(217, 164, 65, 0.32);
+}
+
+/* Adorno chico bajo los títulos de sección: filete dorado con un rombo */
+.tema-ano-nuevo .titulo-seccion h2:not(#titulo-fidelidad)::after {
+  content: "";
+  display: block;
+  width: 72px;
+  height: 10px;
+  margin: 8px auto 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 10'%3E%3Cpath d='M0 5h28M44 5h28' stroke='%23d9a441' stroke-width='1.200' stroke-linecap='round'/%3E%3Cpath d='M36 0.500l4.500 4.500L36 9.500 31.500 5z' fill='%23d9a441'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* ----- Saludo en la portada ----- */
+/* Baja la portada y achica el logo en pantallas bajas: el gorro y el saludo suman altura. */
+.tema-ano-nuevo .hero-overlay { margin-top: 56px; }
+.tema-ano-nuevo .logo-grande { width: min(220px, 55vw, 26vh); }
+.tema-ano-nuevo .hero-subtitle::after {
+  content: var(--saludo-portada);
+  display: block;
+  margin-top: 8px;
+  color: var(--ano-dorado);
+  font-family: 'Inter', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8), 0 0 12px rgba(217, 164, 65, 0.35);
+}
+/* Portada de una sola sucursal (mismas excepciones que ya tiene Navidad en style.css) */
+.tema-ano-nuevo.portada-directa .hero-overlay {
+  margin-top: 0;
+  animation: none; /* el texto es el LCP: no arranca en opacity 0 */
+}
+.tema-ano-nuevo.portada-directa .hero-subtitle::after { margin-top: 4px; }
+.tema-ano-nuevo.portada-directa .pm-logo-hero { display: none; }
+@media (max-height: 860px) {
+  .tema-ano-nuevo.portada-directa .hero-subtitle::after { display: none; }
+}
+
+/* ----- Detalle en el encabezado de la carta ----- */
+.tema-ano-nuevo .carta-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--ano-dorado) 20%, var(--ano-brillo) 50%, var(--ano-dorado) 80%, transparent);
+  pointer-events: none;
+}
+
+/* ----- Destellos cayendo despacio -----
+   Debajo del navbar (10) y del cartel de cupón (11), nunca recibe clics. Solo transform/opacity
+   (compositor). Pocas partículas: las cuenta tema-ano-nuevo.js según el equipo. */
+.pm-destellos {
+  position: fixed;
+  top: var(--navbar-alto, 68px);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 9;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+.pm-destellos[hidden] { display: none; }
+.pm-destellos i,
+.pm-chispas i {
+  position: absolute;
+  display: block;
+  background: radial-gradient(circle, #fff6d6 0 18%, var(--color-dorado) 62%);
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  pointer-events: none;
+}
+.pm-destellos i {
+  top: -14px;
+  opacity: 0;
+  animation: ano-caer linear infinite;
+}
+.pm-destellos-pausa i { animation-play-state: paused; }
+@keyframes ano-caer {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(0.6); opacity: 0; }
+  10% { opacity: var(--op, 0.75); }
+  85% { opacity: var(--op, 0.75); }
+  100% { transform: translate3d(var(--deriva, 0px), 105vh, 0) rotate(160deg) scale(1); opacity: 0; }
+}
+
+/* ----- Estallido al tocar un botón (unos 600 ms, sin recibir clics) ----- */
+.pm-chispas {
+  position: fixed;
+  width: 0;
+  height: 0;
+  z-index: 10001;
+  pointer-events: none;
+}
+.pm-chispas i {
+  left: 0;
+  top: 0;
+  animation: ano-chispa 600ms ease-out both;
+}
+@keyframes ano-chispa {
+  from { transform: translate(-50%, -50%) scale(0.3); opacity: 1; }
+  65% { opacity: 1; }
+  to { transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) rotate(140deg) scale(1); opacity: 0; }
+}
+
+/* ----- Bienvenida a pantalla completa (sin caja) -----
+   Solo transform y opacity. Las piezas (letras, papelitos, globos, destellos) las crea
+   js/core/tema-ano-nuevo.js; los tiempos (--t-aterriza, retrasos) también vienen de ahí. */
+.pm-bienvenida {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 24px 16px;
+  text-align: center;
+  cursor: pointer;
+  outline: none;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.pm-bienvenida.abierta { opacity: 1; }
+.pm-bienvenida.saliendo { opacity: 0; transition-duration: 0.7s; }
+.pm-bienvenida-fondo {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.8);
+}
+.pm-bienvenida-halo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(120vw, 760px);
+  aspect-ratio: 1;
+  margin: calc(min(120vw, 760px) / -2) 0 0 calc(min(120vw, 760px) / -2);
+  background: radial-gradient(closest-side, rgba(217, 164, 65, 0.3), rgba(217, 164, 65, 0.08) 55%, transparent 75%);
+  opacity: 0.8;
+  pointer-events: none;
+}
+.pm-bienvenida-festiva .pm-bienvenida-halo { animation: ano-halo 1.8s ease-in-out infinite alternate; animation-delay: var(--t-aterriza, 1.6s); }
+@keyframes ano-halo { from { opacity: 0.5; } to { opacity: 1; } }
+.pm-bienvenida-x {
+  position: absolute;
+  top: max(8px, env(safe-area-inset-top));
+  right: max(8px, env(safe-area-inset-right));
+  z-index: 3;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ano-crema);
+  font-size: 2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.pm-bienvenida-x:focus-visible { outline: 2px solid var(--ano-dorado); outline-offset: -4px; }
+.pm-bienvenida-texto {
+  position: relative;
+  z-index: 2;
+  max-width: 100%;
+}
+.pm-bienvenida-titulo {
+  margin: 0;
+  font-family: 'Anton', sans-serif;
+  font-weight: 400;
+  text-transform: uppercase;
+  line-height: 1.12;
+  text-wrap: balance;
+  color: var(--ano-dorado);
+}
+.pm-bienvenida-detalle {
+  margin: 14px 0 0;
+  color: var(--ano-crema);
+  font-size: clamp(1rem, 4.4vw, 1.3rem);
+  line-height: 1.4;
+}
+.pm-bienvenida-detalle:empty { display: none; }
+.pm-palabra { display: inline-block; white-space: nowrap; }
+.pm-letra, .pm-pal { display: inline-block; }
+
+/* A) Desde el 1/1: las letras suben una por una, giran y rebotan hasta acomodarse */
+.pm-bienvenida-festiva .pm-bienvenida-titulo {
+  font-size: clamp(3rem, 15.5vw, 7.5rem);
+  letter-spacing: 0.02em;
+}
+.pm-bienvenida-festiva .pm-letra {
+  background: linear-gradient(180deg, var(--ano-brillo) 0%, var(--ano-dorado) 48%, var(--ano-oscuro) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: ano-letra 1000ms both;
+  animation-delay: calc(var(--i) * 60ms);
+}
+@keyframes ano-letra {
+  0% { transform: translate3d(0, 78vh, 0) rotate(var(--giro)) scale(0.7); opacity: 0; animation-timing-function: cubic-bezier(0.2, 0.75, 0.35, 1); }
+  12% { opacity: 1; }
+  55% { transform: translate3d(0, -26px, 0) rotate(calc(var(--giro) * -0.35)) scale(1.05); animation-timing-function: ease-in-out; }
+  75% { transform: translate3d(0, 9px, 0) rotate(calc(var(--giro) * 0.12)) scale(1); animation-timing-function: ease-in-out; }
+  90% { transform: translate3d(0, -3px, 0) rotate(0deg); animation-timing-function: ease-out; }
+  100% { transform: none; opacity: 1; }
+}
+
+/* Papelitos y globos (después de que aterrizan las letras) */
+.pm-papelito {
+  position: absolute;
+  top: -30px;
+  left: 0;
+  display: block;
+  opacity: 0;
+  pointer-events: none;
+  animation: ano-papelito linear both;
+}
+@keyframes ano-papelito {
+  0% { transform: translate3d(0, 0, 0) rotate3d(1, 0.6, 0.2, 0deg); opacity: 0; }
+  8% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { transform: translate3d(var(--deriva), calc(100vh + 60px), 0) rotate3d(1, 0.6, 0.2, var(--vuelta)); opacity: 0; }
+}
+.pm-globo {
+  position: absolute;
+  bottom: -150px;
+  left: 0;
+  width: var(--ancho);
+  pointer-events: none;
+  opacity: 0;
+  animation: ano-globo ease-in-out both;
+}
+.pm-globo svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  animation: ano-vaiven 2.4s ease-in-out infinite alternate;
+  animation-delay: var(--vai, 0s);
+}
+@keyframes ano-globo {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  8% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { transform: translate3d(0, calc(-100vh - 330px), 0); opacity: 0; }
+}
+@keyframes ano-vaiven {
+  from { transform: translateX(-12px) rotate(-5deg); }
+  to { transform: translateX(12px) rotate(5deg); }
+}
+
+/* B) Antes del 1/1: elegante, palabra por palabra y destellos como burbujas de champán */
+.pm-bienvenida:not(.pm-bienvenida-festiva) .pm-bienvenida-titulo {
+  font-size: clamp(2rem, 9.5vw, 3.8rem);
+  letter-spacing: 0.03em;
+  text-shadow: 0 0 22px rgba(217, 164, 65, 0.35);
+}
+.pm-pal {
+  opacity: 0;
+  animation: ano-palabra 900ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  animation-delay: calc(var(--i) * 230ms);
+}
+.pm-bienvenida-detalle .pm-pal { animation-duration: 800ms; }
+@keyframes ano-palabra {
+  from { transform: translate3d(0, 26px, 0) scale(0.94); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.pm-burbuja {
+  position: absolute;
+  bottom: -30px;
+  left: 0;
+  display: block;
+  background: radial-gradient(circle, #fff6d6 0 18%, var(--color-dorado) 62%);
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  opacity: 0;
+  pointer-events: none;
+  animation: ano-burbuja ease-in-out both;
+}
+@keyframes ano-burbuja {
+  0% { transform: translate3d(0, 0, 0) scale(0.5); opacity: 0; }
+  15% { opacity: var(--op, 0.85); }
+  50% { transform: translate3d(var(--deriva), -55vh, 0) scale(1); }
+  85% { opacity: var(--op, 0.85); }
+  100% { transform: translate3d(calc(var(--deriva) * -0.6), -108vh, 0) scale(0.8); opacity: 0; }
+}
+
+/* Pestaña oculta: todo en pausa */
+.pm-bienvenida-pausa *, .pm-bienvenida-pausa { animation-play-state: paused !important; }
+
+/* ----- Línea en la pantalla de "pedido enviado" ----- */
+.pedido-recibido-festivo {
+  margin: -4px 0 16px;
+  color: var(--ano-dorado);
+  font-family: 'Anton', sans-serif;
+  font-size: 1.15rem;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  text-shadow: 0 0 12px rgba(217, 164, 65, 0.32);
+}
+.pedido-recibido-festivo[hidden] { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pm-destellos, .pm-chispas { display: none !important; }
+  /* Bienvenida quieta: texto en su lugar, solo un fade corto */
+  /* (style.css apaga todas las transiciones con !important; acá se deja solo este fade) */
+  .pm-bienvenida, .pm-bienvenida.saliendo { transition: opacity 0.25s ease !important; }
+  .pm-bienvenida-halo, .pm-letra, .pm-pal { animation: none !important; opacity: 1; transform: none; }
+  .pm-papelito, .pm-globo, .pm-burbuja { display: none !important; }
+}
