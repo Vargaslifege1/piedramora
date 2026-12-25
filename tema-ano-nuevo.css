@@ -123,8 +123,7 @@
 }
 .pm-destellos[hidden] { display: none; }
 .pm-destellos i,
-.pm-chispas i,
-.pm-bienvenida-chispas i {
+.pm-chispas i {
   position: absolute;
   display: block;
   background: radial-gradient(circle, #fff6d6 0 18%, var(--color-dorado) 62%);
@@ -163,110 +162,188 @@
   to { transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) rotate(140deg) scale(1); opacity: 0; }
 }
 
-/* ----- Tarjeta de bienvenida ----- */
-.pm-bienvenida-fondo {
-  position: fixed;
-  inset: 0;
-  z-index: 88;
-  background: rgba(0, 0, 0, 0.64);
-  opacity: 0;
-  transition: opacity 0.3s ease;
-}
-.pm-bienvenida-fondo.visible { opacity: 1; }
+/* ----- Bienvenida a pantalla completa (sin caja) -----
+   Solo transform y opacity. Las piezas (letras, papelitos, globos, destellos) las crea
+   js/core/tema-ano-nuevo.js; los tiempos (--t-aterriza, retrasos) también vienen de ahí. */
 .pm-bienvenida {
   position: fixed;
-  left: 50%;
-  top: 50%;
-  z-index: 89;
-  width: min(340px, 88vw);
-  max-height: calc(100dvh - 32px);
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
-  padding: 34px 26px 30px;
+  padding: 24px 16px;
   text-align: center;
-  background:
-    radial-gradient(120% 80% at 50% 0%, rgba(217, 164, 65, 0.2), transparent 62%),
-    #0c0c0c;
-  border: 1px solid rgba(217, 164, 65, 0.7);
-  border-radius: 22px;
-  box-shadow: 0 0 0 1px rgba(217, 164, 65, 0.12), 0 30px 80px rgba(0, 0, 0, 0.75), 0 0 44px rgba(217, 164, 65, 0.2);
+  cursor: pointer;
   outline: none;
   opacity: 0;
-  transform: translate(-50%, -46%) scale(0.96);
-  transition: transform 0.35s var(--ease-premium, ease), opacity 0.3s ease;
+  transition: opacity 0.4s ease;
+  -webkit-tap-highlight-color: transparent;
 }
-.pm-bienvenida.abierta { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.pm-bienvenida.abierta { opacity: 1; }
+.pm-bienvenida.saliendo { opacity: 0; transition-duration: 0.7s; }
+.pm-bienvenida-fondo {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.8);
+}
+.pm-bienvenida-halo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(120vw, 760px);
+  aspect-ratio: 1;
+  margin: calc(min(120vw, 760px) / -2) 0 0 calc(min(120vw, 760px) / -2);
+  background: radial-gradient(closest-side, rgba(217, 164, 65, 0.3), rgba(217, 164, 65, 0.08) 55%, transparent 75%);
+  opacity: 0.8;
+  pointer-events: none;
+}
+.pm-bienvenida-festiva .pm-bienvenida-halo { animation: ano-halo 1.8s ease-in-out infinite alternate; animation-delay: var(--t-aterriza, 1.6s); }
+@keyframes ano-halo { from { opacity: 0.5; } to { opacity: 1; } }
 .pm-bienvenida-x {
   position: absolute;
-  top: 6px;
-  right: 6px;
+  top: max(8px, env(safe-area-inset-top));
+  right: max(8px, env(safe-area-inset-right));
+  z-index: 3;
   width: 44px;
   height: 44px;
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: var(--ano-brillo);
-  font-size: 1.7rem;
+  color: var(--ano-crema);
+  font-size: 2rem;
   line-height: 1;
   cursor: pointer;
 }
 .pm-bienvenida-x:focus-visible { outline: 2px solid var(--ano-dorado); outline-offset: -4px; }
-.pm-bienvenida-estrella { display: block; width: 30px; height: 30px; margin: 0 auto 14px; color: var(--ano-dorado); }
-.pm-bienvenida-estrella svg { display: block; width: 100%; height: 100%; }
+.pm-bienvenida-texto {
+  position: relative;
+  z-index: 2;
+  max-width: 100%;
+}
 .pm-bienvenida-titulo {
   margin: 0;
   font-family: 'Anton', sans-serif;
-  font-size: 1.55rem;
   font-weight: 400;
-  letter-spacing: 0.8px;
-  line-height: 1.2;
   text-transform: uppercase;
+  line-height: 1.12;
   text-wrap: balance;
   color: var(--ano-dorado);
-  text-shadow: 0 0 16px rgba(217, 164, 65, 0.3);
 }
 .pm-bienvenida-detalle {
-  margin: 12px 0 0;
+  margin: 14px 0 0;
   color: var(--ano-crema);
-  font-size: 0.98rem;
-  line-height: 1.45;
+  font-size: clamp(1rem, 4.4vw, 1.3rem);
+  line-height: 1.4;
 }
 .pm-bienvenida-detalle:empty { display: none; }
+.pm-palabra { display: inline-block; white-space: nowrap; }
+.pm-letra, .pm-pal { display: inline-block; }
 
-/* Desde el 1/1: más festiva (brillo que recorre el título y un aro de destellos al abrir) */
+/* A) Desde el 1/1: las letras suben una por una, giran y rebotan hasta acomodarse */
 .pm-bienvenida-festiva .pm-bienvenida-titulo {
-  font-size: 2.35rem;
-  letter-spacing: 1.5px;
-  text-shadow: none;
-  background: linear-gradient(100deg, var(--ano-oscuro) 0%, var(--ano-brillo) 38%, var(--ano-dorado) 55%, var(--ano-brillo) 78%, var(--ano-oscuro) 100%);
-  background-size: 260% 100%;
+  font-size: clamp(3rem, 15.5vw, 7.5rem);
+  letter-spacing: 0.02em;
+}
+.pm-bienvenida-festiva .pm-letra {
+  background: linear-gradient(180deg, var(--ano-brillo) 0%, var(--ano-dorado) 48%, var(--ano-oscuro) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
   -webkit-text-fill-color: transparent;
-  animation: ano-brillo 3.4s linear infinite;
+  animation: ano-letra 1000ms both;
+  animation-delay: calc(var(--i) * 60ms);
 }
-@keyframes ano-brillo {
-  from { background-position: 100% 0; }
-  to { background-position: -160% 0; }
+@keyframes ano-letra {
+  0% { transform: translate3d(0, 78vh, 0) rotate(var(--giro)) scale(0.7); opacity: 0; animation-timing-function: cubic-bezier(0.2, 0.75, 0.35, 1); }
+  12% { opacity: 1; }
+  55% { transform: translate3d(0, -26px, 0) rotate(calc(var(--giro) * -0.35)) scale(1.05); animation-timing-function: ease-in-out; }
+  75% { transform: translate3d(0, 9px, 0) rotate(calc(var(--giro) * 0.12)) scale(1); animation-timing-function: ease-in-out; }
+  90% { transform: translate3d(0, -3px, 0) rotate(0deg); animation-timing-function: ease-out; }
+  100% { transform: none; opacity: 1; }
 }
-.pm-bienvenida-chispas {
+
+/* Papelitos y globos (después de que aterrizan las letras) */
+.pm-papelito {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 0;
-  height: 0;
-  pointer-events: none;
-}
-.pm-bienvenida-chispas i {
+  top: -30px;
   left: 0;
-  top: 0;
-  animation: ano-aro 1300ms ease-out both;
+  display: block;
+  opacity: 0;
+  pointer-events: none;
+  animation: ano-papelito linear both;
 }
-@keyframes ano-aro {
-  from { transform: translate(-50%, -50%) scale(0.2); opacity: 0; }
-  25% { opacity: 1; }
-  to { transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) rotate(120deg) scale(1); opacity: 0; }
+@keyframes ano-papelito {
+  0% { transform: translate3d(0, 0, 0) rotate3d(1, 0.6, 0.2, 0deg); opacity: 0; }
+  8% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { transform: translate3d(var(--deriva), calc(100vh + 60px), 0) rotate3d(1, 0.6, 0.2, var(--vuelta)); opacity: 0; }
 }
+.pm-globo {
+  position: absolute;
+  bottom: -150px;
+  left: 0;
+  width: var(--ancho);
+  pointer-events: none;
+  opacity: 0;
+  animation: ano-globo ease-in-out both;
+}
+.pm-globo svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  animation: ano-vaiven 2.4s ease-in-out infinite alternate;
+  animation-delay: var(--vai, 0s);
+}
+@keyframes ano-globo {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  8% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { transform: translate3d(0, calc(-100vh - 330px), 0); opacity: 0; }
+}
+@keyframes ano-vaiven {
+  from { transform: translateX(-12px) rotate(-5deg); }
+  to { transform: translateX(12px) rotate(5deg); }
+}
+
+/* B) Antes del 1/1: elegante, palabra por palabra y destellos como burbujas de champán */
+.pm-bienvenida:not(.pm-bienvenida-festiva) .pm-bienvenida-titulo {
+  font-size: clamp(2rem, 9.5vw, 3.8rem);
+  letter-spacing: 0.03em;
+  text-shadow: 0 0 22px rgba(217, 164, 65, 0.35);
+}
+.pm-pal {
+  opacity: 0;
+  animation: ano-palabra 900ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  animation-delay: calc(var(--i) * 230ms);
+}
+.pm-bienvenida-detalle .pm-pal { animation-duration: 800ms; }
+@keyframes ano-palabra {
+  from { transform: translate3d(0, 26px, 0) scale(0.94); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.pm-burbuja {
+  position: absolute;
+  bottom: -30px;
+  left: 0;
+  display: block;
+  background: radial-gradient(circle, #fff6d6 0 18%, var(--color-dorado) 62%);
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  opacity: 0;
+  pointer-events: none;
+  animation: ano-burbuja ease-in-out both;
+}
+@keyframes ano-burbuja {
+  0% { transform: translate3d(0, 0, 0) scale(0.5); opacity: 0; }
+  15% { opacity: var(--op, 0.85); }
+  50% { transform: translate3d(var(--deriva), -55vh, 0) scale(1); }
+  85% { opacity: var(--op, 0.85); }
+  100% { transform: translate3d(calc(var(--deriva) * -0.6), -108vh, 0) scale(0.8); opacity: 0; }
+}
+
+/* Pestaña oculta: todo en pausa */
+.pm-bienvenida-pausa *, .pm-bienvenida-pausa { animation-play-state: paused !important; }
 
 /* ----- Línea en la pantalla de "pedido enviado" ----- */
 .pedido-recibido-festivo {
@@ -281,7 +358,10 @@
 .pedido-recibido-festivo[hidden] { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .pm-destellos, .pm-chispas, .pm-bienvenida-chispas { display: none !important; }
-  .pm-bienvenida, .pm-bienvenida-fondo { transition: none; }
-  .pm-bienvenida-festiva .pm-bienvenida-titulo { animation: none; background-position: 50% 0; }
+  .pm-destellos, .pm-chispas { display: none !important; }
+  /* Bienvenida quieta: texto en su lugar, solo un fade corto */
+  /* (style.css apaga todas las transiciones con !important; acá se deja solo este fade) */
+  .pm-bienvenida, .pm-bienvenida.saliendo { transition: opacity 0.25s ease !important; }
+  .pm-bienvenida-halo, .pm-letra, .pm-pal { animation: none !important; opacity: 1; transform: none; }
+  .pm-papelito, .pm-globo, .pm-burbuja { display: none !important; }
 }
