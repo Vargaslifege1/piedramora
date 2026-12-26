@@ -3082,6 +3082,55 @@ p {
   color: var(--admin-ambar) !important;
 }
 
+.admin-incluye[hidden] {
+  display: none;
+}
+
+.admin-incluye-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.admin-incluye-chip {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--admin-borde-fuerte);
+  border-radius: 999px;
+  background: var(--admin-panel-3);
+  color: var(--admin-texto);
+  cursor: pointer;
+}
+
+.admin-incluye-vacio,
+.admin-incluye-aviso {
+  color: var(--admin-ambar);
+  font-size: 0.82rem;
+}
+
+.admin-incluye select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--admin-borde-fuerte);
+  border-radius: 10px;
+  background: #0c0c0c;
+  color: var(--admin-texto);
+}
+
+.admin-incluye-aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.admin-incluye-aviso button {
+  min-height: 44px;
+}
+
 .admin-switch {
   position: relative;
   flex: none;

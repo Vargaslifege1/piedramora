@@ -1273,6 +1273,7 @@
           </div>
 
           <div class="admin-prod-disponibilidad" data-disponibilidad="${escaparHtml(id)}">${htmlDisponibilidadProducto(producto)}</div>
+          ${htmlAvisoIncluye(producto)}
 
           <div class="admin-prod-editor" ${abierto ? '' : 'hidden'}>
             <div class="admin-grid-campos">
@@ -1287,6 +1288,8 @@
                   ${opcionesCategorias(producto.categoria)}
                 </select>
               </label>
+
+              ${producto.categoria === 'promo' ? `<div class="admin-campo admin-campo-ancho admin-incluye">${htmlSelectorIncluye(producto.incluye || [], id)}</div>` : ''}
 
               <label class="admin-campo admin-campo-descripcion">
                 <span>Descripción</span>
@@ -1779,6 +1782,8 @@
     }
     mostrarEstado(el.productoFotoEstado, '');
     mostrarEstado(el.productoEstado, '');
+    incluyeNuevo = [];
+    renderIncluyeNuevo();
     actualizarBotonAgregar();
     el.panelNuevoProducto.hidden = false;
 
@@ -1924,6 +1929,7 @@
     };
 
     if (descripcion) producto.descripcion = descripcion;
+    if (cat.id === 'promo' && incluyeNuevo.length) producto.incluye = incluyeNuevo.slice();
 
     const hayPrecioOferta = ofertaDeliveryTexto !== '' || ofertaMesaTexto !== '';
 
@@ -2255,6 +2261,12 @@
       if (!Array.isArray(producto.sucursales) || producto.sucursales.length === 0) {
         producto.sucursales = SUCURSALES_POR_DEFECTO.slice();
       }
+
+      const incluidos = producto.categoria === 'promo' && Array.isArray(producto.incluye)
+        ? [...new Set(producto.incluye)].filter(x => carta.productos.some(p => p && p.id === x))
+        : [];
+      if (incluidos.length) producto.incluye = incluidos;
+      else delete producto.incluye;
 
       PM.normalizarAgotado(producto);
       if (typeof producto.agotado !== 'boolean') producto.agotado = false;
@@ -4191,6 +4203,75 @@
       agotadosGuardando.delete(clave);
       renderAgotadosTodo();
     }
+  }
+
+  /* ===== Productos incluidos en combos (incluye: [ids]) ===== */
+  // Sugerencia de una vez para los combos que ya estaban cargados.
+  const INCLUYE_SUGERIDO = {
+    promo_1_lomo_esp_1_cheeseburguer: ['lomo_especial', 'burger_cheeseburger'],
+    promo_2_cheeseburguers: ['burger_cheeseburger'],
+    promo_2_lomos_especiales: ['lomo_especial'],
+    promo_1_especial_1_muzza_1_pepsi_1_5l: ['pizza_especial', 'pizza_muzzarella']
+  };
+  let incluyeNuevo = []; // formulario de producto nuevo
+
+  function nombresDeProductos(ids) {
+    return ids.map(id => { const p = buscarProducto(id); return (p && p.nombre) || id; });
+  }
+
+  // Sin medias (las cubre su entera) ni otros combos.
+  function htmlSelectorIncluye(ids, propioId) {
+    const elegibles = ((carta && carta.productos) || [])
+      .filter(p => p && p.id !== propioId && p.categoria !== 'promo' && !p.media_de && !ids.includes(p.id))
+      .sort((x, y) => nombreCategoria(x.categoria).localeCompare(nombreCategoria(y.categoria), 'es')
+        || String(x.nombre || '').localeCompare(String(y.nombre || ''), 'es'));
+    const chips = ids.map((id, i) => `<button type="button" class="admin-incluye-chip" data-incluye-quitar="${escaparHtml(id)}" aria-label="${escaparHtml(`Quitar ${nombresDeProductos(ids)[i]}`)}">${escaparHtml(nombresDeProductos(ids)[i])} <span aria-hidden="true">×</span></button>`).join('');
+    const opciones = elegibles.map(p => `<option value="${escaparHtml(p.id)}">${escaparHtml(`${nombreCategoria(p.categoria)} · ${p.nombre || p.id}`)}</option>`).join('');
+    return `<span>Productos incluidos</span>
+      <div class="admin-incluye-chips">${chips || '<span class="admin-incluye-vacio">⚠ Sin productos incluidos: si se agota alguno, este combo no se apaga solo.</span>'}</div>
+      <select data-incluye-agregar aria-label="Agregar producto incluido"><option value="">Agregar producto…</option>${opciones}</select>`;
+  }
+
+  // Aviso bajo la tarjeta del combo, con la sugerencia si la hay.
+  function htmlAvisoIncluye(producto) {
+    if (producto.categoria !== 'promo' || (producto.incluye || []).length) return '';
+    const sugeridos = INCLUYE_SUGERIDO[producto.id];
+    const boton = sugeridos && sugeridos.every(id => buscarProducto(id))
+      ? `<button type="button" class="btn-secundario" data-incluye-sugerido="${escaparHtml(producto.id)}">Cargar: ${escaparHtml(nombresDeProductos(sugeridos).join(' + '))}</button>`
+      : '';
+    return `<div class="admin-incluye-aviso"><span>⚠ Combo sin productos incluidos: no se apaga solo. Cargalos en "Editar".</span>${boton}</div>`;
+  }
+
+  function guardarIncluye(producto, ids) {
+    if (ids.length) producto.incluye = ids;
+    else delete producto.incluye;
+    productosExpandidos.add(producto.id);
+    marcarCambios();
+    renderizarDetalleCategoria();
+    mostrarEstado(el.estado, 'Productos incluidos actualizados. Guardá para publicarlo.', 'pendiente');
+  }
+
+  // Clic o cambio en la lista de productos. Devuelve true si era del selector.
+  function eventoIncluyeLista(evento) {
+    const sugerido = evento.type === 'click' && evento.target.closest('[data-incluye-sugerido]');
+    const quitar = evento.type === 'click' && evento.target.closest('[data-incluye-quitar]');
+    const agregar = evento.type === 'change' && evento.target.closest('[data-incluye-agregar]');
+    if (!sugerido && !quitar && !agregar) return false;
+    const card = evento.target.closest('.admin-producto');
+    const producto = card && buscarProducto(card.dataset.id);
+    if (!producto) return true;
+    const actuales = producto.incluye || [];
+    if (sugerido) guardarIncluye(producto, INCLUYE_SUGERIDO[producto.id].slice());
+    else if (quitar) guardarIncluye(producto, actuales.filter(id => id !== quitar.dataset.incluyeQuitar));
+    else if (agregar.value) guardarIncluye(producto, [...actuales, agregar.value]);
+    return true;
+  }
+
+  function renderIncluyeNuevo() {
+    const campo = document.getElementById('producto-incluye-campo');
+    if (!campo) return;
+    campo.hidden = categoriaActivaId !== 'promo';
+    campo.innerHTML = campo.hidden ? '' : htmlSelectorIncluye(incluyeNuevo, '');
   }
 
   const SUCURSALES_CORTO = { 'intendente-lascano': 'Lascano', 'maestro-quiroga': 'Maestro Quiroga' };
@@ -8027,6 +8108,21 @@
       });
     });
     if (el.btnPedidosExportar) el.btnPedidosExportar.addEventListener('click', exportarPedidosCsv);
+    const campoIncluye = document.getElementById('producto-incluye-campo');
+    if (campoIncluye) {
+      campoIncluye.addEventListener('change', (evento) => {
+        const select = evento.target.closest('[data-incluye-agregar]');
+        if (!select || !select.value) return;
+        incluyeNuevo.push(select.value);
+        renderIncluyeNuevo();
+      });
+      campoIncluye.addEventListener('click', (evento) => {
+        const boton = evento.target.closest('[data-incluye-quitar]');
+        if (!boton) return;
+        incluyeNuevo = incluyeNuevo.filter(id => id !== boton.dataset.incluyeQuitar);
+        renderIncluyeNuevo();
+      });
+    }
     if (el.agotadosSucursal) {
       el.agotadosSucursal.addEventListener('change', () => renderAgotados());
     }
@@ -8277,6 +8373,7 @@
           return;
         }
 
+        if (eventoIncluyeLista(evento)) return;
         const control = evento.target.closest('[data-campo-producto]');
         if (control && control.tagName === 'SELECT') actualizarCampoProducto(control);
       });
@@ -8286,7 +8383,7 @@
           manejarMoverOrden(evento, el.listaProductos);
           return;
         }
-        if (clicAgotado(evento)) return;
+        if (clicAgotado(evento) || eventoIncluyeLista(evento)) return;
         const zona = evento.target.closest('[data-upload-zona]');
         const boton = evento.target.closest('[data-accion]');
 
