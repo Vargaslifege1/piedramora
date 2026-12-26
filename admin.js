@@ -69,8 +69,6 @@
     productoOfertaDesde: document.getElementById('producto-oferta-desde'),
     productoOfertaFechaCampo: document.getElementById('producto-oferta-fecha-campo'),
     productoOfertaHasta: document.getElementById('producto-oferta-hasta'),
-    productoAgotado: document.getElementById('producto-agotado'),
-    productoAgotadoPermanente: document.getElementById('producto-agotado-permanente'),
     btnAgregarProducto: document.getElementById('btn-agregar-producto'),
     btnCancelarProducto: document.getElementById('btn-cancelar-producto'),
     productoEstado: document.getElementById('producto-estado'),
@@ -1347,16 +1345,6 @@
                 <span>Termina el</span>
                 <input type="date" data-campo-producto="oferta_hasta_fecha" value="${escaparHtml(fechaInputDesdeIso(producto.oferta_hasta))}">
               </label>
-
-              <label class="admin-campo admin-campo-check">
-                <span>Agotado hoy</span>
-                <input type="checkbox" data-campo-producto="agotado" ${agotado ? 'checked' : ''}>
-              </label>
-
-              <label class="admin-campo admin-campo-check">
-                <span>Hasta nuevo aviso</span>
-                <input type="checkbox" data-campo-producto="agotado_hasta_nuevo_aviso" ${agotadoPermanente ? 'checked' : ''}>
-              </label>
             </div>
           </div>
         </article>
@@ -1527,39 +1515,6 @@
         if (inputMesa) inputMesa.value = '';
       }
       actualizarResumenOferta(contenedor, producto);
-    } else if (campo === 'agotado') {
-      const activo = !!control.checked;
-      producto.agotado = activo;
-
-      if (activo) {
-        producto.agotado_fecha = PM.hoyArgentina();
-      } else {
-        producto.agotado_fecha = null;
-        producto.agotado_hasta_nuevo_aviso = false;
-      }
-
-      productosExpandidos.add(producto.id);
-      marcarCambios();
-      renderizarCategorias();
-      renderizarDetalleCategoria();
-      return;
-    } else if (campo === 'agotado_hasta_nuevo_aviso') {
-      const permanente = !!control.checked;
-      producto.agotado_hasta_nuevo_aviso = permanente;
-
-      if (permanente) {
-        producto.agotado = true;
-        producto.agotado_fecha = producto.agotado_fecha || PM.hoyArgentina();
-      } else if (producto.agotado === true && producto.agotado_fecha !== PM.hoyArgentina()) {
-        producto.agotado = false;
-        producto.agotado_fecha = null;
-      }
-
-      productosExpandidos.add(producto.id);
-      marcarCambios();
-      renderizarCategorias();
-      renderizarDetalleCategoria();
-      return;
     }
 
     marcarCambios();
@@ -1907,12 +1862,6 @@
         .filter(Boolean)
     );
     const idProducto = PM.generarIdProducto(cat.id, nombre, idsExistentes);
-    const agotado = !!(
-      (el.productoAgotado && el.productoAgotado.checked)
-      || (el.productoAgotadoPermanente && el.productoAgotadoPermanente.checked)
-    );
-    const permanente = !!(el.productoAgotadoPermanente && el.productoAgotadoPermanente.checked);
-
     const producto = {
       id: idProducto,
       categoria: cat.id,
@@ -1923,9 +1872,9 @@
         delivery: delivery,
         mesa: mesa
       },
-      agotado: agotado,
-      agotado_fecha: agotado ? PM.hoyArgentina() : null,
-      agotado_hasta_nuevo_aviso: agotado ? permanente : false
+      agotado: false,
+      agotado_fecha: null,
+      agotado_hasta_nuevo_aviso: false
     };
 
     if (descripcion) producto.descripcion = descripcion;
