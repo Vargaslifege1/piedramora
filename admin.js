@@ -13,6 +13,7 @@
   const INTERVALO_ALERTA_PEDIDOS = 8000;
   let SUCURSALES_POR_DEFECTO = ['maestro-quiroga', 'intendente-lascano'];
   let SUCURSALES_NOMBRES = {};
+  let SUCURSALES_CERRADAS = new Set(); // "visible": false en sucursales.json
 
   const el = {
     login: document.getElementById('admin-login'),
@@ -243,7 +244,7 @@
 
   let agotadosCargados = false;
   let agotadosCargando = false;
-  // Fuente única en memoria: sucursal_id -> Set(producto_id). La usan Pedidos y la carta.
+  // Fuente única en memoria: sucursal_id -> Map(producto_id -> hasta | null). La usan Disponibilidad y la carta.
   let agotadosPorSucursal = new Map();
   let agotadosFiltroEstado = 'no-disponibles';
   const agotadosSaliendo = new Set();
@@ -719,6 +720,9 @@
         : [];
       if (ids.length > 0) SUCURSALES_POR_DEFECTO = ids;
       SUCURSALES_NOMBRES = {};
+      SUCURSALES_CERRADAS = new Set((Array.isArray(datos.sucursales) ? datos.sucursales : [])
+        .filter(sucursal => sucursal && sucursal.visible === false)
+        .map(sucursal => String(sucursal.id)));
       if (Array.isArray(datos.sucursales)) {
         datos.sucursales.forEach(sucursal => {
           if (!sucursal || !sucursal.id) return;
@@ -3894,19 +3898,70 @@
   }
 
   function agotadosDeSucursal(sucursalId) {
-    return agotadosPorSucursal.get(String(sucursalId)) || new Set();
+    return agotadosPorSucursal.get(String(sucursalId)) || new Map();
   }
 
-  function estaAgotadoEn(sucursalId, productoId) {
-    return agotadosDeSucursal(sucursalId).has(String(productoId));
+  // Marca propia de un id: 'indefinido', 'hoy' o null. El vencimiento real lo decide
+  // el servidor; acá la hora del equipo solo sirve para mostrarlo.
+  function marcaAgotado(sucursalId, productoId) {
+    const marcas = agotadosDeSucursal(sucursalId);
+    const id = String(productoId);
+    if (!marcas.has(id)) return null;
+    const hasta = marcas.get(id);
+    if (!hasta) return 'indefinido';
+    return Date.parse(hasta) > Date.now() ? 'hoy' : null;
   }
 
-  function fijarAgotado(sucursalId, productoId, agotado) {
-    const sid = String(sucursalId);
-    if (!agotadosPorSucursal.has(sid)) agotadosPorSucursal.set(sid, new Set());
-    const set = agotadosPorSucursal.get(sid);
-    if (agotado) set.add(String(productoId));
-    else set.delete(String(productoId));
+  // Misma regla que pm_agotado_estado (046): el producto, su entera y lo que incluye.
+  function estadoAgotado(sucursalId, producto) {
+    const id = String(producto.id);
+    const otros = new Set();
+    [producto.media_de, ...(Array.isArray(producto.incluye) ? producto.incluye : [])].forEach(otroId => {
+      if (!otroId) return;
+      otros.add(String(otroId));
+      const otro = buscarProducto(otroId);
+      if (otro && otro.media_de) otros.add(String(otro.media_de));
+    });
+    otros.delete(id);
+
+    const propio = marcaAgotado(sucursalId, id);
+    const marcas = [propio];
+    const causas = [];
+    otros.forEach(otroId => {
+      const marca = marcaAgotado(sucursalId, otroId);
+      if (!marca) return;
+      marcas.push(marca);
+      const otro = buscarProducto(otroId);
+      causas.push((otro && otro.nombre) || otroId);
+    });
+    const estado = marcas.includes('indefinido') ? 'indefinido' : (marcas.includes('hoy') ? 'hoy' : null);
+    return { estado, propio, causas };
+  }
+
+  function textoEstadoAgotado(info) {
+    if (!info.estado) return 'Disponible';
+    const base = info.estado === 'hoy' ? 'Agotado hoy hasta 06:00' : 'Agotado';
+    return info.causas.length ? `${base} · por ${info.causas.join(', ')}` : base;
+  }
+
+  // Interruptor (un toque = agotado hoy) + "Hasta nuevo aviso". Una media solo se apaga con su entera.
+  function htmlControlesAgotado(producto, sucursalId, info, origen, etiqueta) {
+    const id = String(producto.id);
+    if (producto.media_de && !info.propio) return '<span class="admin-agotado-nota">Se apaga con la entera</span>';
+    const datos = `data-agotado-prod="${escaparHtml(id)}" data-agotado-sucursal="${escaparHtml(sucursalId)}" data-agotado-origen="${origen}"`;
+    const bloqueo = agotadosGuardando.has(`${sucursalId}|${id}`) ? ' disabled' : '';
+    const aviso = info.propio === 'indefinido' ? ''
+      : `<button type="button" class="admin-agotado-btn" ${datos} data-agotado-modo="indefinido" aria-label="${escaparHtml(`${etiqueta}: agotado hasta nuevo aviso`)}"${bloqueo}>Hasta nuevo aviso</button>`;
+    return `${aviso}<button type="button" class="admin-switch" role="switch" aria-checked="${info.propio ? 'true' : 'false'}" aria-label="${escaparHtml(`${etiqueta}: agotado`)}" ${datos} data-agotado-modo="${info.propio ? 'disponible' : 'hoy'}"${bloqueo}><span class="admin-switch-perilla"></span></button>`;
+  }
+
+  function clicAgotado(evento) {
+    const boton = evento.target.closest('[data-agotado-modo]');
+    if (!boton) return false;
+    if (!boton.disabled) {
+      cambiarAgotado(boton.dataset.agotadoProd, boton.dataset.agotadoSucursal, boton.dataset.agotadoModo, { origen: boton.dataset.agotadoOrigen });
+    }
+    return true;
   }
 
   function renderAgotadosTodo() {
@@ -3916,7 +3971,9 @@
 
   function poblarSelectAgotados() {
     if (!el.agotadosSucursal) return;
-    if (el.agotadosSucursalCampo) el.agotadosSucursalCampo.hidden = esAdminSucursal();
+    const abiertas = Object.keys(SUCURSALES_NOMBRES).filter(id => !SUCURSALES_CERRADAS.has(id));
+    // Con una sola sucursal abierta no hay nada para elegir.
+    if (el.agotadosSucursalCampo) el.agotadosSucursalCampo.hidden = esAdminSucursal() || abiertas.length < 2;
     if (esAdminSucursal()) {
       el.agotadosSucursal.disabled = true;
       if (!adminSucursalId) {
@@ -3931,16 +3988,16 @@
     }
     el.agotadosSucursal.disabled = false;
     const actual = el.agotadosSucursal.value;
-    const opciones = Object.keys(SUCURSALES_NOMBRES)
+    const opciones = abiertas
       .sort((a, b) => SUCURSALES_NOMBRES[a].localeCompare(SUCURSALES_NOMBRES[b], 'es'))
       .map(id => `<option value="${escaparHtml(id)}">${escaparHtml(SUCURSALES_NOMBRES[id])}</option>`)
       .join('');
     el.agotadosSucursal.innerHTML = opciones;
-    if (actual) el.agotadosSucursal.value = actual;
+    if (abiertas.includes(actual)) el.agotadosSucursal.value = actual;
   }
 
   function sucursalAgotadosSeleccionada() {
-    if (esAdminSucursal()) return adminSucursalId || '';
+    if (esAdminSucursal()) return SUCURSALES_CERRADAS.has(adminSucursalId) ? '' : (adminSucursalId || '');
     return (el.agotadosSucursal && el.agotadosSucursal.value) || '';
   }
 
@@ -3976,7 +4033,7 @@
     const sucursalId = sucursalAgotadosSeleccionada();
     if (el.agotadosEditando) el.agotadosEditando.textContent = sucursalId ? (SUCURSALES_NOMBRES[sucursalId] || sucursalId) : '—';
     if (!sucursalId) {
-      el.agotadosLista.innerHTML = '<p class="admin-envios-vacio">Sin sucursal asignada. Recargá la página o pedile al dueño que asigne una sucursal.</p>';
+      el.agotadosLista.innerHTML = '<p class="admin-envios-vacio">No hay una sucursal abierta asignada. Recargá la página o pedile al dueño que la asigne.</p>';
       return;
     }
 
@@ -3986,15 +4043,18 @@
       return;
     }
 
-    const agotados = agotadosDeSucursal(sucursalId);
-    poblarCategoriasAgotados(productos);
-    const cantidad = productos.filter(p => agotados.has(String(p.id))).length;
+    const info = new Map(productos.map(p => [String(p.id), estadoAgotado(sucursalId, p)]));
+    const agotados = new Set([...info.keys()].filter(id => info.get(id).estado));
+    // Las medias van con su entera: solo se listan si tienen una marca propia.
+    const listables = productos.filter(p => !p.media_de || info.get(String(p.id)).propio);
+    poblarCategoriasAgotados(listables);
+    const cantidad = listables.filter(p => agotados.has(String(p.id))).length;
     if (el.agotadosResumen) el.agotadosResumen.textContent = `${cantidad} ${cantidad === 1 ? 'agotado' : 'agotados'}`;
     if (el.agotadosFiltroEstado) el.agotadosFiltroEstado.value = agotadosFiltroEstado;
 
     const consulta = normalizarBusquedaAgotados(el.agotadosBuscar && el.agotadosBuscar.value);
     const categoria = el.agotadosCategoria ? el.agotadosCategoria.value : '';
-    const filtrados = productos.filter(p => {
+    const filtrados = listables.filter(p => {
       const id = String(p.id);
       if (categoria && p.categoria !== categoria) return false;
       if (consulta && !normalizarBusquedaAgotados(p.nombre || p.id).includes(consulta)) return false;
@@ -4017,19 +4077,20 @@
       return;
     }
 
-    const sucursalNombre = SUCURSALES_NOMBRES[sucursalId] || sucursalId;
     el.agotadosLista.innerHTML = filtrados.map(producto => {
       const id = String(producto.id);
-      const agotado = agotados.has(id);
-      const guardando = agotadosGuardando.has(`${sucursalId}|${id}`);
+      const datos = info.get(id);
       const nombre = producto.nombre || id;
-      return `<div class="admin-agotado-fila${agotado ? ' es-agotado' : ''}${agotadosSaliendo.has(id) ? ' saliendo' : ''}">
+      const sinIncluye = producto.categoria === 'promo' && !(producto.incluye || []).length
+        ? '<small class="admin-agotado-falta">Sin productos incluidos: no se apaga solo</small>' : '';
+      return `<div class="admin-agotado-fila${datos.estado ? ' es-agotado' : ''}${agotadosSaliendo.has(id) ? ' saliendo' : ''}">
         <span class="admin-agotado-texto">
           <strong>${escaparHtml(nombre)}</strong>
           <small>${escaparHtml(nombreCategoria(producto.categoria))}</small>
+          <span class="admin-agotado-estado">${escaparHtml(textoEstadoAgotado(datos))}</span>
+          ${sinIncluye}
         </span>
-        <span class="admin-agotado-estado">${agotado ? 'Agotado' : 'Disponible'}</span>
-        <button type="button" class="admin-switch" role="switch" aria-checked="${agotado ? 'true' : 'false'}" aria-label="${escaparHtml(`${nombre} en ${sucursalNombre}`)}" data-agotado-id="${escaparHtml(id)}" data-agotado-sucursal="${escaparHtml(sucursalId)}"${guardando ? ' disabled' : ''}><span class="admin-switch-perilla"></span></button>
+        ${htmlControlesAgotado(producto, sucursalId, datos, 'pedidos', nombre)}
       </div>`;
     }).join('');
     el.agotadosLista.scrollTop = scrollPrevio;
@@ -4049,15 +4110,15 @@
     try {
       const { data, error } = await cliente
         .from('agotados_sucursal')
-        .select('producto_id,sucursal_id');
+        .select('producto_id,sucursal_id,hasta');
       if (error) throw error;
 
       const nuevo = new Map();
       (Array.isArray(data) ? data : []).forEach(item => {
         if (!item || !item.producto_id || !item.sucursal_id) return;
         const sid = String(item.sucursal_id);
-        if (!nuevo.has(sid)) nuevo.set(sid, new Set());
-        nuevo.get(sid).add(String(item.producto_id));
+        if (!nuevo.has(sid)) nuevo.set(sid, new Map());
+        nuevo.get(sid).set(String(item.producto_id), item.hasta || null);
       });
       agotadosPorSucursal = nuevo;
       agotadosCargados = true;
@@ -4072,16 +4133,32 @@
     }
   }
 
-  // Guardado instantáneo compartido por Pedidos y la carta del admin.
-  async function cambiarAgotado(productoId, sucursalId, marcar, opciones = {}) {
-    const id = String(productoId || '');
+  // Guardado instantáneo compartido por Disponibilidad y la carta del admin.
+  // modo: 'hoy' | 'indefinido' | 'disponible'. La hora de vuelta la pone el servidor.
+  async function cambiarAgotado(productoId, sucursalId, modo, opciones = {}) {
     const sid = String(sucursalId || '');
+    const pedido = buscarProducto(productoId);
+    // Marcar una media = marcar su entera (marcar_agotado hace lo mismo).
+    const id = String((pedido && pedido.media_de) || productoId || '');
     const clave = `${sid}|${id}`;
     if (!cliente || !id || !sid || agotadosGuardando.has(clave)) return;
     agotadosGuardando.add(clave);
-    const conTransicion = !marcar && opciones.origen === 'pedidos' && agotadosFiltroEstado === 'no-disponibles';
+
+    if (!agotadosPorSucursal.has(sid)) agotadosPorSucursal.set(sid, new Map());
+    const marcas = agotadosPorSucursal.get(sid);
+    const previo = marcaAgotado(sid, id);
+    const afectados = modo === 'disponible'
+      ? [id, ...((carta && carta.productos) || []).filter(p => p.media_de === id).map(p => String(p.id))]
+      : [id];
+    const antes = afectados.map(x => [x, marcas.has(x), marcas.get(x)]);
+
+    const conTransicion = modo === 'disponible' && opciones.origen === 'pedidos' && agotadosFiltroEstado === 'no-disponibles';
     if (conTransicion) agotadosSaliendo.add(id);
-    fijarAgotado(sid, id, marcar);
+    afectados.forEach(x => {
+      if (modo === 'disponible') marcas.delete(x);
+      // Para "hoy" va una fecha provisoria hasta que responda el servidor.
+      else marcas.set(x, modo === 'hoy' ? new Date(Date.now() + 3600000).toISOString() : null);
+    });
     renderAgotadosTodo();
     mostrarAvisoAgotados('');
     if (conTransicion) {
@@ -4092,33 +4169,21 @@
     }
 
     try {
-      let error = null;
-      if (marcar) {
-        const respuesta = await cliente
-          .from('agotados_sucursal')
-          .upsert({ producto_id: id, sucursal_id: sid }, { onConflict: 'producto_id,sucursal_id' });
-        error = respuesta.error;
-      } else {
-        const respuesta = await cliente
-          .from('agotados_sucursal')
-          .delete()
-          .eq('producto_id', id)
-          .eq('sucursal_id', sid);
-        error = respuesta.error;
-      }
+      const { data, error } = await cliente.rpc('marcar_agotado', { p_producto_id: id, p_sucursal_id: sid, p_modo: modo });
       if (error) throw error;
-      if (!marcar && opciones.origen === 'pedidos') {
+      if (modo === 'hoy' && data) marcas.set(id, data);
+      if (modo === 'disponible' && previo && opciones.origen === 'pedidos') {
         const producto = buscarProducto(id);
         const nombre = (producto && producto.nombre) || id;
         mostrarAvisoAgotados(`Reactivado: ${nombre}.`, 'info', {
           texto: 'Deshacer',
-          alClick: () => cambiarAgotado(id, sid, true, { origen: 'pedidos' })
+          alClick: () => cambiarAgotado(id, sid, previo, { origen: 'pedidos' })
         });
       }
     } catch (error) {
       console.warn('No se pudo cambiar el agotado:', error);
-      // Revierte el switch.
-      fijarAgotado(sid, id, !marcar);
+      // Revierte el cambio en pantalla.
+      antes.forEach(([x, estaba, hasta]) => { if (estaba) marcas.set(x, hasta); else marcas.delete(x); });
       agotadosSaliendo.delete(id);
       mostrarEstadoAgotados('');
       mostrarAvisoAgotados(esErrorPermiso(error) ? 'No tenés permiso para hacer esto.' : `No se pudo guardar el agotado: ${error.message || 'error de conexión'}`, 'error');
@@ -4135,26 +4200,26 @@
     const id = String(producto.id);
     const sucursales = (Array.isArray(producto.sucursales) ? producto.sucursales : [])
       .map(String)
-      .filter(sid => SUCURSALES_NOMBRES[sid] || SUCURSALES_SWITCH[sid]);
+      .filter(sid => (SUCURSALES_NOMBRES[sid] || SUCURSALES_SWITCH[sid]) && !SUCURSALES_CERRADAS.has(sid));
     if (!sucursales.length) return '';
     sucursales.sort((a, b) => (SUCURSALES_SWITCH[a] || a).localeCompare(SUCURSALES_SWITCH[b] || b, 'es'));
 
     const etiquetas = [];
     if (PM.productoEstaAgotado(producto)) etiquetas.push('Agotado en todas');
-    sucursales.forEach(sid => {
-      if (estaAgotadoEn(sid, id)) etiquetas.push(`Agotado en ${SUCURSALES_CORTO[sid] || SUCURSALES_NOMBRES[sid] || sid}`);
+    const porSucursal = sucursales.map(sid => [sid, estadoAgotado(sid, producto)]);
+    porSucursal.forEach(([sid, info]) => {
+      if (info.estado) etiquetas.push(`Agotado en ${SUCURSALES_CORTO[sid] || SUCURSALES_NOMBRES[sid] || sid}`);
     });
     const chips = etiquetas.map(t => `<span class="admin-badge admin-badge-agotado">${escaparHtml(t)}</span>`).join('');
 
-    const filas = sucursales.map(sid => {
-      const agotado = estaAgotadoEn(sid, id);
-      const guardando = agotadosGuardando.has(`${sid}|${id}`);
+    const filas = porSucursal.map(([sid, info]) => {
       const sucNombre = SUCURSALES_SWITCH[sid] || SUCURSALES_NOMBRES[sid] || sid;
       const prodNombre = producto.nombre || id;
-      return `<div class="admin-disp-fila${agotado ? ' es-agotado' : ''}">
-        <span class="admin-disp-nombre">${escaparHtml(sucNombre)}</span>
-        <span class="admin-agotado-estado">${agotado ? 'Agotado' : 'Disponible'}</span>
-        <button type="button" class="admin-switch" role="switch" aria-checked="${agotado ? 'true' : 'false'}" aria-label="${escaparHtml(`${prodNombre} en ${sucNombre}`)}" data-agotado-carta="${escaparHtml(id)}" data-agotado-sucursal="${escaparHtml(sid)}"${guardando ? ' disabled' : ''}><span class="admin-switch-perilla"></span></button>
+      return `<div class="admin-disp-fila${info.estado ? ' es-agotado' : ''}">
+        <span class="admin-disp-nombre">${escaparHtml(sucNombre)}
+          <span class="admin-agotado-estado">${escaparHtml(textoEstadoAgotado(info))}</span>
+        </span>
+        ${htmlControlesAgotado(producto, sid, info, 'carta', `${prodNombre} en ${sucNombre}`)}
       </div>`;
     }).join('');
 
@@ -7821,7 +7886,7 @@
     if (el.vistaDisponibilidad) el.vistaDisponibilidad.hidden = !esDisp;
     if (esDisp && cliente) {
       if (!agotadosCargados) cargarAgotados();
-      else renderAgotados();
+      else cargarAgotados({ silencioso: true });
     }
     const esHorarios = vista === 'horarios';
     const vistaHorarios = document.getElementById('admin-vista-horarios');
@@ -7972,11 +8037,13 @@
           renderAgotados();
           return;
         }
-        const boton = evento.target.closest('[data-agotado-id]');
-        if (!boton || boton.disabled) return;
-        cambiarAgotado(boton.dataset.agotadoId, boton.dataset.agotadoSucursal, boton.getAttribute('aria-checked') !== 'true', { origen: 'pedidos' });
+        clicAgotado(evento);
       });
     }
+    // Un "por hoy" puede vencer (o cambiarse en otro equipo) con la pestaña dormida.
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && agotadosCargados) cargarAgotados({ silencioso: true });
+    });
     if (el.agotadosBuscar) el.agotadosBuscar.addEventListener('input', renderAgotados);
     if (el.agotadosCategoria) el.agotadosCategoria.addEventListener('change', renderAgotados);
     if (el.agotadosFiltroEstado) {
@@ -8219,13 +8286,7 @@
           manejarMoverOrden(evento, el.listaProductos);
           return;
         }
-        const sw = evento.target.closest('[data-agotado-carta]');
-        if (sw) {
-          if (!sw.disabled) {
-            cambiarAgotado(sw.dataset.agotadoCarta, sw.dataset.agotadoSucursal, sw.getAttribute('aria-checked') !== 'true', { origen: 'carta' });
-          }
-          return;
-        }
+        if (clicAgotado(evento)) return;
         const zona = evento.target.closest('[data-upload-zona]');
         const boton = evento.target.closest('[data-accion]');
 

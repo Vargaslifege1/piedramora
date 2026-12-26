@@ -3043,6 +3043,45 @@ p {
   font-weight: 700;
 }
 
+.admin-agotado-btn {
+  flex: none;
+  max-width: 8.5rem;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--admin-borde-fuerte);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--admin-texto-suave);
+  font-size: 0.76rem;
+  line-height: 1.15;
+  cursor: pointer;
+}
+
+.admin-agotado-btn:hover {
+  border-color: var(--admin-rojo);
+  color: var(--admin-texto);
+}
+
+.admin-agotado-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.admin-agotado-texto .admin-agotado-estado,
+.admin-disp-nombre .admin-agotado-estado {
+  display: block;
+  white-space: normal;
+}
+
+.admin-agotado-nota {
+  font-size: 0.76rem;
+  color: var(--admin-texto-tenue);
+}
+
+.admin-agotado-falta {
+  color: var(--admin-ambar) !important;
+}
+
 .admin-switch {
   position: relative;
   flex: none;
