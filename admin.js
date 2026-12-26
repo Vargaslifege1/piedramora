@@ -5270,6 +5270,87 @@
     }
   }
 
+  // Ancho del rollo de la comanda: fila config_negocio 'comanda_ancho' = { mm: 58 | 80 }.
+  // Se guarda también en localStorage para imprimir sin esperar a la red (js/core/comanda.js).
+  let anchoComandaLeido = false;
+
+  async function leerAnchoComanda() {
+    const C = window.PM_COMANDA;
+    if (!cliente || !C) return null;
+    const { data, error } = await cliente
+      .from('config_negocio')
+      .select('valor')
+      .eq('clave', C.CLAVE_CONFIG)
+      .maybeSingle();
+    if (error) throw error;
+    const mm = C.normalizarAncho(data ? data.valor : null);
+    C.recordarAncho(mm);
+    return mm;
+  }
+
+  // Lo usan todos los roles al abrir Pedidos (una vez por sesión)
+  function refrescarAnchoComanda() {
+    if (anchoComandaLeido) return;
+    anchoComandaLeido = true;
+    leerAnchoComanda().catch(error => {
+      anchoComandaLeido = false;
+      console.warn('No se pudo leer el ancho de la comanda:', error);
+    });
+  }
+
+  async function cargarAnchoComandaSitio() {
+    const C = window.PM_COMANDA;
+    const select = document.getElementById('comanda-ancho');
+    const guardar = document.getElementById('btn-comanda-guardar');
+    const estado = document.getElementById('comanda-estado');
+    if (!cliente || !puedeVerSitio() || !C || !select) return;
+    select.value = String(C.anchoGuardado());
+    try {
+      const mm = await leerAnchoComanda();
+      select.value = String(mm);
+      mostrarEstado(estado, '');
+    } catch (error) {
+      console.warn('No se pudo leer el ancho de la comanda:', error);
+      mostrarEstado(estado, 'No se pudo leer el ancho guardado. Se muestra el último conocido.', 'error');
+    }
+    select.disabled = false;
+    if (guardar) guardar.disabled = false;
+  }
+
+  async function guardarAnchoComanda() {
+    const C = window.PM_COMANDA;
+    const select = document.getElementById('comanda-ancho');
+    const guardar = document.getElementById('btn-comanda-guardar');
+    const estado = document.getElementById('comanda-estado');
+    if (!cliente || !puedeVerSitio() || !C || !select) return;
+    const mm = C.normalizarAncho(select.value);
+    guardar.disabled = true;
+    mostrarEstado(estado, 'Guardando...');
+    try {
+      const { error } = await cliente
+        .from('config_negocio')
+        .upsert([{ clave: C.CLAVE_CONFIG, valor: { mm } }], { onConflict: 'clave' });
+      if (error) throw error;
+      C.recordarAncho(mm);
+      mostrarEstado(estado, 'Guardado: rollo de ' + mm + ' mm.', 'ok');
+    } catch (error) {
+      console.warn('No se pudo guardar el ancho de la comanda:', error);
+      mostrarEstado(estado, esErrorPermiso(error) ? 'No tenés permiso para cambiarlo.' : 'No se pudo guardar. Probá de nuevo.', 'error');
+    } finally {
+      guardar.disabled = false;
+    }
+  }
+
+  function enlazarComandaSitio() {
+    document.getElementById('btn-comanda-guardar')?.addEventListener('click', guardarAnchoComanda);
+    document.getElementById('btn-comanda-probar')?.addEventListener('click', () => {
+      const C = window.PM_COMANDA;
+      const select = document.getElementById('comanda-ancho');
+      // Prueba con el ancho elegido en pantalla (aunque todavía no se haya guardado)
+      if (C) C.imprimir(C.pedidoDePrueba(), select && !select.disabled ? select.value : C.anchoGuardado());
+    });
+  }
+
   function enlazarTemasFestivos() {
     Object.values(TEMAS_FESTIVOS).forEach(tema => {
       const e = temaFestivoEls(tema.id);
@@ -7763,7 +7844,7 @@
     const esSitio = vista === 'sitio';
     const vistaSitio = document.getElementById('admin-vista-sitio');
     if (vistaSitio) vistaSitio.hidden = !esSitio;
-    if (esSitio && cliente) cargarTemasFestivos();
+    if (esSitio && cliente) { cargarTemasFestivos(); cargarAnchoComandaSitio(); }
     const esStats = vista === 'estadisticas';
     const vistaStats = document.getElementById('admin-vista-estadisticas');
     if (vistaStats) vistaStats.hidden = !esStats;
@@ -7793,6 +7874,7 @@
     if (esPedidos && cliente) {
       if (!pedidosCargados) cargarPedidos();
       else renderPedidos();
+      refrescarAnchoComanda();
     }
     if (esEnvios && cliente) {
       if (!enviosCargados) cargarEnvios();
@@ -7971,6 +8053,7 @@
     if (el.btnCuponesRecargar) el.btnCuponesRecargar.addEventListener('click', () => cargarCupones());
     conectarEventosCartelCupon();
     enlazarTemasFestivos();
+    enlazarComandaSitio();
     [el.btnCancelarCupon, el.btnCerrarCupon].forEach(boton => {
       if (boton) boton.addEventListener('click', () => cerrarFormCupon());
     });
