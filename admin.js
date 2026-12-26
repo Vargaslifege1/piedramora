@@ -2965,7 +2965,8 @@
     if (avance) {
       botones.push(`<button type="button" class="btn-primario" data-pedido-accion="avanzar">${PM.escaparHtml(etiquetaBotonAvance(pedido))}</button>`);
     }
-    botones.push('<button type="button" class="btn-secundario" data-pedido-accion="imprimir">Imprimir</button>');
+    botones.push('<button type="button" class="btn-secundario" data-pedido-accion="imprimir">Imprimir ticket</button>');
+    botones.push('<button type="button" class="btn-secundario" data-pedido-accion="comanda">Imprimir comanda</button>');
     if (pedidoPuedePedirCalificacion(pedido)) {
       botones.push('<button type="button" class="btn-secundario" data-pedido-accion="calificacion">Pedir calificación</button>');
     }
@@ -3394,6 +3395,10 @@
       imprimirPedido(id);
       return;
     }
+    if (accion === 'comanda') {
+      imprimirComanda(pedido);
+      return;
+    }
     if (accion === 'calificacion') {
       await pedirCalificacionPedido(pedido);
     }
@@ -3503,6 +3508,12 @@
     } finally {
       if (boton) boton.disabled = false;
     }
+  }
+
+  // Comanda de cocina (sin precios). El ancho del rollo sale de admin > Sitio (cache local).
+  function imprimirComanda(pedido) {
+    if (!pedido || !window.PM_COMANDA) return;
+    window.PM_COMANDA.imprimir(pedido, window.PM_COMANDA.anchoGuardado());
   }
 
   function imprimirPedido(id) {
