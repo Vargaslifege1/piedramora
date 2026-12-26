@@ -12,14 +12,19 @@
 (function () {
   'use strict';
 
+  // Cada cuánto sale la bienvenida: 'siempre' = en cada carga o recarga de la portada;
+  // 'visita' = una sola vez por visita (sessionStorage). Es el único valor a tocar para cambiarlo.
+  var BIENVENIDA_FRECUENCIA = 'siempre';
+
   var CONFIG = {
     // Navidad se apaga sola en "hasta" (no tiene fecha de inicio).
     navidad: { hasta: '2026-12-26T00:00:00-03:00' },
     // Año Nuevo se enciende en "desde" y se apaga solo en "hasta".
     anoNuevo: { desde: '2026-12-26T00:00:00-03:00', hasta: '2027-01-07T00:00:00-03:00' },
 
-    // Tarjeta de bienvenida (una vez por visita).
+    // Bienvenida (frecuencia: BIENVENIDA_FRECUENCIA, arriba).
     bienvenida: {
+      frecuencia: BIENVENIDA_FRECUENCIA,
       cambioA: '2027-01-01T00:00:00-03:00', // desde este momento se usa "desde"
       antes: { titulo: 'Cerramos el año con vos. ¡Gracias!', detalle: 'Que 2027 venga con todo.' },
       desde: { titulo: '¡FELIZ 2027!', detalle: '' },

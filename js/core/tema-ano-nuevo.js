@@ -185,7 +185,10 @@
     return p.has('mesa') || p.has('solo-carta') || p.has('calificar') || p.get('modo') === 'mesa';
   }
 
+  // Con 'siempre' no se recuerda nada: sale en cada carga. Con 'visita', una vez por pestaña.
+  // (Dentro de una misma carga nunca se repite: bienvenidaProgramada.)
   function yaVista() {
+    if (F.CONFIG.bienvenida.frecuencia !== 'visita') return false;
     try { return window.sessionStorage.getItem(CLAVE_VISTA_TARJETA) === '1'; } catch (e) { return false; }
   }
 
@@ -395,7 +398,7 @@
       try { raiz.focus({ preventScroll: true }); } catch (e) {}
       correr();
     });
-    if (!forzada) {
+    if (!forzada && F.CONFIG.bienvenida.frecuencia === 'visita') {
       try { window.sessionStorage.setItem(CLAVE_VISTA_TARJETA, '1'); } catch (e) {}
     }
   }
