@@ -306,6 +306,8 @@
               <textarea id="producto-descripcion" rows="2" placeholder="Dos medallones, cheddar, cebolla y salsa especial"></textarea>
             </label>
 
+            <div id="producto-incluye-campo" class="admin-campo admin-campo-ancho admin-incluye" hidden></div>
+
             <div class="admin-campo admin-campo-ancho">
               <span>Imagen del producto</span>
               <div id="producto-foto-zona" class="admin-upload" title="Hacé clic para elegir una imagen">
@@ -356,16 +358,6 @@
             <label class="admin-campo admin-campo-oferta-fecha" id="producto-oferta-fecha-campo" hidden>
               <span>Termina el</span>
               <input id="producto-oferta-hasta" type="date">
-            </label>
-
-            <label class="admin-campo admin-campo-check">
-              <span>Agotado hoy</span>
-              <input id="producto-agotado" type="checkbox">
-            </label>
-
-            <label class="admin-campo admin-campo-check">
-              <span>Hasta nuevo aviso</span>
-              <input id="producto-agotado-permanente" type="checkbox">
             </label>
           </div>
 
@@ -822,7 +814,7 @@
           <div>
             <p class="admin-eyebrow">Disponibilidad</p>
             <h2 class="hor-editando">Editando: <span id="agotados-editando-nombre"></span></h2>
-            <p class="admin-ayuda">Marcá los productos que no tienen stock en esta sucursal. Se ocultan como agotados en la carta pública.</p>
+            <p class="admin-ayuda">Un toque al interruptor: agotado hoy (vuelve solo a las 06:00). "Hasta nuevo aviso": queda agotado hasta que lo reactives. En la carta se ve en gris y no se puede pedir.</p>
           </div>
           <div class="admin-pedidos-acciones">
             <label id="agotados-sucursal-campo" class="admin-campo admin-agotados-sucursal hor-sucursal" hidden>

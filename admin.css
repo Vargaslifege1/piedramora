@@ -3043,6 +3043,94 @@ p {
   font-weight: 700;
 }
 
+.admin-agotado-btn {
+  flex: none;
+  max-width: 8.5rem;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--admin-borde-fuerte);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--admin-texto-suave);
+  font-size: 0.76rem;
+  line-height: 1.15;
+  cursor: pointer;
+}
+
+.admin-agotado-btn:hover {
+  border-color: var(--admin-rojo);
+  color: var(--admin-texto);
+}
+
+.admin-agotado-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.admin-agotado-texto .admin-agotado-estado,
+.admin-disp-nombre .admin-agotado-estado {
+  display: block;
+  white-space: normal;
+}
+
+.admin-agotado-nota {
+  font-size: 0.76rem;
+  color: var(--admin-texto-tenue);
+}
+
+.admin-agotado-falta {
+  color: var(--admin-ambar) !important;
+}
+
+.admin-incluye[hidden] {
+  display: none;
+}
+
+.admin-incluye-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.admin-incluye-chip {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--admin-borde-fuerte);
+  border-radius: 999px;
+  background: var(--admin-panel-3);
+  color: var(--admin-texto);
+  cursor: pointer;
+}
+
+.admin-incluye-vacio,
+.admin-incluye-aviso {
+  color: var(--admin-ambar);
+  font-size: 0.82rem;
+}
+
+.admin-incluye select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--admin-borde-fuerte);
+  border-radius: 10px;
+  background: #0c0c0c;
+  color: var(--admin-texto);
+}
+
+.admin-incluye-aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.admin-incluye-aviso button {
+  min-height: 44px;
+}
+
 .admin-switch {
   position: relative;
   flex: none;
