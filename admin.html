@@ -202,6 +202,22 @@
           <p id="tema-ano-nuevo-resumen" class="admin-ayuda"></p>
           <p id="tema-ano-nuevo-estado" class="admin-estado" aria-live="polite"></p>
         </section>
+        <section class="admin-card admin-card-tema" aria-labelledby="comanda-titulo">
+          <h3 id="comanda-titulo">Comanda de cocina</h3>
+          <p class="admin-ayuda">Ancho del rollo de la impresora de comandas. El botón "Imprimir comanda" de cada pedido imprime sin precios y con este ancho. Si el texto se corta o sobra papel a los costados, probá con el otro ancho.</p>
+          <label class="admin-campo">
+            <span>Ancho del rollo</span>
+            <select id="comanda-ancho" disabled>
+              <option value="80">80 mm (por defecto)</option>
+              <option value="58">58 mm</option>
+            </select>
+          </label>
+          <div class="admin-pedidos-acciones">
+            <button type="button" id="btn-comanda-guardar" class="btn-primario" disabled>Guardar</button>
+            <button type="button" id="btn-comanda-probar" class="btn-secundario">Imprimir comanda de prueba</button>
+          </div>
+          <p id="comanda-estado" class="admin-estado" aria-live="polite"></p>
+        </section>
       </section>
 
       <div id="admin-vista-carta" class="admin-vista">
@@ -1130,10 +1146,12 @@
   </div>
 
   <div id="pedido-ticket" class="admin-pedido-ticket" aria-hidden="true"></div>
+  <div id="pedido-comanda" class="admin-pedido-comanda" aria-hidden="true"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous" defer></script>
   <script src="js/core/utils.js" defer></script>
   <script src="js/core/festivo.js" defer></script>
+  <script src="js/core/comanda.js" defer></script>
   <script src="js/core/carta-ids.js" defer></script>
   <script src="js/admin-encargos.js" defer></script>
   <script src="admin.js" defer></script>

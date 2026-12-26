@@ -3576,3 +3576,129 @@ a.btn-secundario { text-decoration: none; }
 #admin-vista-encargos [hidden] { display: none; }
 #encargos-cupos { display: grid; gap: 12px; }
 #encargos-config-form { display: grid; gap: 12px; margin-top: 12px; justify-items: stretch; }
+
+/* ===== Comanda para la cocina (js/core/comanda.js) =====
+   Blanco y negro puro, sin precios, sin fondos ni imágenes. El ancho del papel (58 u 80 mm) lo
+   pone el JS en --comanda-ancho; el @page (con el alto medido) también lo escribe el JS. */
+.admin-pedido-comanda {
+  display: none;
+  --c: 1;
+  --comanda-margen: 4mm;
+  --fn: 24px; /* nombre del producto */
+  --fc: 30px; /* cantidad */
+  box-sizing: border-box;
+  width: var(--comanda-ancho, 80mm);
+  padding: 2mm var(--comanda-margen) 0;
+  color: #000;
+  background: #fff;
+  font-family: Arial, Helvetica, sans-serif;
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: break-word;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.admin-pedido-comanda.comanda-58 { --c: 0.76; --comanda-margen: 5mm; --fn: 16.5px; --fc: 24px; }
+/* Mientras se mide (en pantalla) queda fuera de la vista pero con su ancho real */
+body.admin-imprimiendo-comanda #pedido-comanda {
+  display: block;
+  position: absolute;
+  left: -9999px;
+  top: 0;
+}
+.admin-pedido-comanda p, .admin-pedido-comanda ul { margin: 0; padding: 0; }
+.admin-pedido-comanda ul { list-style: none; }
+.comanda-cab {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2mm;
+  padding-bottom: 1.5mm;
+  border-bottom: 0.9mm solid #000;
+  font-size: calc(26px * var(--c));
+  font-weight: 900;
+}
+.comanda-modalidad {
+  margin: 2.5mm 0;
+  padding: 1.5mm 0;
+  border: 0.9mm solid #000;
+  text-align: center;
+  font-size: calc(46px * var(--c));
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  line-height: 1.05;
+}
+.comanda-programado {
+  margin: 0 0 2.5mm;
+  padding: 1mm 0;
+  border-bottom: 0.5mm dashed #000;
+  text-align: center;
+  font-size: calc(18px * var(--c));
+}
+.comanda-programado span { display: block; }
+.comanda-programado strong { display: block; font-size: calc(40px * var(--c)); font-weight: 900; line-height: 1.05; }
+.comanda-items > li {
+  display: flex;
+  gap: 1.5mm;
+  padding: 1.6mm 0;
+  border-bottom: 0.4mm dashed #000;
+  break-inside: avoid;
+}
+.comanda-cant {
+  flex: 0 0 auto;
+  min-width: 1.2em;
+  font-size: var(--fc);
+  font-weight: 900;
+  line-height: 1;
+}
+.comanda-cant::after { content: " x"; font-size: 0.6em; }
+.comanda-prod {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--fn);
+  font-weight: 900;
+  text-transform: uppercase;
+}
+.comanda-mitad {
+  display: inline-block;
+  padding: 0 1mm;
+  border: 0.5mm solid #000;
+  font-size: 0.8em;
+  line-height: 1.1;
+}
+.comanda-extra {
+  display: block;
+  margin-top: 0.6mm;
+  padding-left: 3mm;
+  font-size: calc(19px * var(--c));
+  font-weight: 700;
+}
+.comanda-vacio { padding: 2mm 0; font-size: calc(20px * var(--c)); }
+.comanda-notas {
+  margin-top: 3mm;
+  padding: 1.5mm 2mm;
+  border: 0.7mm solid #000;
+  break-inside: avoid;
+}
+.comanda-notas span { display: block; font-size: calc(14px * var(--c)); font-weight: 900; letter-spacing: 0.08em; }
+.comanda-notas p { font-size: calc(21px * var(--c)); font-weight: 900; white-space: pre-wrap; }
+.comanda-pie { margin-top: 3mm; font-size: calc(14px * var(--c)); font-weight: 700; }
+.comanda-pie p + p { margin-top: 0.8mm; }
+
+@media print {
+  html:has(body.admin-imprimiendo-comanda),
+  body.admin-imprimiendo-comanda {
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+    color: #000 !important;
+  }
+  body.admin-imprimiendo-comanda > :not(#pedido-comanda) { display: none !important; }
+  body.admin-imprimiendo-comanda #pedido-comanda {
+    display: block !important;
+    position: static;
+    left: auto;
+  }
+}
