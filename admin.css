@@ -3584,6 +3584,8 @@ a.btn-secundario { text-decoration: none; }
   display: none;
   --c: 1;
   --comanda-margen: 4mm;
+  --fn: 24px; /* nombre del producto */
+  --fc: 30px; /* cantidad */
   box-sizing: border-box;
   width: var(--comanda-ancho, 80mm);
   padding: 2mm var(--comanda-margen) 0;
@@ -3592,11 +3594,11 @@ a.btn-secundario { text-decoration: none; }
   font-family: Arial, Helvetica, sans-serif;
   font-weight: 700;
   line-height: 1.15;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
-.admin-pedido-comanda.comanda-58 { --c: 0.76; --comanda-margen: 5mm; }
+.admin-pedido-comanda.comanda-58 { --c: 0.76; --comanda-margen: 5mm; --fn: 16.5px; --fc: 24px; }
 /* Mientras se mide (en pantalla) queda fuera de la vista pero con su ancho real */
 body.admin-imprimiendo-comanda #pedido-comanda {
   display: block;
@@ -3637,15 +3639,15 @@ body.admin-imprimiendo-comanda #pedido-comanda {
 .comanda-programado strong { display: block; font-size: calc(40px * var(--c)); font-weight: 900; line-height: 1.05; }
 .comanda-items > li {
   display: flex;
-  gap: 2mm;
+  gap: 1.5mm;
   padding: 1.6mm 0;
   border-bottom: 0.4mm dashed #000;
   break-inside: avoid;
 }
 .comanda-cant {
   flex: 0 0 auto;
-  min-width: 1.5em;
-  font-size: calc(30px * var(--c));
+  min-width: 1.2em;
+  font-size: var(--fc);
   font-weight: 900;
   line-height: 1;
 }
@@ -3653,7 +3655,7 @@ body.admin-imprimiendo-comanda #pedido-comanda {
 .comanda-prod {
   flex: 1 1 auto;
   min-width: 0;
-  font-size: calc(26px * var(--c));
+  font-size: var(--fn);
   font-weight: 900;
   text-transform: uppercase;
 }
