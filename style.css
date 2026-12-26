@@ -5240,6 +5240,10 @@ body.confirmacion-abierta {
   border-color: rgba(227, 30, 36, 0.28);
 }
 
+.carta-producto-agotado .carta-producto-foto-wrap-nuevo {
+  filter: grayscale(1);
+}
+
 .carta-producto-agotado-badge {
   position: absolute;
   top: 10px;

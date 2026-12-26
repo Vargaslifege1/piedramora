@@ -185,6 +185,11 @@
     return producto.agotado_fecha === (fechaHoy || hoyArgentina());
   }
 
+  // agotado_por_hoy lo manda carta_por_sucursal (046).
+  function textoAgotado(producto) {
+    return producto && producto.agotado_por_hoy === true ? 'Agotado hoy' : 'Agotado';
+  }
+
   function normalizarAgotado(producto, fechaHoy) {
     if (!producto || typeof producto !== 'object') return producto;
 
@@ -254,6 +259,7 @@
   PM.urlExternaSegura = urlExternaSegura;
   PM.productoEstaAgotado = productoEstaAgotado;
   PM.normalizarAgotado = normalizarAgotado;
+  PM.textoAgotado = textoAgotado;
   PM.parseFechaOferta = parseFechaOferta;
   PM.ofertaVigente = ofertaVigente;
   PM.estadoPromo = estadoPromo;

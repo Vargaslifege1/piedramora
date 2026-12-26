@@ -839,9 +839,19 @@ async function refrescarCartaActual() {
 
   const resultado = await obtenerCartaPorSucursal(sucursalId);
   if (!resultado || cartaActualSucursalId !== sucursalId) return;
+  if (!resultado.desdeNube && !cartaDesdeRespaldoLocal) return;
 
   cartaDesdeRespaldoLocal = !resultado.desdeNube;
   aplicarCartaRemota(resultado.datos);
+}
+
+// Consulta al abrir un producto: si se agotó mientras tanto, se avisa en el momento.
+async function verificarAgotadoAlAbrir(productoId) {
+  try { await refrescarCartaActual(); } catch (error) { return; }
+  const prod = CARTAS_UNIFICADAS.productos.find(p => p.id === productoId);
+  if (!prod || !PM.productoEstaAgotado(prod)) return;
+  if (productoEnPersonalizacion && productoEnPersonalizacion.id === productoId) cerrarModalPersonalizacion();
+  mostrarAvisoPM(`"${prod.nombre}": ${PM.textoAgotado(prod).toLowerCase()}.`);
 }
 
 function programarRefrescoCarta() {
@@ -2648,7 +2658,7 @@ function recalcularPreciosCarrito() {
 
     if (PM.productoEstaAgotado(prod, hoy)) {
       item.noDisponible = true;
-      item.motivoNoDisponible = 'Producto agotado';
+      item.motivoNoDisponible = `${PM.textoAgotado(prod)}. Quitalo para enviar el pedido.`;
     }
 
     const fueraDeFecha = promoFueraDeFecha(prod);
@@ -2839,9 +2849,10 @@ function alHacerClicAgregar(productoId) {
   if (!prodObj) return;
 
   if (PM.productoEstaAgotado(prodObj)) {
-    mostrarAvisoPM('Este producto está agotado.');
+    mostrarAvisoPM(`Este producto está ${PM.textoAgotado(prodObj).toLowerCase()}.`);
     return;
   }
+  verificarAgotadoAlAbrir(prodObj.id);
 
   if (productoPermitePersonalizacion(prodObj)) {
     abrirModalPersonalizacion(prodObj);
@@ -3095,6 +3106,14 @@ document.getElementById('btn-confirmar-adicionales')?.addEventListener('click', 
   const requiereVariacion = !!(variaciones && variaciones.obligatorio);
 
   if (requiereVariacion && !variacion) return;
+
+  // La carta pudo refrescarse con el modal abierto.
+  const vigente = CARTAS_UNIFICADAS.productos.find(p => p.id === productoEnPersonalizacion.id);
+  if (vigente && PM.productoEstaAgotado(vigente)) {
+    cerrarModalPersonalizacion();
+    mostrarAvisoPM(`"${vigente.nombre}": ${PM.textoAgotado(vigente).toLowerCase()}.`);
+    return;
+  }
 
   let precioUnitario = obtenerPrecioProducto(productoEnPersonalizacion, cartaActualSucursalId);
   if (variacion) precioUnitario += Number(variacion.precio) || 0;
@@ -3383,7 +3402,7 @@ function renderProductosCategoria(categoria) {
         textoEtiqueta.textContent = etiqueta;
         const textoPrecio = document.createElement('span');
         textoPrecio.className = 'carta-media-opcion-precio';
-        textoPrecio.textContent = sinStock ? 'Agotada' : formatearPrecioAR(obtenerPrecioProducto(opcion, sucursalId));
+        textoPrecio.textContent = sinStock ? (opcion.agotado_por_hoy ? 'Agotada hoy' : 'Agotada') : formatearPrecioAR(obtenerPrecioProducto(opcion, sucursalId));
         btn.append(textoEtiqueta, textoPrecio);
         if (sinStock) {
           btn.disabled = true;
@@ -3470,7 +3489,7 @@ function renderProductosCategoria(categoria) {
         if (agotado) {
           btnAgregar.disabled = true;
           btnAgregar.classList.add('btn-agregar-agotado');
-          btnAgregar.textContent = 'Agotado';
+          btnAgregar.textContent = PM.textoAgotado(prod);
         } else {
           btnAgregar.textContent = '+ Agregar';
           btnAgregar.addEventListener('click', () => { alHacerClicAgregar(prod.id); mostrarAccesoCarrito(); pulsoAccesoCarrito(); });
@@ -3497,7 +3516,7 @@ function renderProductosCategoria(categoria) {
     if (agotado) {
       const badgeAgotado = document.createElement('span');
       badgeAgotado.className = 'carta-producto-agotado-badge';
-      badgeAgotado.textContent = 'AGOTADO';
+      badgeAgotado.textContent = PM.textoAgotado(prod).toUpperCase();
       card.appendChild(badgeAgotado);
     }
 
@@ -3527,6 +3546,7 @@ function abrirModalCheckout() {
   actualizarAvisoPrivacidad();
   recalcularPreciosCarrito();
   renderizarListaCheckout();
+  refrescarCartaActual(); // agotados al día: si cambió algo, redibuja el pedido
   programarCotizacionEnvio();
   precargarMapaCheckout();
   refrescarDescuentosPagoCheckout();
@@ -5135,6 +5155,20 @@ function cerrarVentanaPedido(ventana) {
   }
 }
 
+// Bloquea el envío y nombra lo agotado.
+function avisarNoDisponibles() {
+  const fuera = CARRITO.filter(item => item.noDisponible);
+  if (!fuera.length) return false;
+  const agotado = fuera.map(item => CARTAS_UNIFICADAS.productos.find(p => p.id === item.productoBaseId))
+    .find(prod => prod && PM.productoEstaAgotado(prod));
+  mostrarAvisoPM(agotado
+    ? `"${agotado.nombre}": ${PM.textoAgotado(agotado).toLowerCase()}. Quitalo del pedido para enviarlo.`
+    : 'Hay productos o adicionales que ya no están disponibles. Revisá el pedido antes de continuar.');
+  pmTrackErrorCheckout(agotado ? 'producto_agotado' : 'producto_no_disponible');
+  renderizarListaCheckout();
+  return true;
+}
+
 document.getElementById('checkout-form')?.addEventListener('submit', async (e) => {
   e.preventDefault();
   if (pedidoEnviando) return;
@@ -5151,13 +5185,7 @@ document.getElementById('checkout-form')?.addEventListener('submit', async (e) =
   }
 
   recalcularPreciosCarrito();
-  const itemsNoDisponibles = CARRITO.filter(item => item.noDisponible);
-  if (itemsNoDisponibles.length > 0) {
-    mostrarAvisoPM('Hay productos o adicionales que ya no están disponibles. Revisá el pedido antes de continuar.');
-    pmTrackErrorCheckout('producto_no_disponible');
-    renderizarListaCheckout();
-    return;
-  }
+  if (avisarNoDisponibles()) return;
 
   const nombre = validarNombreCliente();
   if (!nombre) { pmTrackErrorCheckout('validacion_nombre'); return; }
@@ -5175,9 +5203,14 @@ document.getElementById('checkout-form')?.addEventListener('submit', async (e) =
   // eligió programar, no se envía: se ofrece programar. El servidor decide igual.
   const progAntes = leerProgramadoCheckout();
   pedidoEnviando = true;
-  try { await refrescarEstados(true); } catch (error) {}
+  await Promise.all([
+    refrescarEstados(true).catch(() => {}),
+    conTiempoLimite(refrescarCartaActual(), 3000).catch(() => {}) // si no llega, el servidor rechaza igual
+  ]);
   pedidoEnviando = false;
   actualizarVistaEstadoCarta();
+  recalcularPreciosCarrito();
+  if (avisarNoDisponibles()) return;
   if (!obtenerEstadoSucursal(cartaActualSucursalId).abierto && !progAntes.programado) {
     mostrarErrorProgramar('Ahora estamos cerrados. Elegí cuándo querés tu pedido y enviá de nuevo.');
     pmTrackErrorCheckout('local_cerrado');
@@ -5365,13 +5398,14 @@ document.getElementById('checkout-form')?.addEventListener('submit', async (e) =
             return;
           }
 
-          const continuar = await confirmarAccion({ titulo: 'Producto agotado', mensaje: `"${productoAgotado}" está agotado.${avisoRespaldo}\n\n¿Querés quitarlo del carrito y reintentar sin perder el resto del pedido?`, textoAceptar: 'Quitar y reintentar', textoCancelar: 'Volver' }) === 'aceptar';
+          const continuar = await confirmarAccion({ titulo: 'Producto agotado', mensaje: `"${productoAgotado}" está agotado${/por hoy/i.test(mensajeRechazo) ? ' por hoy' : ''}.${avisoRespaldo}\n\n¿Querés quitarlo del carrito y reintentar sin perder el resto del pedido?`, textoAceptar: 'Quitar y reintentar', textoCancelar: 'Volver' }) === 'aceptar';
           if (!continuar) {
             cerrarVentanaPedido(ventanaWhatsapp);
             return;
           }
 
           const quitados = quitarProductoAgotadoDelCarrito(productoAgotado);
+          refrescarCartaActual();
           cerrarVentanaPedido(ventanaWhatsapp);
           borrarIdempotencyKeyPedido();
 
