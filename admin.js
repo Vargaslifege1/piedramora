@@ -2429,6 +2429,10 @@
     return '';
   }
 
+  function puedeCancelarPedido(pedido) {
+    return !!pedido && pedido.estado !== 'cancelado' && pedido.estado !== 'entregado';
+  }
+
   function etiquetaBotonAvance(pedido) {
     if (!pedido) return '';
     if (pedido.estado === 'pendiente') return 'Iniciar preparación';
@@ -2938,7 +2942,7 @@
     if (mostrarBotonPagado(pedido)) {
       botones.push('<button type="button" class="btn-secundario" data-pedido-accion="pagado">Marcar pagado</button>');
     }
-    if (pedido.estado !== 'cancelado' && pedido.estado !== 'entregado') {
+    if (puedeCancelarPedido(pedido)) {
       botones.push('<button type="button" class="btn-peligro" data-pedido-accion="cancelado">Cancelar</button>');
     }
     return botones.join('');
@@ -3004,6 +3008,7 @@
 
   function renderPedidos() {
     if (!el.pedidosTablero || !el.pedidosLista) return;
+    if (arrastrePedido) { arrastrePedido.redibujar = true; return; }
     const esLista = pedidosVista === 'lista';
     el.pedidosTablero.hidden = esLista;
     el.pedidosLista.hidden = !esLista;
@@ -3071,6 +3076,7 @@
 
   function actualizarTarjetaEnVista(pedido) {
     if (!pedidosCargados || !pedido) return;
+    if (arrastrePedido) { arrastrePedido.redibujar = true; return; }
     if (pedidosVista === 'tablero') {
       if (!el.pedidosTablero) return;
       const existente = buscarTarjetaPedido(el.pedidosTablero, pedido.id);
@@ -3366,6 +3372,198 @@
     }
     if (accion === 'calificacion') {
       await pedirCalificacionPedido(pedido);
+    }
+  }
+
+  // ===== Arrastrar pedidos entre columnas (solo mouse) =====
+  // Hace lo mismo que los botones: el siguiente paso o Cancelar. Mientras se arrastra
+  // no se redibuja el tablero (arrastrePedido.redibujar lo deja pendiente).
+  let arrastrePedido = null;
+  let arrastrePedidoGuardando = false;
+  const UMBRAL_ARRASTRE = 6;
+
+  function destinosPedido(pedido) {
+    const destinos = [siguienteEstadoPedido(pedido)];
+    if (puedeCancelarPedido(pedido)) destinos.push('cancelado');
+    return destinos.filter(Boolean);
+  }
+
+  // Evita que al soltar se abra el detalle o se colapse Cancelados.
+  function tragarClickSiguiente() {
+    const tragar = evento => { evento.stopPropagation(); evento.preventDefault(); };
+    window.addEventListener('click', tragar, true);
+    setTimeout(() => window.removeEventListener('click', tragar, true), 0);
+  }
+
+  function presionarTarjetaPedido(evento) {
+    if (evento.pointerType !== 'mouse' || evento.button !== 0 || arrastrePedido || arrastrePedidoGuardando) return;
+    if (evento.target.closest('button, summary, details, a, input, select, textarea, label')) return;
+    const tarjeta = evento.target.closest('[data-pedido-id]');
+    if (!tarjeta) return;
+    const pedido = pedidos.find(item => String(item.id) === tarjeta.dataset.pedidoId);
+    if (!pedido) return;
+    arrastrePedido = {
+      id: pedido.id, tarjeta, fantasma: null, redibujar: false, cuadro: 0,
+      x0: evento.clientX, y0: evento.clientY, x: evento.clientX, y: evento.clientY
+    };
+    window.addEventListener('pointermove', moverArrastrePedido);
+    window.addEventListener('pointerup', soltarArrastrePedido);
+    window.addEventListener('pointercancel', cancelarArrastrePedido);
+    window.addEventListener('blur', cancelarArrastrePedido);
+    window.addEventListener('keydown', teclaArrastrePedido, true);
+    document.addEventListener('selectstart', frenarSeleccion);
+  }
+
+  function frenarSeleccion(evento) {
+    evento.preventDefault();
+  }
+
+  function teclaArrastrePedido(evento) {
+    if (evento.key !== 'Escape') return;
+    // El botón sigue apretado: al soltarlo no tiene que abrirse el detalle.
+    if (arrastrePedido && arrastrePedido.fantasma) {
+      window.addEventListener('pointerup', tragarClickSiguiente, { once: true, capture: true });
+    }
+    cancelarArrastrePedido();
+  }
+
+  function empezarArrastrePedido() {
+    const a = arrastrePedido;
+    const caja = a.tarjeta.getBoundingClientRect();
+    a.dx = a.x0 - caja.left;
+    a.dy = a.y0 - caja.top;
+    a.origen = caja;
+    a.fantasma = a.tarjeta.cloneNode(true);
+    a.fantasma.removeAttribute('data-pedido-id');
+    a.fantasma.classList.add('admin-pedido-fantasma');
+    a.fantasma.style.width = `${caja.width}px`;
+    document.body.appendChild(a.fantasma);
+    a.tarjeta.classList.add('admin-pedido-origen');
+    document.body.classList.add('admin-arrastrando');
+    const pedido = pedidos.find(item => String(item.id) === String(a.id));
+    a.destinos = destinosPedido(pedido);
+    el.pedidosTablero.querySelectorAll('[data-columna]').forEach(columna => {
+      columna.classList.toggle('destino-posible', a.destinos.includes(columna.dataset.columna));
+    });
+    a.cuadro = requestAnimationFrame(cuadroArrastrePedido);
+  }
+
+  function columnaBajoPuntero(x, y) {
+    const nodo = document.elementFromPoint(x, y);
+    const columna = nodo && nodo.closest('[data-columna]');
+    return columna && el.pedidosTablero.contains(columna) ? columna : null;
+  }
+
+  // Corre en cada cuadro: autoscroll en los bordes y resaltado de la columna.
+  function cuadroArrastrePedido() {
+    const a = arrastrePedido;
+    if (!a || !a.fantasma) return;
+    const carril = el.pedidosTablero.getBoundingClientRect();
+    if (a.x < carril.left + 60) el.pedidosTablero.scrollLeft -= 14;
+    else if (a.x > carril.right - 60) el.pedidosTablero.scrollLeft += 14;
+    if (a.y < 60) window.scrollBy(0, -12);
+    else if (a.y > window.innerHeight - 60) window.scrollBy(0, 12);
+    const actual = columnaBajoPuntero(a.x, a.y);
+    el.pedidosTablero.querySelectorAll('[data-columna]').forEach(columna => {
+      columna.classList.toggle('destino-activo', columna === actual && a.destinos.includes(columna.dataset.columna));
+    });
+    a.cuadro = requestAnimationFrame(cuadroArrastrePedido);
+  }
+
+  function moverArrastrePedido(evento) {
+    const a = arrastrePedido;
+    if (!a) return;
+    // Se soltó el botón sin que llegara el pointerup (menú contextual, otra ventana).
+    if (!(evento.buttons & 1)) { cancelarArrastrePedido(); return; }
+    a.x = evento.clientX;
+    a.y = evento.clientY;
+    if (!a.fantasma) {
+      if (Math.hypot(a.x - a.x0, a.y - a.y0) < UMBRAL_ARRASTRE) return;
+      empezarArrastrePedido();
+    }
+    a.fantasma.style.left = `${a.x - a.dx}px`;
+    a.fantasma.style.top = `${a.y - a.dy}px`;
+  }
+
+  // Termina el gesto y aplica los redibujos pendientes. La copia la maneja quien llama.
+  function terminarArrastrePedido() {
+    const a = arrastrePedido;
+    if (!a) return null;
+    arrastrePedido = null;
+    cancelAnimationFrame(a.cuadro);
+    window.removeEventListener('pointermove', moverArrastrePedido);
+    window.removeEventListener('pointerup', soltarArrastrePedido);
+    window.removeEventListener('pointercancel', cancelarArrastrePedido);
+    window.removeEventListener('blur', cancelarArrastrePedido);
+    window.removeEventListener('keydown', teclaArrastrePedido, true);
+    document.removeEventListener('selectstart', frenarSeleccion);
+    document.body.classList.remove('admin-arrastrando');
+    a.tarjeta.classList.remove('admin-pedido-origen');
+    el.pedidosTablero.querySelectorAll('.destino-posible, .destino-activo').forEach(columna => {
+      columna.classList.remove('destino-posible', 'destino-activo');
+    });
+    if (a.redibujar) renderPedidos();
+    return a;
+  }
+
+  function volverFantasmaPedido(a) {
+    const fantasma = a.fantasma;
+    if (!fantasma) return;
+    const reducir = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reducir) { fantasma.remove(); return; }
+    // Si hubo redibujo, la tarjeta original es otro nodo.
+    const tarjeta = buscarTarjetaPedido(el.pedidosTablero, a.id);
+    const caja = tarjeta ? tarjeta.getBoundingClientRect() : a.origen;
+    fantasma.classList.add('volviendo');
+    fantasma.style.left = `${caja.left}px`;
+    fantasma.style.top = `${caja.top}px`;
+    setTimeout(() => fantasma.remove(), 220);
+  }
+
+  function cancelarArrastrePedido() {
+    const a = terminarArrastrePedido();
+    if (a) volverFantasmaPedido(a);
+  }
+
+  async function soltarArrastrePedido(evento) {
+    if (!arrastrePedido) return;
+    if (!arrastrePedido.fantasma) { terminarArrastrePedido(); return; } // fue un clic
+    tragarClickSiguiente();
+    const columna = columnaBajoPuntero(evento.clientX, evento.clientY);
+    const destino = columna ? columna.dataset.columna : '';
+    const a = terminarArrastrePedido();
+    const pedido = pedidos.find(item => String(item.id) === String(a.id));
+    if (!pedido || !destino || destino === columnaPedido(pedido)) { volverFantasmaPedido(a); return; }
+    if (!destinosPedido(pedido).includes(destino)) {
+      mostrarToast(`No se puede pasar de “${nombreEstadoPedido(pedido.estado)}” a “${nombreEstadoPedido(destino)}”.`, 'error');
+      volverFantasmaPedido(a);
+      return;
+    }
+
+    arrastrePedidoGuardando = true;
+    try {
+      if (destino === 'entregado') {
+        const confirma = await confirmarAccion({
+          titulo: 'Completar pedido',
+          mensaje: '¿Marcar como completado?',
+          textoConfirmar: 'Completar',
+          textoCancelar: 'Volver'
+        });
+        if (!confirma) return;
+        // Mientras se preguntaba, otro equipo pudo cambiar el pedido.
+        const actual = pedidos.find(item => String(item.id) === String(a.id));
+        if (!actual || !destinosPedido(actual).includes(destino)) {
+          mostrarToast('El pedido cambió mientras tanto. Revisalo.', 'error');
+          return;
+        }
+      }
+      await ejecutarAccionPedido(a.id, destino === 'cancelado' ? 'cancelado' : 'avanzar', null);
+    } finally {
+      arrastrePedidoGuardando = false;
+      const final = pedidos.find(item => String(item.id) === String(a.id));
+      // Si no cambió (canceló la pregunta o falló el guardado), la copia vuelve a su lugar.
+      if (final && final.estado === destino) a.fantasma.remove();
+      else volverFantasmaPedido(a);
     }
   }
 
@@ -3801,6 +3999,7 @@
   }
 
   function detenerRealtimePedidos() {
+    cancelarArrastrePedido();
     if (pedidosCanal && cliente) {
       try {
         if (typeof cliente.removeChannel === 'function') cliente.removeChannel(pedidosCanal);
@@ -8136,6 +8335,8 @@
         if (tarjeta) abrirDetallePedido(tarjeta.dataset.pedidoId);
       });
     }
+
+    if (el.pedidosTablero) el.pedidosTablero.addEventListener('pointerdown', presionarTarjetaPedido);
 
     if (el.pedidoDetalleContenido) {
       el.pedidoDetalleContenido.addEventListener('click', async (evento) => {
