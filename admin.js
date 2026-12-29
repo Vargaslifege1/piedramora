@@ -7136,6 +7136,16 @@
     return `${dia} a las ${m[2]}`;
   }
 
+  // "Hoy" salvo que esté cerrado y la próxima apertura sea otro día (igual que el sitio público).
+  function prefijoDiaHorario(estado) {
+    const m = !estado.abierto && /^(\d{4}-\d{2}-\d{2})T/.exec(String(estado.proxima_apertura || ''));
+    if (!m) return 'Hoy';
+    const hoy = fechaArgentinaHoy();
+    if (m[1] === hoy) return 'Hoy';
+    if (m[1] === sumarDiasFecha(hoy, 1)) return 'Mañana';
+    return `El ${m[1].slice(8, 10)}/${m[1].slice(5, 7)}`;
+  }
+
   async function cargarEstadoActualHorarios() {
     const caja = horEl('hor-estado-actual');
     if (!caja || !cliente || !horSucursal) return;
@@ -7156,8 +7166,8 @@
         caja.dataset.abierto = 'no';
       }
       if (/cierre/i.test(String(estado.motivo || ''))) texto += ' (cierre especial)';
-      if (estado.modalidades_hoy === 'solo_delivery') texto += ' · Hoy solo delivery';
-      else if (estado.modalidades_hoy === 'solo_retiro') texto += ' · Hoy solo retiro';
+      if (estado.modalidades_hoy === 'solo_delivery') texto += ` · ${prefijoDiaHorario(estado)} solo delivery`;
+      else if (estado.modalidades_hoy === 'solo_retiro') texto += ` · ${prefijoDiaHorario(estado)} solo retiro`;
       caja.textContent = texto;
     } catch (error) {
       if (sucursal !== horSucursal) return;
