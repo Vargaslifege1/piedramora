@@ -6944,6 +6944,7 @@
   const SUCURSALES_HORARIO_RESPALDO = ['maestro-quiroga', 'intendente-lascano'];
 
   let horSucursal = '';
+  let horDatosSucursal = ''; // sucursal dueña de horTurnos/horOriginales/horModo ('' = sin datos)
   let horTurnos = {};      // dia -> [{ desde, hasta }]
   let horOriginales = [];  // filas leídas de la BD { id, dia_semana, desde }
   let horModo = 'automatico';
@@ -7042,6 +7043,26 @@
     if (excSucursal) excSucursal.hidden = !esDuenoHorarios();
   }
 
+  // Al cambiar de sucursal: nada de la anterior queda en pantalla ni en memoria.
+  function limpiarVistaHorarios() {
+    horDatosSucursal = '';
+    horCargado = false;
+    horTurnos = {};
+    horOriginales = [];
+    horModo = 'automatico';
+    horCierres = [];
+    horExcepciones = [];
+    marcarHorSucio(false);
+    renderModoHorarios();
+    document.querySelectorAll('input[name="hor-modo"]').forEach(radio => { radio.checked = false; });
+    ['hor-dias', 'hor-cierres', 'hor-excepciones'].forEach(id => {
+      const caja = horEl(id);
+      if (caja) caja.innerHTML = '';
+    });
+    const actual = horEl('hor-estado-actual');
+    if (actual) { actual.textContent = ''; actual.dataset.abierto = ''; }
+  }
+
   async function cargarHorarios() {
     if (!cliente || !puedeVerHorarios() || horCargando) return;
     renderSelectorSucursalHorarios();
@@ -7060,6 +7081,7 @@
         consultas.push(cliente.from('cierres_especiales').select('id,sucursal_id,desde,hasta,motivo').order('desde', { ascending: true }));
       }
       const [rHor, rModo, rExc, rCierres] = await Promise.all(consultas);
+      if (sucursal !== horSucursal) return; // datos viejos: el finally vuelve a cargar
       if (rHor.error) throw rHor.error;
       if (rModo.error) throw rModo.error;
       if (rExc.error) throw rExc.error;
@@ -7081,6 +7103,7 @@
       horCierres = rCierres ? (rCierres.data || []) : [];
       horExcepciones = rExc.data || [];
       horCargado = true;
+      horDatosSucursal = sucursal;
       marcarHorSucio(false);
       renderModoHorarios();
       renderDiasHorarios();
@@ -7090,10 +7113,12 @@
       cargarEstadoActualHorarios();
     } catch (error) {
       console.warn('No se pudieron cargar los horarios:', error);
+      if (sucursal !== horSucursal) return;
       mostrarEstado(horEl('hor-estado'), '');
       mostrarAvisoHorarios(mensajeErrorHorarios(error));
     } finally {
       horCargando = false;
+      if (sucursal !== horSucursal) cargarHorarios();
     }
   }
 
@@ -7135,6 +7160,7 @@
       else if (estado.modalidades_hoy === 'solo_retiro') texto += ' · Hoy solo retiro';
       caja.textContent = texto;
     } catch (error) {
+      if (sucursal !== horSucursal) return;
       caja.dataset.abierto = '';
       caja.textContent = 'No se pudo calcular el estado actual.';
     }
@@ -7163,6 +7189,8 @@
 
   async function cambiarModoHorario(modo) {
     if (!cliente || !puedeVerHorarios() || !horSucursal || !MODOS_HORARIO[modo]) return;
+    const sucursal = horSucursal;
+    if (horDatosSucursal !== sucursal) { renderModoHorarios(); return; }
     if (modo === horModo) return;
     if (modo === 'forzar_cerrado'
         && !await confirmarAccion({ titulo: 'Forzar cerrado', mensaje: 'El local figurará cerrado y no recibirá pedidos hasta que vuelvas a automático.', textoConfirmar: 'Forzar cerrado', peligro: true })) {
@@ -7174,8 +7202,9 @@
     try {
       const { error } = await cliente
         .from('sucursal_estado_manual')
-        .upsert({ sucursal_id: horSucursal, modo, actualizado_en: new Date().toISOString() }, { onConflict: 'sucursal_id' });
+        .upsert({ sucursal_id: sucursal, modo, actualizado_en: new Date().toISOString() }, { onConflict: 'sucursal_id' });
       if (error) throw error;
+      if (sucursal !== horDatosSucursal) return;
       horModo = modo;
       renderModoHorarios();
       mostrarEstado(horEl('hor-estado'), 'Estado actualizado.', 'ok');
@@ -7371,6 +7400,11 @@
   async function guardarHorarios() {
     if (!cliente || !puedeVerHorarios() || !horSucursal || !horCargado) return;
     mostrarAvisoHorarios('');
+    const sucursal = horSucursal;
+    const originales = horOriginales;
+    const sucursalValida = () => horDatosSucursal === sucursal && horSucursal === sucursal;
+    const avisarCambio = () => mostrarAvisoHorarios('Cambiaste de sucursal. Esperá a que carguen los horarios y volvé a guardar.');
+    if (!sucursalValida()) { avisarCambio(); return; }
     const fallo = validarHorarios();
     if (fallo) { mostrarAvisoHorarios(fallo); return; }
 
@@ -7378,7 +7412,7 @@
     for (let dia = 0; dia < 7; dia++) {
       (horTurnos[dia] || []).forEach(t => {
         filas.push({
-          sucursal_id: horSucursal,
+          sucursal_id: sucursal,
           dia_semana: dia,
           desde: t.desde,
           hasta: t.hasta,
@@ -7388,6 +7422,7 @@
       });
     }
     if (!filas.length && !await confirmarAccion({ titulo: 'Sin turnos', mensaje: 'La sucursal no tiene ningún turno cargado y quedará siempre abierta. ¿Guardar igual?', textoConfirmar: 'Guardar igual' })) return;
+    if (!sucursalValida()) { avisarCambio(); return; }
 
     const boton = horEl('btn-hor-guardar');
     if (boton) boton.disabled = true;
@@ -7402,14 +7437,17 @@
         if (error) throw error;
       }
       const claves = new Set(filas.map(f => `${f.dia_semana}|${f.desde}`));
-      const sobrantes = horOriginales.filter(o => !claves.has(`${o.dia_semana}|${o.desde}`)).map(o => o.id);
+      const sobrantes = originales.filter(o => !claves.has(`${o.dia_semana}|${o.desde}`)).map(o => o.id);
       if (sobrantes.length) {
-        const { error } = await cliente.from('sucursal_horarios').delete().in('id', sobrantes);
+        const { error } = await cliente.from('sucursal_horarios').delete().eq('sucursal_id', sucursal).in('id', sobrantes);
         if (error) throw error;
       }
-      marcarHorSucio(false);
-      await cargarHorarios();
-      mostrarEstado(horEl('hor-estado'), 'Horarios guardados.', 'ok');
+      // Si mientras guardaba se cambió de sucursal, la otra ya se está cargando sola.
+      if (horSucursal === sucursal) {
+        marcarHorSucio(false);
+        await cargarHorarios();
+      }
+      mostrarEstado(horEl('hor-estado'), `Horarios de ${SUCURSALES_NOMBRES[sucursal] || sucursal} guardados.`, 'ok');
     } catch (error) {
       console.warn('No se pudieron guardar los horarios:', error);
       mostrarEstado(horEl('hor-estado'), '');
@@ -7674,6 +7712,7 @@
           return;
         }
         horSucursal = sel.value;
+        limpiarVistaHorarios();
         cargarHorarios();
       });
     }
