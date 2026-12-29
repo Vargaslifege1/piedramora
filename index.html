@@ -223,6 +223,8 @@
         <span class="estado-badge" data-pe-badge><svg class="icono-punto" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="4" /></svg><span data-pe-texto></span></span>
         <span class="portada-estado-sub" data-pe-sub hidden>Podés armar y programar tu pedido</span>
       </div>
+      <!-- Aviso temporal (js/core/aviso-portada.js; se carga en admin > Sitio). Sin aviso no ocupa lugar. -->
+      <p id="aviso-portada" class="aviso-portada" role="status" hidden></p>
     </div>
     <div class="scroll-indicator" aria-hidden="true">
       <span></span>
@@ -1179,6 +1181,7 @@
   <script src="js/core/mapa.js" defer></script>
   <script src="js/core/analitica.js" defer></script>
   <script src="js/core/festivo.js" defer></script>
+  <script src="js/core/aviso-portada.js" defer></script>
   <script src="js/core/tema-festivo.js" defer></script>
   <script src="js/core/tema-navidad.js" defer></script>
   <script src="js/core/carta-ids.js" defer></script>

@@ -134,7 +134,7 @@
     return fetch('data/nube.json', { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('sin-config'); return r.json(); })
       .then(function (cfg) {
-        return fetch(cfg.supabaseUrl + '/rest/v1/config_negocio?select=clave,valor&clave=in.(tema_navidad,tema_ano_nuevo)', {
+        return fetch(cfg.supabaseUrl + '/rest/v1/config_negocio?select=clave,valor&clave=in.(tema_navidad,tema_ano_nuevo,aviso_portada)', {
           cache: 'no-store',
           headers: { apikey: cfg.supabaseAnonKey, Authorization: 'Bearer ' + cfg.supabaseAnonKey },
           signal: corte ? corte.signal : undefined
@@ -150,14 +150,22 @@
       })
       .then(function (lista) {
         if (!Array.isArray(lista)) throw new Error('respuesta-invalida');
-        var out = { navidad: null, anoNuevo: null };
+        var out = { navidad: null, anoNuevo: null, aviso: null };
         lista.forEach(function (f) {
           if (f.clave === 'tema_navidad') out.navidad = f.valor;
           if (f.clave === 'tema_ano_nuevo') out.anoNuevo = f.valor;
+          if (f.clave === 'aviso_portada') out.aviso = f.valor;
         });
         return out;
       })
       .finally(function () { if (temporizador) clearTimeout(temporizador); });
+  }
+
+  // El aviso temporal (aviso-portada.js) viaja en la misma lectura; sin dato se le avisa con null.
+  function entregarAviso(valor) {
+    try { if (window.PM_AVISO) window.PM_AVISO.recibir(valor, ahora); } catch (e) {
+      console.warn('Aviso de portada: no se pudo mostrar.', e);
+    }
   }
 
   window.PMTema = {
@@ -176,12 +184,15 @@
       var r = calcular();
       aplicar(preview !== null ? preview : r.tema, true);
       programar(r.proximo);
-      if (preview !== null) return;
-
-      document.addEventListener('visibilitychange', function () {
-        if (!document.hidden) reevaluar(); // volvió a la pestaña: puede haber pasado una fecha
-      });
+      if (preview === null) {
+        document.addEventListener('visibilitychange', function () {
+          if (!document.hidden) reevaluar(); // volvió a la pestaña: puede haber pasado una fecha
+        });
+      }
+      // En vista previa de un tema también se lee: el aviso no depende del tema.
       leerServidor().then(function (datos) {
+        entregarAviso(datos.aviso);
+        if (preview !== null) return;
         filas = datos;
         var res = F.resolver(datos, ahora());
         guardarCache(res);
@@ -189,6 +200,7 @@
         programar(res.proximo);
       }).catch(function () {
         // Sin red o sin respuesta: queda lo que había.
+        entregarAviso(null);
       });
     } catch (e) {
       console.warn('Temas de fiesta: no se pudo iniciar.', e);

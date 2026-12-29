@@ -14,7 +14,7 @@ bienvenida_detalle, bienvenida_detalle_dia }`. Fechas en hora de Argentina; rige
 - Antes de `dia`: franja `franja`; bienvenida con `bienvenida_titulo` y `bienvenida_detalle`.
 - En `dia`: franja `franja_dia`; la bienvenida conserva el título del tema y suma
   `bienvenida_detalle_dia`.
-- El admin no deja que `hasta` pase del final de `dia` (no quedan textos "Hoy…" viejos).
+- Pasado `dia` no se muestra nada aunque `hasta` sea posterior (no quedan textos "Hoy…" viejos).
 - La bienvenida sigue dependiendo del tema Año Nuevo; la franja no. En modo mesa no hay franja.
 - Vista previa sin guardar: `?aviso=antes` o `?aviso=dia`.
 
