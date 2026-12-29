@@ -202,6 +202,54 @@
           <p id="tema-ano-nuevo-resumen" class="admin-ayuda"></p>
           <p id="tema-ano-nuevo-estado" class="admin-estado" aria-live="polite"></p>
         </section>
+        <section class="admin-card admin-card-tema" aria-labelledby="aviso-temp-titulo">
+          <h3 id="aviso-temp-titulo">Aviso temporal</h3>
+          <p class="admin-ayuda">Una franja en la portada y, con el tema Año Nuevo prendido, el texto de la bienvenida. Se prende y se apaga solo en las fechas de abajo (hora de Argentina). Pasado el día que anunciás, deja de verse. Quien tenga la página abierta lo ve al recargar.</p>
+          <label class="admin-campo admin-campo-check">
+            <span>Mostrar el aviso</span>
+            <input id="aviso-temp-activo" type="checkbox" disabled>
+          </label>
+          <label class="admin-campo">
+            <span>Se muestra desde</span>
+            <input id="aviso-temp-desde" type="datetime-local" disabled>
+          </label>
+          <label class="admin-campo">
+            <span>Se apaga el</span>
+            <input id="aviso-temp-hasta" type="datetime-local" disabled>
+          </label>
+          <label class="admin-campo">
+            <span>Día que anunciás (ese día usa los textos "del día")</span>
+            <input id="aviso-temp-dia" type="date" disabled>
+          </label>
+          <label class="admin-campo">
+            <span>Franja, antes del día</span>
+            <input id="aviso-temp-franja" type="text" maxlength="120" autocomplete="off" disabled>
+          </label>
+          <label class="admin-campo">
+            <span>Franja, el mismo día</span>
+            <input id="aviso-temp-franja-dia" type="text" maxlength="120" autocomplete="off" disabled>
+          </label>
+          <label class="admin-campo">
+            <span>Bienvenida: título antes del día (vacío = el del tema)</span>
+            <input id="aviso-temp-bienvenida-titulo" type="text" maxlength="60" autocomplete="off" disabled>
+          </label>
+          <label class="admin-campo">
+            <span>Bienvenida: texto de abajo antes del día</span>
+            <input id="aviso-temp-bienvenida-detalle" type="text" maxlength="90" autocomplete="off" disabled>
+          </label>
+          <label class="admin-campo">
+            <span>Bienvenida: texto de abajo el mismo día</span>
+            <input id="aviso-temp-bienvenida-detalle-dia" type="text" maxlength="90" autocomplete="off" disabled>
+          </label>
+          <div class="admin-pedidos-acciones">
+            <button type="button" id="btn-aviso-temp-guardar" class="btn-primario" disabled>Guardar</button>
+            <a class="btn-secundario" href="index.html?tema=ano-nuevo&amp;bienvenida=antes&amp;aviso=antes" target="_blank" rel="noopener">Vista previa de antes</a>
+            <a class="btn-secundario" href="index.html?tema=ano-nuevo&amp;bienvenida=feliz&amp;aviso=dia" target="_blank" rel="noopener">Vista previa del día</a>
+          </div>
+          <p class="admin-ayuda">La vista previa muestra lo último guardado.</p>
+          <p id="aviso-temp-resumen" class="admin-ayuda"></p>
+          <p id="aviso-temp-estado" class="admin-estado" aria-live="polite"></p>
+        </section>
         <section class="admin-card admin-card-tema" aria-labelledby="comanda-titulo">
           <h3 id="comanda-titulo">Comanda de cocina</h3>
           <p class="admin-ayuda">Ancho del rollo de la impresora de comandas. El botón "Imprimir comanda" de cada pedido imprime sin precios y con este ancho. Si el texto se corta o sobra papel a los costados, probá con el otro ancho.</p>
@@ -1143,6 +1191,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous" defer></script>
   <script src="js/core/utils.js" defer></script>
   <script src="js/core/festivo.js" defer></script>
+  <script src="js/core/aviso-portada.js" defer></script>
   <script src="js/core/comanda.js" defer></script>
   <script src="js/core/carta-ids.js" defer></script>
   <script src="js/admin-encargos.js" defer></script>

@@ -5564,6 +5564,98 @@
     }
   }
 
+  /* --- Pestaña Sitio: aviso temporal (config_negocio 'aviso_portada'; js/core/aviso-portada.js) ---
+   * Solo el dueño (RLS de la 017). Upsert de esa única fila. */
+  const CAMPOS_AVISO = ['franja', 'franja_dia', 'bienvenida_titulo', 'bienvenida_detalle', 'bienvenida_detalle_dia'];
+
+  function avisoTempEl(nombre) {
+    return document.getElementById('aviso-temp-' + nombre.replace(/_/g, '-'));
+  }
+
+  function controlesAvisoTemp() {
+    return ['activo', 'desde', 'hasta', 'dia', ...CAMPOS_AVISO].map(avisoTempEl)
+      .concat(document.getElementById('btn-aviso-temp-guardar'));
+  }
+
+  function leerFormAvisoTemp() {
+    const F = window.PM_FESTIVO;
+    const desde = F.deCampoAR(avisoTempEl('desde').value);
+    const hasta = F.deCampoAR(avisoTempEl('hasta').value);
+    const valor = {
+      activo: avisoTempEl('activo').checked,
+      desde: desde === null ? '' : F.aISOAR(desde),
+      hasta: hasta === null ? '' : F.aISOAR(hasta),
+      dia: avisoTempEl('dia').value
+    };
+    CAMPOS_AVISO.forEach(c => { valor[c] = avisoTempEl(c).value.trim(); });
+    return valor;
+  }
+
+  // Qué se ve ahora en el sitio con lo que hay en pantalla.
+  function resumenAvisoTemp(valor) {
+    const actual = window.PM_AVISO.resolver(valor, Date.now());
+    if (actual && actual.franja) return 'Ahora se ve: "' + actual.franja + '".';
+    if (!valor.activo) return 'Ahora: apagado.';
+    if (Date.now() < Date.parse(valor.desde)) return 'Ahora: todavía no se ve. Empieza el ' + fechaLegibleAR(Date.parse(valor.desde)) + '.';
+    return 'Ahora: no se ve (ya pasó la fecha o falta el texto).';
+  }
+
+  async function cargarAvisoTemp() {
+    const F = window.PM_FESTIVO;
+    const A = window.PM_AVISO;
+    const estado = avisoTempEl('estado');
+    if (!cliente || !puedeVerSitio() || !F || !A || !estado) return;
+    controlesAvisoTemp().forEach(c => { c.disabled = true; });
+    mostrarEstado(estado, 'Cargando...');
+    try {
+      const { data, error } = await cliente
+        .from('config_negocio').select('valor').eq('clave', 'aviso_portada').maybeSingle();
+      if (error) throw error;
+      // Sin fila: el formulario arranca cargado, pero el sitio no muestra nada hasta Guardar.
+      const valor = data ? data.valor || {} : { activo: true, ...A.DEFECTO };
+      avisoTempEl('activo').checked = valor.activo === true;
+      ['desde', 'hasta'].forEach(c => { avisoTempEl(c).value = valor[c] ? F.aCampoAR(Date.parse(valor[c])) : ''; });
+      ['dia', ...CAMPOS_AVISO].forEach(c => { avisoTempEl(c).value = valor[c] || ''; });
+      controlesAvisoTemp().forEach(c => { c.disabled = false; });
+      avisoTempEl('resumen').textContent = data ? resumenAvisoTemp(leerFormAvisoTemp()) : '';
+      mostrarEstado(estado, data ? '' : 'Todavía no se guardó: no se muestra nada. Revisá y tocá Guardar.');
+    } catch (error) {
+      console.warn('No se pudo leer el aviso temporal:', error);
+      mostrarEstado(estado, 'No se pudo leer el aviso. Volvé a abrir la pestaña.', 'error');
+    }
+  }
+
+  async function guardarAvisoTemp() {
+    const estado = avisoTempEl('estado');
+    const boton = document.getElementById('btn-aviso-temp-guardar');
+    if (!cliente || !puedeVerSitio() || !window.PM_FESTIVO || !window.PM_AVISO) return;
+    const valor = leerFormAvisoTemp();
+    if (valor.activo) {
+      if (!valor.desde || !valor.hasta) return mostrarEstado(estado, 'Completá las dos fechas.', 'error');
+      if (Date.parse(valor.hasta) <= Date.parse(valor.desde)) return mostrarEstado(estado, 'La fecha de fin tiene que ser posterior a la de inicio.', 'error');
+      if (!valor.franja || (valor.dia && !valor.franja_dia)) return mostrarEstado(estado, 'Falta el texto de la franja.', 'error');
+    }
+    boton.disabled = true;
+    mostrarEstado(estado, 'Guardando...');
+    try {
+      const { error } = await cliente
+        .from('config_negocio')
+        .upsert([{ clave: 'aviso_portada', valor }], { onConflict: 'clave' });
+      if (error) throw error;
+      avisoTempEl('resumen').textContent = resumenAvisoTemp(valor);
+      mostrarEstado(estado, 'Guardado.', 'ok');
+    } catch (error) {
+      console.warn('No se pudo guardar el aviso temporal:', error);
+      mostrarEstado(estado, esErrorPermiso(error) ? 'No tenés permiso para cambiarlo.' : 'No se pudo guardar. Probá de nuevo.', 'error');
+    } finally {
+      boton.disabled = false;
+    }
+  }
+
+  function enlazarAvisoTemp() {
+    document.getElementById('btn-aviso-temp-guardar')?.addEventListener('click', guardarAvisoTemp);
+  }
+
   // Ancho del rollo de la comanda: fila config_negocio 'comanda_ancho' = { mm: 58 | 80 }.
   // Se guarda también en localStorage para imprimir sin esperar a la red (js/core/comanda.js).
   let anchoComandaLeido = false;
@@ -8138,7 +8230,7 @@
     const esSitio = vista === 'sitio';
     const vistaSitio = document.getElementById('admin-vista-sitio');
     if (vistaSitio) vistaSitio.hidden = !esSitio;
-    if (esSitio && cliente) { cargarTemasFestivos(); cargarAnchoComandaSitio(); }
+    if (esSitio && cliente) { cargarTemasFestivos(); cargarAvisoTemp(); cargarAnchoComandaSitio(); }
     const esStats = vista === 'estadisticas';
     const vistaStats = document.getElementById('admin-vista-estadisticas');
     if (vistaStats) vistaStats.hidden = !esStats;
@@ -8366,6 +8458,7 @@
     if (el.btnCuponesRecargar) el.btnCuponesRecargar.addEventListener('click', () => cargarCupones());
     conectarEventosCartelCupon();
     enlazarTemasFestivos();
+    enlazarAvisoTemp();
     enlazarComandaSitio();
     [el.btnCancelarCupon, el.btnCerrarCupon].forEach(boton => {
       if (boton) boton.addEventListener('click', () => cerrarFormCupon());
