@@ -7132,3 +7132,22 @@ body.carta-modo-mesa .cartel-cupon-en-carta { display: none; }
 @media (max-width: 430px) {
   #checkout-btn-enviar { padding-left: 8px; padding-right: 8px; font-size: 0.82rem; letter-spacing: 0.2px; }
 }
+
+/* Aviso temporal de portada (js/core/aviso-portada.js) */
+.aviso-portada {
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: min(360px, calc(100% - 28px));
+  margin: 8px auto 0;
+  padding: 7px 16px;
+  border: 1px solid var(--color-dorado);
+  border-radius: 12px;
+  background: rgba(217, 164, 65, 0.12);
+  color: var(--color-texto);
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+}
+.aviso-portada[hidden] { display: none; }

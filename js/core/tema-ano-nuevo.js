@@ -315,6 +315,7 @@
     var texto = F.textoBienvenida(T.ahora());
     if (forzada === 'antes') texto = { titulo: F.CONFIG.bienvenida.antes.titulo, detalle: F.CONFIG.bienvenida.antes.detalle, festivo: false };
     if (forzada === 'feliz') texto = { titulo: F.CONFIG.bienvenida.desde.titulo, detalle: F.CONFIG.bienvenida.desde.detalle, festivo: true };
+    if (window.PM_AVISO) texto = window.PM_AVISO.bienvenida(texto); // aviso temporal (aviso-portada.js)
     var quieta = sinMovimientoPreferido();
 
     var raiz = document.createElement('div');
@@ -415,9 +416,13 @@
     }
     if (T.actual() !== 'ano-nuevo') return;
     if (!forzada && (yaVista() || enModoMesa())) return;
-    // Pedido en curso o una ventana abierta: no se muestra (ni se insiste en esta visita).
-    if (hayVentanaAbierta() || (!forzada && carritoConProductos())) return;
-    mostrarTarjeta(forzada);
+    var mostrar = function () {
+      // Pedido en curso o una ventana abierta: no se muestra (ni se insiste en esta visita).
+      if (T.actual() !== 'ano-nuevo' || hayVentanaAbierta() || (!forzada && carritoConProductos())) return;
+      mostrarTarjeta(forzada);
+    };
+    if (window.PM_AVISO) window.PM_AVISO.cuandoListo(mostrar);
+    else mostrar();
   }
 
   function programarBienvenida() {
