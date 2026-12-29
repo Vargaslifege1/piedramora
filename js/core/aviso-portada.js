@@ -14,8 +14,8 @@
     dia: '2027-01-01',
     franja: 'El 1 de enero abrimos, desde las 20:30',
     franja_dia: 'Hoy 1 de enero abrimos, desde las 20:30',
-    bienvenida_titulo: '¡Gracias por ser parte de Piedra Mora!',
-    bienvenida_detalle: 'El 1 de enero abrimos desde las 20:30.',
+    bienvenida_titulo: 'El 1 de enero abrimos desde las 20:30.',
+    bienvenida_detalle: '¡Gracias por ser parte de Piedra Mora!',
     bienvenida_detalle_dia: 'Hoy abrimos desde las 20:30'
   };
 
